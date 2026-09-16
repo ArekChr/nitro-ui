@@ -1,2 +1,3 @@
-// Re-exports the platform specific `NitroModulesProxy` (or a stub-implementation if not found)
-export * from './turbomodule/NativeNitroModules'
+import type { NitroModulesProxy } from "./NitroModulesProxy";
+
+export const NitroModules = globalThis.NitroModulesProxy as NitroModulesProxy
