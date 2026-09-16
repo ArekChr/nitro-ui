@@ -1,0 +1,6 @@
+module HermesJSI {
+    requires cplusplus
+    header "jsi/jsi.h"
+    header "jsi/hermes-interfaces.h"
+    export *
+}

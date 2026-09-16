@@ -36,7 +36,14 @@ DerivedData
 # Keep shared workspace settings, schemes, and Package.resolved in version control.
 
 # Swift Package Manager
+# Also contains the Hermes generator's CMake build and host compiler.
 .build/
+# packages/react-nitro-hermes/{Generated,Modules}/ are required, checked-in build inputs.
+
+# Python tooling
+__pycache__/
+*.pyc
+*.pyo
 
 # Android/IJ
 #

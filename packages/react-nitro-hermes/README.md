@@ -1,0 +1,109 @@
+# React Nitro Hermes
+
+An Apple Swift package that builds **Hermes V1 `260318099.0.3`** and its matching
+JSI implementation directly from the `hermes/` Git submodule. Requires Swift 6.4
+(Xcode 27), and supports iOS 15+ and macOS 12+ on 64-bit Apple architectures.
+
+The `Hermes` library product includes the JavaScript compiler and VM, Hades GC,
+Unicode support, and Apple's `Intl` implementation. It can evaluate JavaScript
+source and compatible Hermes bytecode. The experimental JIT, Boost.Context, and
+debugger are disabled. There is no React Native dependency or prebuilt framework.
+
+## Use
+
+Initialize the pinned submodule after cloning the repository:
+
+```sh
+git submodule update --init --recursive
+```
+
+Add `packages/react-nitro-hermes` as a local package in Xcode and link the `Hermes`
+product. In another package, declare a local package dependency:
+
+```swift
+dependencies: [
+    .package(path: "../react-nitro-hermes"),
+],
+targets: [
+    .target(
+        name: "MyRuntime",
+        dependencies: [.product(name: "Hermes", package: "react-nitro-hermes")]
+    ),
+]
+```
+
+The upstream C++ API is available from C++ and Objective-C++:
+
+```cpp
+#include <hermes/hermes.h>
+
+auto runtime = facebook::hermes::makeHermesRuntime();
+auto result = runtime->evaluateJavaScript(
+    std::make_shared<facebook::jsi::StringBuffer>("6 * 7"), "example.js");
+// result.asNumber() == 42
+```
+
+The example app uses a small Objective-C++ bridge to call this API from Swift.
+Runtime access must stay on one thread at a time. Destroy JSI values before their
+runtime, and use a bytecode compiler from the same Hermes version.
+
+## Build inputs
+
+`Generated/BuildSettings.json` records the source files, definitions, and include
+paths selected by upstream CMake for the full runtime. SwiftPM compiles those
+files directly, preserving the exception and RTTI boundaries between components.
+The package uses C++17, matching this Hermes release. Internal symbols remain
+visible across SwiftPM's intermediate target links; the final app link can strip
+unused code.
+The generated headers and embedded built-in JavaScript bytecode are checked in,
+so normal builds only require Xcode. Public headers are relative symlinks into
+the submodule.
+
+The package uses compiler flags to preserve Hermes' aliasing, exception, and RTTI
+requirements. It is intended for local package dependencies in this monorepo;
+SwiftPM restricts products with unsafe flags in versioned remote dependencies.
+
+After changing the Hermes submodule, regenerate the inputs on macOS:
+
+```sh
+brew install cmake ninja
+python3 scripts/generate.py
+```
+
+The generator requires Python 3.9+ and builds the pinned host `hermesc` to produce
+matching built-in bytecode. It does not modify the submodule. Commit the updated
+submodule pin, generated files, and header symlinks together.
+
+## Verification
+
+From this package directory, run the native smoke test:
+
+```sh
+swift run HermesSmokeTest
+```
+
+It checks JavaScript evaluation, `Intl`, collections, Promise microtasks, and
+JavaScript exceptions crossing the JSI boundary.
+
+To run the same test with AddressSanitizer and UndefinedBehaviorSanitizer, using
+the exclusions required by upstream's RTTI configuration and Apple toolchains:
+
+```sh
+UBSAN_OPTIONS=halt_on_error=1 swift run \
+  --sanitize address --sanitize undefined \
+  -Xcxx -DHERMES_UBSAN -Xcxx -fno-sanitize=vptr,function \
+  -Xcc -fno-sanitize-recover=undefined HermesSmokeTest
+```
+
+From the repository root, build the example app:
+
+```sh
+xcodebuild \
+  -project 'apps/React Nitro Example/React Nitro Example.xcodeproj' \
+  -scheme 'React Nitro Example' \
+  -configuration Debug \
+  -destination 'generic/platform=iOS Simulator' \
+  CODE_SIGNING_ALLOWED=NO build
+```
+
+On launch, the app evaluates JavaScript and displays `Hermes V1: 42 · 1,234`.

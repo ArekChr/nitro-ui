@@ -1,0 +1,5 @@
+module Hermes {
+    requires cplusplus
+    header "hermes/hermes.h"
+    export *
+}

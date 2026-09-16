@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		B85AAA02305B23CA002C8DF6 /* NitroModules in Frameworks */ = {isa = PBXBuildFile; productRef = B85AAA01305B23CA002C8DF6 /* NitroModules */; };
+		B85AAA02305B23CA002C8DF6 /* Hermes in Frameworks */ = {isa = PBXBuildFile; productRef = B85AAA01305B23CA002C8DF6 /* Hermes */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -39,7 +39,7 @@
 		B85AA9E5305B1D50002C8DF6 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			files = (
-				B85AAA02305B23CA002C8DF6 /* NitroModules in Frameworks */,
+				B85AAA02305B23CA002C8DF6 /* Hermes in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -79,7 +79,7 @@
 			);
 			name = "React Nitro Example";
 			packageProductDependencies = (
-				B85AAA01305B23CA002C8DF6 /* NitroModules */,
+				B85AAA01305B23CA002C8DF6 /* Hermes */,
 			);
 			productName = "React Nitro Example";
 			productReference = B85AA9E8305B1D50002C8DF6 /* React Nitro Example.app */;
@@ -110,7 +110,7 @@
 			mainGroup = B85AA9DF305B1D50002C8DF6;
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
-				B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../../packages/nitro-modules" */,
+				B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../../packages/react-nitro-hermes" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B85AA9E9305B1D50002C8DF6 /* Products */;
@@ -166,7 +166,8 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_OBJC_BRIDGING_HEADER = "React Nitro Example/React Nitro Example-Bridging-Header.h";
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Debug;
@@ -198,7 +199,8 @@
 				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
-				SWIFT_VERSION = 5.0;
+				SWIFT_OBJC_BRIDGING_HEADER = "React Nitro Example/React Nitro Example-Bridging-Header.h";
+				SWIFT_VERSION = 6.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
 			name = Release;
@@ -346,16 +348,16 @@
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
-		B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../../packages/nitro-modules" */ = {
+		B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../../packages/react-nitro-hermes" */ = {
 			isa = XCLocalSwiftPackageReference;
-			relativePath = "../../packages/nitro-modules";
+			relativePath = "../../packages/react-nitro-hermes";
 		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
-		B85AAA01305B23CA002C8DF6 /* NitroModules */ = {
+		B85AAA01305B23CA002C8DF6 /* Hermes */ = {
 			isa = XCSwiftPackageProductDependency;
-			productName = NitroModules;
+			productName = Hermes;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
