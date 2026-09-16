@@ -1,5 +1,0 @@
-namespace besen {
-
-void test();
-
-}

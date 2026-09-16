@@ -7,7 +7,7 @@
 
 import UIKit
 
-import NitroModulesSwift
+import NitroModulesSwiftBridge
 
 class ViewController: UIViewController {
 
@@ -16,7 +16,8 @@ class ViewController: UIViewController {
     let result = HermesExampleEvaluate()
     print(result)
     
-    NitroModulesSwift::swifttest()
+    let nitroResult = besen.test()
+    print(nitroResult)
 
     let label = UILabel()
     label.text = result
