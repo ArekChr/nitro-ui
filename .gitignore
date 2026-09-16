@@ -28,8 +28,15 @@ xcuserdata
 DerivedData
 *.hmap
 *.ipa
+*.xcarchive
+*.xcresult
+*.dSYM
+*.dSYM.zip
 *.xcuserstate
-project.xcworkspace
+# Keep shared workspace settings, schemes, and Package.resolved in version control.
+
+# Swift Package Manager
+.build/
 
 # Android/IJ
 #
