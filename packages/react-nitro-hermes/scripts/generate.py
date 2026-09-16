@@ -1,20 +1,15 @@
 #!/usr/bin/env python3
-"""Regenerate SwiftPM's source list and build inputs from the pinned Hermes CMake build."""
+"""Regenerate Hermes configuration headers, built-in bytecode, and public header links."""
 
 import json
 import os
 from pathlib import Path
-import shlex
 import subprocess
 
 PACKAGE = Path(__file__).resolve().parents[1]
 SOURCE = PACKAGE / "hermes"
 BUILD = PACKAGE / ".build/hermes-cmake"
 GENERATED = PACKAGE / "Generated"
-
-
-def run(*args):
-    return subprocess.check_output([str(arg) for arg in args], text=True)
 
 
 def write_if_changed(destination, content):
@@ -37,49 +32,6 @@ def main():
         "cmake", "--build", str(BUILD), "--target", "InternalBytecodeInclude",
         "ExtensionsBytecodeInclude", "--parallel", "10",
     ], check=True)
-
-    # Select exactly the object files in the full runtime archive, plus JSI.
-    query = run("ninja", "-C", BUILD, "-t", "query", "lib/libhermesvm_a.a")
-    objects = {line.strip() for line in query.splitlines() if line.strip().endswith(".o")}
-    targets = {}
-    for command in json.loads((BUILD / "compile_commands.json").read_text()):
-        args = shlex.split(command["command"])
-        source = Path(command["file"]).resolve()
-        output = args[args.index("-o") + 1]
-        is_jsi = source == SOURCE / "API/jsi/jsi/jsi.cpp"
-        if output not in objects and not is_jsi:
-            continue
-
-        if is_jsi:
-            name = "HermesJSI"
-        elif "hermesapi_obj.dir" in output:
-            name = "Hermes"
-        elif "LLVHSupport_obj.dir" in output:
-            name = "HermesLLVH"
-        elif "dtoa_obj.dir" in output:
-            name = "HermesDTOA"
-        elif "zip_obj.dir" in output:
-            name = "HermesZip"
-        elif "hermesPlatformIntl_obj.dir" in output:
-            name = "HermesIntl"
-        elif "-frtti" in args:
-            name = "HermesRuntimeTypeInfo"
-        else:
-            name = "HermesVM"
-
-        defines = sorted(arg[2:] for arg in args if arg.startswith("-D") and arg != "-DNDEBUG")
-        target = targets.setdefault(name, {"name": name, "sources": [], "defines": defines, "includes": set()})
-        if target["defines"] != defines:
-            raise RuntimeError(f"Inconsistent preprocessor definitions in {name}: {source}")
-        target["sources"].append(str(source.relative_to(PACKAGE)))
-        for arg in args:
-            if not arg.startswith("-I"):
-                continue
-            include = Path(arg[2:]).resolve()
-            target["includes"].add(
-                "Generated/include" if include.is_relative_to(BUILD)
-                else str(include.relative_to(PACKAGE))
-            )
 
     GENERATED.mkdir(exist_ok=True)
     generated_files = {
@@ -109,20 +61,6 @@ def main():
             ) + "\n"
         write_if_changed(destination, content)
 
-    for name, target in targets.items():
-        target["sources"].sort()
-        target["includes"] = sorted(target["includes"])
-        module = PACKAGE / "Modules" / name
-        module.mkdir(parents=True, exist_ok=True)
-        if name not in ("Hermes", "HermesJSI"):
-            write_if_changed(module / "module.modulemap", f"module {name} {{}}\n")
-
-    write_if_changed(GENERATED / "BuildSettings.json", json.dumps({
-        "revision": run("git", "-C", SOURCE, "rev-parse", "HEAD").strip(),
-        "version": version,
-        "targets": sorted(targets.values(), key=lambda target: target["name"]),
-    }, indent=2) + "\n")
-
     # Export the actual upstream headers, without maintaining copies of them.
     public = PACKAGE / "Modules/Hermes/hermes"
     public.mkdir(parents=True, exist_ok=True)
@@ -136,7 +74,7 @@ def main():
         if link.is_symlink():
             link.unlink()
         link.symlink_to(relative)
-    print(f"Generated {sum(len(t['sources']) for t in targets.values())} sources for Hermes {version}.")
+    print(f"Updated configuration headers, built-in bytecode, and header links for Hermes {version}.")
 
 
 if __name__ == "__main__":
