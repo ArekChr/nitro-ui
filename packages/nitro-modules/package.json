@@ -1,5 +1,5 @@
 {
-  "name": "nitro-core",
+  "name": "nitro-modules",
   "version": "0.37.1",
   "description": "Fast, type-safe native modules for react-nitro with statically compiled JSI bindings.",
   "main": "lib/commonjs/index",

@@ -3,28 +3,28 @@
 import PackageDescription
 
 let package = Package(
-    name: "NitroCore",
+    name: "NitroModules",
     products: [
         .library(
-            name: "NitroCore",
-            targets: ["NitroCoreCxx", "NitroCoreSwift", "NitroCoreSwiftBridge"]
+            name: "NitroModules",
+            targets: ["NitroModulesCxx", "NitroModulesSwift", "NitroModulesSwiftBridge"]
         ),
     ],
     targets: [
         .target(
-            name: "NitroCoreCxx"
+            name: "NitroModulesCxx"
         ),
         .target(
-            name: "NitroCoreSwift",
-            dependencies: ["NitroCoreCxx"],
+            name: "NitroModulesSwift",
+            dependencies: ["NitroModulesCxx"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .interoperabilityMode(.Cxx),
             ]
         ),
         .target(
-            name: "NitroCoreSwiftBridge",
-            dependencies: ["NitroCoreCxx", "NitroCoreSwift"],
+            name: "NitroModulesSwiftBridge",
+            dependencies: ["NitroModulesCxx", "NitroModulesSwift"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .interoperabilityMode(.Cxx),
