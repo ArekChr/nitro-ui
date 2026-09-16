@@ -1,5 +1,5 @@
 import type { SourceFile } from '../SourceFile.js'
-import { createFileMetadataString } from './../helpers.js'
+import { createFileMetadataString } from '../helpers.js'
 import { indent, toLowerCamelCase } from '../../utils.js'
 import type { EnumMember } from '../types/EnumType.js'
 import { includeNitroHeader } from './includeNitroHeader.js'
