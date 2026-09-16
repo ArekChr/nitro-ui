@@ -1,1 +1,4 @@
-// This re-exposes Swift methods of NitroModulesSwift to make them callable from NitroModulesCxx
+
+public func swiftOnlyFunc() {
+  print("Hello world!!! Round-trip achieved")
+}

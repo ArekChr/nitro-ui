@@ -1,0 +1,5 @@
+namespace besen {
+
+void test();
+
+}

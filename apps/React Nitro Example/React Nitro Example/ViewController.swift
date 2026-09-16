@@ -7,12 +7,16 @@
 
 import UIKit
 
+import NitroModulesSwift
+
 class ViewController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
     let result = HermesExampleEvaluate()
     print(result)
+    
+    NitroModulesSwift::swifttest()
 
     let label = UILabel()
     label.text = result

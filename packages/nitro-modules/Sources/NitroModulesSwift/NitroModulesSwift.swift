@@ -1,1 +1,5 @@
-// Swift core things and uses NitroModulesCxx.
+import NitroModulesCxx
+
+public func swifttest() {
+  besen.test()
+}
