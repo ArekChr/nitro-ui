@@ -1,0 +1,11 @@
+{
+  "name": "@react-nitro/bundler",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "rolldown": "1.2.9"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.3"
+  }
+}
