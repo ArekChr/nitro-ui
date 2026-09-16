@@ -12,7 +12,10 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "NitroModulesCxx"
+            name: "NitroModulesCxx",
+            cxxSettings: [
+                .unsafeFlags(["-Wall", "-Wextra", "-Wpedantic"]),
+            ]
         ),
         .target(
             name: "NitroModulesSwift",
@@ -24,7 +27,15 @@ let package = Package(
         ),
         .target(
             name: "NitroModulesSwiftBridge",
-            dependencies: ["NitroModulesCxx", "NitroModulesSwift"],
+            dependencies: ["NitroModulesSwift"],
+            cxxSettings: [
+                // Import SwiftPM's generated Swift module map from C++.
+                .unsafeFlags(["-fmodules", "-fcxx-modules", "-Wall", "-Wextra", "-Wpedantic"]),
+            ]
+        ),
+        .testTarget(
+            name: "NitroModulesInteropTests",
+            dependencies: ["NitroModulesSwiftBridge"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .interoperabilityMode(.Cxx),
