@@ -1,5 +1,5 @@
 {
   "name": "react-nitro-monorepo",
   "private": true,
-  "workspaces": ["packages/*"]
+  "workspaces": ["packages/*", "apps/*"]
 }
