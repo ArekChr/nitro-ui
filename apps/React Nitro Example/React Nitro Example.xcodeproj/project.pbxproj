@@ -8,6 +8,7 @@
 
 /* Begin PBXBuildFile section */
 		B85AAA02305B23CA002C8DF6 /* Hermes in Frameworks */ = {isa = PBXBuildFile; productRef = B85AAA01305B23CA002C8DF6 /* Hermes */; };
+		F0AA1002305B23CA002C8DF6 /* NitroModules in Frameworks */ = {isa = PBXBuildFile; productRef = F0AA1001305B23CA002C8DF6 /* NitroModules */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -40,6 +41,7 @@
 			isa = PBXFrameworksBuildPhase;
 			files = (
 				B85AAA02305B23CA002C8DF6 /* Hermes in Frameworks */,
+				F0AA1002305B23CA002C8DF6 /* NitroModules in Frameworks */,
 			);
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -80,6 +82,7 @@
 			name = "React Nitro Example";
 			packageProductDependencies = (
 				B85AAA01305B23CA002C8DF6 /* Hermes */,
+				F0AA1001305B23CA002C8DF6 /* NitroModules */,
 			);
 			productName = "React Nitro Example";
 			productReference = B85AA9E8305B1D50002C8DF6 /* React Nitro Example.app */;
@@ -111,6 +114,7 @@
 			minimizedProjectReferenceProxies = 1;
 			packageReferences = (
 				B85AAA00305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../../packages/react-nitro-hermes" */,
+				F0AA1000305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../../packages/nitro-modules" */,
 			);
 			preferredProjectObjectVersion = 77;
 			productRefGroup = B85AA9E9305B1D50002C8DF6 /* Products */;
@@ -352,12 +356,20 @@
 			isa = XCLocalSwiftPackageReference;
 			relativePath = "../../packages/react-nitro-hermes";
 		};
+		F0AA1000305B23CA002C8DF6 /* XCLocalSwiftPackageReference "../../packages/nitro-modules" */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../../packages/nitro-modules";
+		};
 /* End XCLocalSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
 		B85AAA01305B23CA002C8DF6 /* Hermes */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = Hermes;
+		};
+		F0AA1001305B23CA002C8DF6 /* NitroModules */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = NitroModules;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};
