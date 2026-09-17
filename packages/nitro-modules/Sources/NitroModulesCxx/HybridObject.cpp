@@ -83,7 +83,7 @@ jsi::Value HybridObject::toObject(jsi::Runtime& runtime) {
   jsi::Value prototype = getPrototype(runtime);
 
   // 3. Create the object using Object.create(...)
-  jsi::Object object = CommonGlobals::Object::create(runtime, prototype);
+  jsi::Object object = jsi::Object::create(runtime, prototype);
 
   // 4. Assign NativeState to the object so the prototype can resolve the native methods
   object.setNativeState(runtime, shared());

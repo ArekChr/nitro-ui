@@ -64,12 +64,6 @@ public:
     ~Object() = delete;
 
     /**
-     * Create a new `jsi::Object` with the given `prototype`.
-     * Uses a native implementation if possible.
-     */
-    static jsi::Object create(jsi::Runtime& runtime, const jsi::Value& prototype);
-
-    /**
      * Define a plain property on the given `object` with the given `propertyName`.
      * The `descriptor` defines the attributes of this property.
      */

@@ -39,7 +39,7 @@ jsi::Value HybridObjectPrototype::createPrototype(jsi::Runtime& runtime, const s
   std::string typeName = TypeInfo::getFriendlyTypename(prototype->getNativeInstanceId(), true);
   Logger::log(LogLevel::Info, TAG, "Creating new JS prototype for C++ instance type \"%s\"...", typeName.c_str());
   jsi::Value basePrototype = createPrototype(runtime, prototype->getBase());
-  jsi::Object object = CommonGlobals::Object::create(runtime, basePrototype);
+  jsi::Object object = jsi::Object::create(runtime, basePrototype);
 
   // 4. Add all Hybrid Methods to it
   for (const auto& method : prototype->getMethods()) {

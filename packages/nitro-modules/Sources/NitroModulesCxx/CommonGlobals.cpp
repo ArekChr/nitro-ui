@@ -19,10 +19,6 @@ std::unordered_map<jsi::Runtime*, CommonGlobals::FunctionCache> CommonGlobals::_
 
 // pragma MARK: Object
 
-jsi::Object CommonGlobals::Object::create(jsi::Runtime& runtime, const jsi::Value& prototype) {
-  return jsi::Object::create(runtime, prototype);
-}
-
 void CommonGlobals::Object::defineProperty(jsi::Runtime& runtime, const jsi::Object& object, const char* propertyName,
                                            PlainPropertyDescriptor&& descriptor) {
   const jsi::Function& definePropertyFn = getGlobalFunction(runtime, "Object.defineProperty", [](jsi::Runtime& runtime) {
