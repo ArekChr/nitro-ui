@@ -1,22 +1,17 @@
-import type ReactReconciler from "react-reconciler";
-import createReconciler from "react-reconciler";
-import type { HybridObject } from "nitro-modules";
+import ReactReconciler from "react-reconciler";
+import { RootElement } from "../specs/RootElement.nitro";
+import { HostComponentInstance } from "../specs/HostComponentInstance.nitro";
+import { TextComponentInstance } from "../specs/TextComponentInstance.nitro";
 
-interface HostComponentInstance extends HybridObject<{}> {
-}
+export type ReconcilerElementType = string;
 
-interface TextComponentInstance extends HostComponentInstance {
-}
+export type ReconcilerProps = Record<string, unknown>
 
-interface RootElement extends HostComponentInstance {
-//   type: "RootElement";
-}
-
-const HostConfig: ReactReconciler.HostConfig<
+export type ReactNitroReconcilerHostConfig = ReactReconciler.HostConfig<
   // type - react transforms <MyHostComp> to a "MyHostComp" string
-  string,
+  ReconcilerElementType,
   // props - the props that can be passed to a fiber node, at this point unknown/unspecific
-  Record<string, unknown>,
+  ReconcilerProps,
   // container - the renderer's root destination
   RootElement,
   // Instance - instances of host elements
@@ -41,13 +36,4 @@ const HostConfig: ReactReconciler.HostConfig<
   -1,
   // TransitionStatus - Seems to be only used by ReactDOM for form actions
   null
-> = {
-  // As react is running on the UI thread, we can use mutation mode directly!
-  supportsMutation: true,
-  // If mutation is true, this has to be false
-  supportsPersistence: false,
-};
-
-const Renderer = createReconciler(HostConfig);
-
-export default Renderer;
+>
