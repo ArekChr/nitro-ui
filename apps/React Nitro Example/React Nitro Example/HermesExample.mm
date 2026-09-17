@@ -8,7 +8,11 @@ NSString *HermesExampleEvaluate(void) {
   NSString *source = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
   try {
     // 1. Create Hermes Runtime
-    auto runtime = facebook::hermes::makeHermesRuntime();
+    auto config = hermes::vm::RuntimeConfig::Builder()
+        .withES6BlockScoping(true)
+        .withMicrotaskQueue(true)
+        .build();
+    auto runtime = facebook::hermes::makeHermesRuntime(config);
     // 2. Install Nitro
     auto dispatcher = std::make_shared<margelo::nitro::UIThreadDispatcher>();
     margelo::nitro::install(*runtime, dispatcher);
