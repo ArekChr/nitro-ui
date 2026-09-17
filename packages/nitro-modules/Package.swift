@@ -15,9 +15,15 @@ let package = Package(
             ]
         ),
     ],
+    dependencies: [
+        .package(path: "../react-nitro-hermes"),
+    ],
     targets: [
         .target(
             name: "NitroModulesCxx",
+            dependencies: [
+                .product(name: "HermesJSI", package: "react-nitro-hermes"),
+            ],
             cxxSettings: [
                 .unsafeFlags(["-Wall", "-Wextra", "-Wpedantic"]),
             ]

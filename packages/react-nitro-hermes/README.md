@@ -32,6 +32,10 @@ targets: [
 ]
 ```
 
+For libraries that only need JSI, depend on the `HermesJSI` product instead. It
+provides `<jsi/jsi.h>` and the matching JSI implementation without building the
+Hermes VM.
+
 The upstream C++ API is available from C++ and Objective-C++:
 
 ```cpp
