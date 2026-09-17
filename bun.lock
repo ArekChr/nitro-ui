@@ -38,8 +38,18 @@
         "@types/yargs": "^17.0.35",
       },
     },
+    "packages/react-nitro-core": {
+      "name": "react-nitro-core",
+      "devDependencies": {
+        "@types/bun": "latest",
+        "@types/react-reconciler": "^0.33.0",
+        "nitro-modules": "workspace:*",
+        "nitrogen": "workspace:*",
+        "react-reconciler": "^0.34.0",
+      },
+    },
     "packages/react-nitro-renderer": {
-      "name": "nitro-renderer",
+      "name": "react-nitro-renderer",
       "devDependencies": {
         "@types/bun": "latest",
         "@types/react-reconciler": "^0.33.0",
@@ -172,8 +182,6 @@
 
     "nitro-modules": ["nitro-modules@workspace:packages/nitro-modules"],
 
-    "nitro-renderer": ["nitro-renderer@workspace:packages/react-nitro-renderer"],
-
     "nitrogen": ["nitrogen@workspace:packages/nitrogen"],
 
     "path-browserify": ["path-browserify@1.0.1", "", {}, "sha512-b7uo2UCUOYZcnF/3ID0lulOJi/bafxa1xPe7ZPsammBSpjSWQkjNxlt635YGS2MiR9GjvuXCtz2emr3jbsz98g=="],
@@ -181,6 +189,10 @@
     "picomatch": ["picomatch@4.0.7", "", {}, "sha512-qcJu88Q2IWqJsDD529JKMdwGm/dvInW4HvQnRwiH9JtihJvzGOscDtHE3x1pBKeUOTysQ8kVmLnJ2kJu7yhcGA=="],
 
     "react": ["react@19.2.3", "", {}, "sha512-Ku/hhYbVjOQnXDZFv2+RibmLFGwFdeeKHFcOTlrt7xplBnya5OGn/hIRDsqDiSUcfORsDC7MPxwork8jBwsIWA=="],
+
+    "react-nitro-core": ["react-nitro-core@workspace:packages/react-nitro-core"],
+
+    "react-nitro-renderer": ["react-nitro-renderer@workspace:packages/react-nitro-renderer"],
 
     "react-reconciler": ["react-reconciler@0.34.0", "", { "dependencies": { "scheduler": "^0.28.0" }, "peerDependencies": { "react": "^19.3.0" } }, "sha512-eVibvB1fc9j5Qf1KRkiM3GzRPBdjg2P6G6QV2f3P6Eb3OGMxRBhdg2rrUwjbV5JrQaJj8nOa8uajmmJA5tJWjQ=="],
 
