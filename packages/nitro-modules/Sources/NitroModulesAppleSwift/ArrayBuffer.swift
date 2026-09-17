@@ -6,6 +6,7 @@
 //
 
 import Foundation
+import NitroModulesAppleCxx
 
 /// Holds instances of `std::shared_ptr<ArrayBuffer>`, which can be passed
 /// between native and JS **without copy**.
