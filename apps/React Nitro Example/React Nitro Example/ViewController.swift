@@ -6,20 +6,14 @@
 //
 
 import UIKit
-import NitroModulesAppleSwift
 
 class ViewController: UIViewController {
 
   override func viewDidLoad() {
     super.viewDidLoad()
-    let result = HermesExampleEvaluate()
-    print(result)
     
-    let arrayBuffer = NitroModulesAppleSwift.ArrayBuffer.allocate(size: 1024)
-    print(arrayBuffer)
-
     let label = UILabel()
-    label.text = result
+    label.text = "Good morning!"
     label.font = .preferredFont(forTextStyle: .title2)
     label.textAlignment = .center
     label.numberOfLines = 0

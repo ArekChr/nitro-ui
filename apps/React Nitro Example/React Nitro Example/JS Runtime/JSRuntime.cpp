@@ -40,16 +40,23 @@ JSRuntime::JSRuntime() {
   margelo::nitro::renderer::registerHybridObjectConstructors();
 }
 
-JSRuntime::~JSRuntime() {
+PreparedJavaScript JSRuntime::prepareJavaScriptFromFile(swift::String filePath) {
+  auto buffer = loadFile(filePath);
+  auto prepared = _runtime->prepareJavaScript(buffer, filePath);
+  return PreparedJavaScript(prepared);
 }
 
-PreparedJavaScript JSRuntime::loadJavaScriptFromFile(const swift::String& filePath) {
-  
-  _runtime->prepareJavaScript(<#const std::shared_ptr<const Buffer> &buffer#>, <#std::string sourceURL#>)
+void JSRuntime::runPreparedJavaScript(PreparedJavaScript preparedJS) {
+  _runtime->evaluatePreparedJavaScript(preparedJS.preparedJS);
+}
+
+void JSRuntime::runJavaScriptFromFile(const swift::String& filePath) {
+  auto buffer = loadFile(filePath);
+  _runtime->evaluateJavaScript(buffer, filePath);
 }
 
 std::shared_ptr<jsi::Buffer> JSRuntime::loadFile(const swift::String& filePath) {
-  swift::String fullFilePath = React_Nitro_Example::JSRuntimeHelper::resolveBundleFilePath(filePath);
+  swift::String fullFilePath = React_Nitro_Example::BundleHelper::resolveBundleFilePath(filePath);
   return std::make_shared<MappedFileBuffer>(static_cast<std::string>(fullFilePath));
 }
 

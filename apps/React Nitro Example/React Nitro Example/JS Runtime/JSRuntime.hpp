@@ -19,16 +19,24 @@ namespace margelo::nitro {
 
 using namespace facebook;
 
-class PreparedJavaScript final { };
+/**
+ Holds prepared JS
+ */
+struct PreparedJavaScript {
+  std::shared_ptr<const jsi::PreparedJavaScript> preparedJS;
+};
 
-class JSRuntime final {
+/**
+ A JS Runtime exposed to Swift
+ */
+class JSRuntime {
 public:
   JSRuntime();
-  JSRuntime(const JSRuntime&) = delete;
-  JSRuntime(JSRuntime&&) = delete;
-  ~JSRuntime();
   
-  PreparedJavaScript loadJavaScriptFromFile(const swift::String& filePath);
+  PreparedJavaScript prepareJavaScriptFromFile(swift::String filePath);
+  
+  void runPreparedJavaScript(PreparedJavaScript preparedJS);
+  void runJavaScriptFromFile(const swift::String& filePath);
   
 private:
   static std::shared_ptr<jsi::Buffer> loadFile(const swift::String& filePath);
