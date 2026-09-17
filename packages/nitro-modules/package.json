@@ -9,6 +9,6 @@
   "author": "Marc Rousavy <me@mrousavy.com> (https://github.com/mrousavy)",
   "license": "MIT",
   "scripts": {
-    "build": "rm -rf lib && tsc --build --force"
+    "build": "tsc --build"
   }
 }
