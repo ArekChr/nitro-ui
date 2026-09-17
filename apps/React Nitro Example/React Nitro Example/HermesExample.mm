@@ -1,13 +1,21 @@
 #import "HermesExample.h"
 #include <hermes/hermes.h>
+#include <NitroModulesCxx/InstallNitro.hpp>
+#include <NitroModulesAppleCxx/UIThreadDispatcher.hpp>
 
 NSString *HermesExampleEvaluate(void) {
   NSString *path = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"main.js"];
   NSString *source = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
   try {
+    // 1. Create Hermes Runtime
     auto runtime = facebook::hermes::makeHermesRuntime();
+    // 2. Install Nitro
+    auto dispatcher = std::make_shared<margelo::nitro::UIThreadDispatcher>();
+    margelo::nitro::install(runtime, dispatcher);
+    // 3. Run JS
     auto buffer = std::make_shared<facebook::jsi::StringBuffer>(source.UTF8String);
     runtime->evaluateJavaScript(buffer, "main.js");
+    // 4. JS finished, display return value in UI (temporary)
     auto text = runtime->global().getProperty(*runtime, "NitroExample").asString(*runtime).utf8(*runtime);
     return [[NSString alloc] initWithBytes:text.data() length:text.size() encoding:NSUTF8StringEncoding];
   } catch (const std::exception& error) {

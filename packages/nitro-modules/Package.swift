@@ -24,6 +24,7 @@ let package = Package(
         ),
         .target(
             name: "NitroModulesAppleCxx",
+            dependencies: ["NitroModulesCxx"],
             cxxSettings: [
                 .unsafeFlags(["-Wall", "-Wextra", "-Wpedantic"]),
             ]
