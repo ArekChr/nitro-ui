@@ -11,10 +11,6 @@
 #include <memory>
 #include <swift/bridging>
 
-namespace swift {
-class String;
-} // namespace swift
-
 namespace margelo::nitro {
 
 using namespace facebook;
@@ -33,13 +29,12 @@ class JSRuntime {
 public:
   JSRuntime();
   
-  PreparedJavaScript prepareJavaScriptFromFile(swift::String filePath);
-  
-  void runPreparedJavaScript(PreparedJavaScript preparedJS);
-  void runJavaScriptFromFile(const swift::String& filePath);
+  PreparedJavaScript prepareJavaScriptFromFile(const std::string& filePath);
+  std::string runPreparedJavaScript(PreparedJavaScript preparedJS);
+  std::string runJavaScriptFromFile(const std::string& filePath);
   
 private:
-  static std::shared_ptr<jsi::Buffer> loadFile(const swift::String& filePath);
+  static std::shared_ptr<jsi::Buffer> loadFile(const std::string& filePath);
   
 private:
   std::unique_ptr<jsi::Runtime> _runtime;

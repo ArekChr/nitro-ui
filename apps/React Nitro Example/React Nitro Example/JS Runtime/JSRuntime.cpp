@@ -40,22 +40,26 @@ JSRuntime::JSRuntime() {
   margelo::nitro::renderer::registerHybridObjectConstructors();
 }
 
-PreparedJavaScript JSRuntime::prepareJavaScriptFromFile(swift::String filePath) {
+PreparedJavaScript JSRuntime::prepareJavaScriptFromFile(const std::string& filePath) {
   auto buffer = loadFile(filePath);
   auto prepared = _runtime->prepareJavaScript(buffer, filePath);
   return PreparedJavaScript(prepared);
 }
 
-void JSRuntime::runPreparedJavaScript(PreparedJavaScript preparedJS) {
-  _runtime->evaluatePreparedJavaScript(preparedJS.preparedJS);
+std::string JSRuntime::runPreparedJavaScript(PreparedJavaScript preparedJS) {
+  jsi::Value result = _runtime->evaluatePreparedJavaScript(preparedJS.preparedJS);
+  jsi::String stringifiedResult = result.toString(*_runtime);
+  return stringifiedResult.utf8(*_runtime);
 }
 
-void JSRuntime::runJavaScriptFromFile(const swift::String& filePath) {
+std::string JSRuntime::runJavaScriptFromFile(const std::string& filePath) {
   auto buffer = loadFile(filePath);
-  _runtime->evaluateJavaScript(buffer, filePath);
+  jsi::Value result = _runtime->evaluateJavaScript(buffer, filePath);
+  jsi::String stringifiedResult = result.toString(*_runtime);
+  return stringifiedResult.utf8(*_runtime);
 }
 
-std::shared_ptr<jsi::Buffer> JSRuntime::loadFile(const swift::String& filePath) {
+std::shared_ptr<jsi::Buffer> JSRuntime::loadFile(const std::string& filePath) {
   swift::String fullFilePath = React_Nitro_Example::BundleHelper::resolveBundleFilePath(filePath);
   return std::make_shared<MappedFileBuffer>(static_cast<std::string>(fullFilePath));
 }
