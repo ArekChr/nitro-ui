@@ -10,17 +10,22 @@
 // Forward declarations of C++ defined types
 // Forward declaration of `HybridAnimationFrameSchedulerSpec` to properly resolve imports.
 namespace margelo::nitro::core { class HybridAnimationFrameSchedulerSpec; }
+// Forward declaration of `HybridPerformanceSpec` to properly resolve imports.
+namespace margelo::nitro::core { class HybridPerformanceSpec; }
 // Forward declaration of `HybridTimersSpec` to properly resolve imports.
 namespace margelo::nitro::core { class HybridTimersSpec; }
 
 // Forward declarations of Swift defined types
 // Forward declaration of `HybridAnimationFrameSchedulerSpec_cxx` to properly resolve imports.
 namespace ReactNitroCore { class HybridAnimationFrameSchedulerSpec_cxx; }
+// Forward declaration of `HybridPerformanceSpec_cxx` to properly resolve imports.
+namespace ReactNitroCore { class HybridPerformanceSpec_cxx; }
 // Forward declaration of `HybridTimersSpec_cxx` to properly resolve imports.
 namespace ReactNitroCore { class HybridTimersSpec_cxx; }
 
 // Include C++ defined types
 #include "HybridAnimationFrameSchedulerSpec.hpp"
+#include "HybridPerformanceSpec.hpp"
 #include "HybridTimersSpec.hpp"
 #include <NitroModulesAppleCxx/Result.hpp>
 #include <exception>
@@ -84,6 +89,18 @@ namespace margelo::nitro::core::bridge::swift {
   inline Result_void_ create_Result_void_(const std::exception_ptr& error) noexcept {
     return Result<void>::withError(error);
   }
+  
+  // pragma MARK: std::shared_ptr<HybridPerformanceSpec>
+  /**
+   * Specialized version of `std::shared_ptr<HybridPerformanceSpec>`.
+   */
+  using std__shared_ptr_HybridPerformanceSpec_ = std::shared_ptr<HybridPerformanceSpec>;
+  std::shared_ptr<HybridPerformanceSpec> create_std__shared_ptr_HybridPerformanceSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
+  void* NON_NULL get_std__shared_ptr_HybridPerformanceSpec_(std__shared_ptr_HybridPerformanceSpec_ cppType);
+  
+  // pragma MARK: std::weak_ptr<HybridPerformanceSpec>
+  using std__weak_ptr_HybridPerformanceSpec_ = std::weak_ptr<HybridPerformanceSpec>;
+  inline std__weak_ptr_HybridPerformanceSpec_ weakify_std__shared_ptr_HybridPerformanceSpec_(const std::shared_ptr<HybridPerformanceSpec>& strong) noexcept { return strong; }
   
   // pragma MARK: std::function<void()>
   /**

@@ -13,6 +13,12 @@
     "androidCxxLibName": "ReactNitroCore"
   },
   "autolinking": {
+    "Performance": {
+      "ios": {
+        "implementationClassName": "HybridPerformance",
+        "language": "swift"
+      }
+    },
     "Timers": {
       "ios": {
         "implementationClassName": "HybridTimers",

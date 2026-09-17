@@ -13,6 +13,14 @@ import ReactNitroCoreAppleCxx
 public final class ReactNitroCoreAutolinking {
   public typealias bridge = margelo.nitro.core.bridge.swift
 
+  public static func createPerformance() -> bridge.std__shared_ptr_HybridPerformanceSpec_ {
+    let hybridObject = HybridPerformance()
+    return { () -> bridge.std__shared_ptr_HybridPerformanceSpec_ in
+      let __cxxWrapped = hybridObject.getCxxWrapper()
+      return __cxxWrapped.getCxxPart()
+    }()
+  }
+  
   public static func createTimers() -> bridge.std__shared_ptr_HybridTimersSpec_ {
     let hybridObject = HybridTimers()
     return { () -> bridge.std__shared_ptr_HybridTimersSpec_ in
