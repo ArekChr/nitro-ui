@@ -11,7 +11,7 @@ NSString *HermesExampleEvaluate(void) {
     auto runtime = facebook::hermes::makeHermesRuntime();
     // 2. Install Nitro
     auto dispatcher = std::make_shared<margelo::nitro::UIThreadDispatcher>();
-    margelo::nitro::install(runtime, dispatcher);
+    margelo::nitro::install(*runtime, dispatcher);
     // 3. Run JS
     auto buffer = std::make_shared<facebook::jsi::StringBuffer>(source.UTF8String);
     runtime->evaluateJavaScript(buffer, "main.js");

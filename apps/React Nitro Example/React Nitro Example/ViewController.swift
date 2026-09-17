@@ -15,7 +15,7 @@ class ViewController: UIViewController {
     let result = HermesExampleEvaluate()
     print(result)
     
-    let arrayBuffer = ArrayBuffer.allocate(size: 1024)
+    let arrayBuffer = NitroModulesAppleSwift.ArrayBuffer.allocate(size: 1024)
     print(arrayBuffer)
 
     let label = UILabel()
