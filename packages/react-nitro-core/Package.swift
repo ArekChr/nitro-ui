@@ -35,7 +35,7 @@ let package = Package(
             ],
             path: ".",
             exclude: [
-                "node_modules", "src", "README.md",
+                "node_modules", "src",
                 "package.json", "nitro.json", "nitrogen/generated/shared",
                 "Sources/ReactNitroCoreAppleCxx",
                 "nitrogen/generated/ios/c++",
