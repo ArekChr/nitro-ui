@@ -2,6 +2,7 @@
 #include <hermes/hermes.h>
 #include <NitroModulesCxx/InstallNitro.hpp>
 #include <NitroModulesAppleCxx/UIThreadDispatcher.hpp>
+#include <ReactNitroRendererAppleCxx/ReactNitroRendererAutolinking.hpp>
 
 NSString *HermesExampleEvaluate(void) {
   NSString *path = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"main.js"];
@@ -10,6 +11,10 @@ NSString *HermesExampleEvaluate(void) {
     // 1. Create Hermes Runtime
     auto config = hermes::vm::RuntimeConfig::Builder()
         .withES6BlockScoping(true)
+        .withES6Proxy(true)
+        .withEnableGenerator(true)
+        .withEnableAsyncGenerators(true)
+        .withIntl(true)
         .withMicrotaskQueue(true)
         .build();
     auto runtime = facebook::hermes::makeHermesRuntime(config);
@@ -17,10 +22,12 @@ NSString *HermesExampleEvaluate(void) {
     auto dispatcher = std::make_shared<margelo::nitro::UIThreadDispatcher>();
     margelo::nitro::install(*runtime, dispatcher);
     // 3. Install all autolinked Hybrid Objects (TODO: Refactor to Prototype system)
-    // TODO: call `ReactNitroRendererAutolinking` +load. Actually we should refactor that to a C++ file instead of +load.
+    margelo::nitro::renderer::registerHybridObjectConstructors();
     // 4. Run JS
     auto buffer = std::make_shared<facebook::jsi::StringBuffer>(source.UTF8String);
     runtime->evaluateJavaScript(buffer, "main.js");
+    // Run queued Promise/async continuations before reading the result.
+    runtime->drainMicrotasks();
     // 5. JS finished, display return value in UI (temporary)
     auto text = runtime->global().getProperty(*runtime, "NitroExample").asString(*runtime).utf8(*runtime);
     return [[NSString alloc] initWithBytes:text.data() length:text.size() encoding:NSUTF8StringEncoding];

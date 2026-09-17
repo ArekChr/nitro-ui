@@ -35,14 +35,19 @@ let package = Package(
             ],
             path: ".",
             exclude: [
-                "node_modules", "src", "ExampleObject.nitro.ts", "README.md",
+                "node_modules", "src", "README.md",
                 "package.json", "nitro.json", "nitrogen/generated/shared",
                 "Sources/ReactNitroRendererAppleCxx",
                 "nitrogen/generated/ios/c++",
                 "nitrogen/generated/ios/ReactNitroRenderer-Swift-Cxx-Bridge.cpp",
+                "nitrogen/generated/ios/ReactNitroRendererAutolinking.cpp",
                 "nitrogen/generated/ios/ReactNitroRenderer+autolinking.rb",
             ],
-            sources: ["Sources/ReactNitroRenderer", "nitrogen/generated/ios/swift"],
+            sources: [
+                "Sources/ReactNitroRenderer",
+                "nitrogen/generated/ios/swift",
+                "nitrogen/generated/ios/ReactNitroRendererAutolinking.swift",
+            ],
             swiftSettings: [
                 .interoperabilityMode(.Cxx),
             ]
@@ -51,10 +56,15 @@ let package = Package(
             name: "ReactNitroRendererSwiftBridge",
             dependencies: ["ReactNitroRenderer", "ReactNitroRendererAppleCxx"],
             path: "nitrogen/generated/ios",
-            sources: ["c++", "ReactNitroRenderer-Swift-Cxx-Bridge.cpp"],
+            sources: [
+                "c++",
+                "ReactNitroRenderer-Swift-Cxx-Bridge.cpp",
+                "ReactNitroRendererAutolinking.cpp",
+            ],
             publicHeadersPath: "c++",
             cxxSettings: [
                 .headerSearchPath("."),
+                .headerSearchPath("c++"),
                 // Include Swift's header textually after the C++ template declarations.
                 // Swift Build and Xcode provide the generated header directory.
                 .unsafeFlags(["-I${GENERATED_MODULEMAP_DIR}", "-fno-modules"]),

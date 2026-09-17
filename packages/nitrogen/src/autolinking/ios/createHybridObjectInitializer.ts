@@ -73,6 +73,8 @@ export function createHybridObjectIntializer(): [SourceFile, SourceFile, SwiftFi
   const cppHeaderCode = `
 ${createFileMetadataString(`${autolinkingClassName}.hpp`)}
 
+#pragma once
+
 namespace ${namespace} {
   // Register all autolinked HybridObjects
   void registerHybridObjectConstructors();
@@ -82,6 +84,7 @@ namespace ${namespace} {
   const cppImplementationCode = `
 ${createFileMetadataString(`${autolinkingClassName}.cpp`)}
 
+#include "${autolinkingClassName}.hpp"
 #include <NitroModulesCxx/HybridObjectRegistry.hpp>
 ${umbrellaInclude}
 #include <type_traits>
@@ -102,6 +105,7 @@ namespace ${namespace} {
 ${createFileMetadataString(`${autolinkingClassName}.swift`)}
 
 import NitroModulesAppleSwift
+import ${NitroConfig.current.getIosModuleName()}AppleCxx
 
 // TODO: Use empty enums once Swift supports exporting them as namespaces
 //       See: https://github.com/swiftlang/swift/pull/83616

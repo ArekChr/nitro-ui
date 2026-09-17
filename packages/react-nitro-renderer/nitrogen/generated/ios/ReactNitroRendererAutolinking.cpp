@@ -5,6 +5,7 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
+#include "ReactNitroRendererAutolinking.hpp"
 #include <NitroModulesCxx/HybridObjectRegistry.hpp>
 #include "ReactNitroRenderer-Swift-Cxx-Umbrella.hpp"
 #include <type_traits>
