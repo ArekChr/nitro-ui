@@ -74,7 +74,7 @@ export function createHybridObjectIntializer(): [ObjcFile, SwiftFile] | [] {
 ${createFileMetadataString(`${autolinkingClassName}.mm`)}
 
 #import <Foundation/Foundation.h>
-#import <NitroModules/HybridObjectRegistry.hpp>
+#import <NitroModulesCxx/HybridObjectRegistry.hpp>
 ${umbrellaImport}
 #import <type_traits>
 
@@ -98,7 +98,7 @@ ${imports}
   const swiftCode = `
 ${createFileMetadataString(`${autolinkingClassName}.swift`)}
 
-import NitroModules
+import NitroModulesAppleSwift
 
 // TODO: Use empty enums once Swift supports exporting them as namespaces
 //       See: https://github.com/swiftlang/swift/pull/83616

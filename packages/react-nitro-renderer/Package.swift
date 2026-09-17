@@ -6,19 +6,58 @@ let package = Package(
     name: "ReactNitroRenderer",
     platforms: [.iOS(.v15), .macOS(.v12)],
     products: [
-        .library(name: "ReactNitroRenderer", targets: ["ReactNitroRenderer"]),
+        .library(
+            name: "ReactNitroRenderer",
+            targets: ["ReactNitroRenderer", "ReactNitroRendererSwiftBridge"]
+        ),
     ],
     dependencies: [
         .package(path: "../nitro-modules"),
     ],
     targets: [
         .target(
-            name: "ReactNitroRenderer",
+            name: "ReactNitroRendererCxx",
             dependencies: [
                 .product(name: "NitroModules", package: "nitro-modules"),
             ],
+            path: "nitrogen/generated/shared/c++",
+            publicHeadersPath: "."
+        ),
+        .target(
+            name: "ReactNitroRendererAppleCxx",
+            dependencies: ["ReactNitroRendererCxx"]
+        ),
+        .target(
+            name: "ReactNitroRenderer",
+            dependencies: [
+                "ReactNitroRendererAppleCxx",
+                .product(name: "NitroModules", package: "nitro-modules"),
+            ],
+            path: ".",
+            exclude: [
+                "node_modules", "src", "ExampleObject.nitro.ts", "README.md",
+                "package.json", "nitro.json", "nitrogen/generated/shared",
+                "Sources/ReactNitroRendererAppleCxx",
+                "nitrogen/generated/ios/c++",
+                "nitrogen/generated/ios/ReactNitroRenderer-Swift-Cxx-Bridge.cpp",
+                "nitrogen/generated/ios/ReactNitroRenderer+autolinking.rb",
+            ],
+            sources: ["Sources/ReactNitroRenderer", "nitrogen/generated/ios/swift"],
             swiftSettings: [
                 .interoperabilityMode(.Cxx),
+            ]
+        ),
+        .target(
+            name: "ReactNitroRendererSwiftBridge",
+            dependencies: ["ReactNitroRenderer", "ReactNitroRendererAppleCxx"],
+            path: "nitrogen/generated/ios",
+            sources: ["c++", "ReactNitroRenderer-Swift-Cxx-Bridge.cpp"],
+            publicHeadersPath: "c++",
+            cxxSettings: [
+                .headerSearchPath("."),
+                // Include Swift's header textually after the C++ template declarations.
+                // Swift Build and Xcode provide the generated header directory.
+                .unsafeFlags(["-I${GENERATED_MODULEMAP_DIR}", "-fno-modules"]),
             ]
         ),
     ],

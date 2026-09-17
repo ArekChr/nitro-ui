@@ -10,7 +10,7 @@
 // Include C++ implementation defined types
 #include "HybridExampleObjectSpecSwift.hpp"
 #include "ReactNitroRenderer-Swift-Cxx-Umbrella.hpp"
-#include <NitroModules/NitroDefines.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
 
 namespace margelo::nitro::renderer::bridge::swift {
 

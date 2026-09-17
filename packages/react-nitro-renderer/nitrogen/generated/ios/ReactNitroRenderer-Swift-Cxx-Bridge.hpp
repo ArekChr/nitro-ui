@@ -17,7 +17,7 @@ namespace ReactNitroRenderer { class HybridExampleObjectSpec_cxx; }
 
 // Include C++ defined types
 #include "HybridExampleObjectSpec.hpp"
-#include <NitroModules/Result.hpp>
+#include <NitroModulesAppleCxx/Result.hpp>
 #include <exception>
 #include <memory>
 #include <string>

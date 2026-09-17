@@ -13,7 +13,7 @@ namespace margelo::nitro::renderer { class HybridExampleObjectSpec; }
 
 // Include C++ defined types
 #include "HybridExampleObjectSpec.hpp"
-#include <NitroModules/Result.hpp>
+#include <NitroModulesAppleCxx/Result.hpp>
 #include <exception>
 #include <memory>
 #include <string>
@@ -22,10 +22,10 @@ namespace margelo::nitro::renderer { class HybridExampleObjectSpec; }
 #include "ReactNitroRenderer-Swift-Cxx-Bridge.hpp"
 
 // Common C++ types used in Swift
-#include <NitroModules/ArrayBufferHolder.hpp>
-#include <NitroModules/AnyMapUtils.hpp>
-#include <NitroModules/RuntimeError.hpp>
-#include <NitroModules/DateToChronoDate.hpp>
+#include <NitroModulesAppleCxx/ArrayBufferHolder.hpp>
+#include <NitroModulesAppleCxx/AnyMapUtils.hpp>
+#include <NitroModulesAppleCxx/RuntimeError.hpp>
+#include <NitroModulesAppleCxx/DateToChronoDate.hpp>
 
 // Forward declarations of Swift defined types
 // Forward declaration of `HybridExampleObjectSpec_cxx` to properly resolve imports.
