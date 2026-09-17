@@ -1,15 +1,16 @@
-# nitro-renderer
+# React Nitro Renderer
 
-To install dependencies:
+Install JavaScript dependencies from the repository root with `bun install`.
+
+The Swift package exposes the `ReactNitroRenderer` library and depends on the
+local `../nitro-modules` package. Add Swift sources under
+`Sources/ReactNitroRenderer/` and use `import NitroModulesAppleSwift` to access
+Nitro's Swift types. C++ interoperability is enabled for Nitro's C++-backed types.
+
+Build the Swift package from this directory:
 
 ```bash
-bun install
+swift build
 ```
 
-To run:
-
-```bash
-bun run index.ts
-```
-
-This project was created using `bun init` in bun v1.4.2. [Bun](https://bun.com) is a fast all-in-one JavaScript runtime.
+Generate native bindings from the TypeScript specs with `bun run specs`.
