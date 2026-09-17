@@ -8,11 +8,14 @@
 #pragma once
 
 // Forward declarations of C++ defined types
-// Forward declaration of `HybridClockSpec` to properly resolve imports.
-namespace margelo::nitro::core { class HybridClockSpec; }
+// Forward declaration of `HybridAnimationFrameSchedulerSpec` to properly resolve imports.
+namespace margelo::nitro::core { class HybridAnimationFrameSchedulerSpec; }
+// Forward declaration of `HybridTimersSpec` to properly resolve imports.
+namespace margelo::nitro::core { class HybridTimersSpec; }
 
 // Include C++ defined types
-#include "HybridClockSpec.hpp"
+#include "HybridAnimationFrameSchedulerSpec.hpp"
+#include "HybridTimersSpec.hpp"
 #include <NitroModulesAppleCxx/Result.hpp>
 #include <exception>
 #include <functional>
@@ -28,8 +31,10 @@ namespace margelo::nitro::core { class HybridClockSpec; }
 #include <NitroModulesAppleCxx/DateToChronoDate.hpp>
 
 // Forward declarations of Swift defined types
-// Forward declaration of `HybridClockSpec_cxx` to properly resolve imports.
-namespace ReactNitroCore { class HybridClockSpec_cxx; }
+// Forward declaration of `HybridAnimationFrameSchedulerSpec_cxx` to properly resolve imports.
+namespace ReactNitroCore { class HybridAnimationFrameSchedulerSpec_cxx; }
+// Forward declaration of `HybridTimersSpec_cxx` to properly resolve imports.
+namespace ReactNitroCore { class HybridTimersSpec_cxx; }
 
 // Include Swift defined types
 #if __has_include("ReactNitroCore-Swift.h")

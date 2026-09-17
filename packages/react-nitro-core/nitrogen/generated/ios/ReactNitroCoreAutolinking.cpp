@@ -10,7 +10,8 @@
 #include "ReactNitroCore-Swift-Cxx-Umbrella.hpp"
 #include <type_traits>
 
-#include "HybridClockSpecSwift.hpp"
+#include "HybridTimersSpecSwift.hpp"
+#include "HybridAnimationFrameSchedulerSpecSwift.hpp"
 
 namespace margelo::nitro::core {
   void registerHybridObjectConstructors() {
@@ -18,9 +19,16 @@ namespace margelo::nitro::core {
     using namespace margelo::nitro::core;
 
     HybridObjectRegistry::registerHybridObjectConstructor(
-      "Clock",
+      "Timers",
       []() -> std::shared_ptr<HybridObject> {
-        std::shared_ptr<HybridClockSpec> hybridObject = ReactNitroCore::ReactNitroCoreAutolinking::createClock();
+        std::shared_ptr<HybridTimersSpec> hybridObject = ReactNitroCore::ReactNitroCoreAutolinking::createTimers();
+        return hybridObject;
+      }
+    );
+    HybridObjectRegistry::registerHybridObjectConstructor(
+      "AnimationFrameScheduler",
+      []() -> std::shared_ptr<HybridObject> {
+        std::shared_ptr<HybridAnimationFrameSchedulerSpec> hybridObject = ReactNitroCore::ReactNitroCoreAutolinking::createAnimationFrameScheduler();
         return hybridObject;
       }
     );

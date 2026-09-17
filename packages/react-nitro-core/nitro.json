@@ -13,9 +13,15 @@
     "androidCxxLibName": "ReactNitroCore"
   },
   "autolinking": {
-    "Clock": {
+    "Timers": {
       "ios": {
-        "implementationClassName": "HybridClock",
+        "implementationClassName": "HybridTimers",
+        "language": "swift"
+      }
+    },
+    "AnimationFrameScheduler": {
+      "ios": {
+        "implementationClassName": "HybridAnimationFrameScheduler",
         "language": "swift"
       }
     }

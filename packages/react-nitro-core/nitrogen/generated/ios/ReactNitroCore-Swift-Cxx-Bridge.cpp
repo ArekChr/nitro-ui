@@ -8,12 +8,37 @@
 #include "ReactNitroCore-Swift-Cxx-Bridge.hpp"
 
 // Include C++ implementation defined types
-#include "HybridClockSpecSwift.hpp"
+#include "HybridAnimationFrameSchedulerSpecSwift.hpp"
+#include "HybridTimersSpecSwift.hpp"
 #include "ReactNitroCore-Swift-Cxx-Umbrella.hpp"
 #include <NitroModulesCxx/NitroDefines.hpp>
 
 namespace margelo::nitro::core::bridge::swift {
 
+  // pragma MARK: std::function<void(double /* timestamp */)>
+  Func_void_double create_Func_void_double(void* NON_NULL swiftClosureWrapper) noexcept {
+    auto swiftClosure = ReactNitroCore::Func_void_double::fromUnsafe(swiftClosureWrapper);
+    return [swiftClosure = std::move(swiftClosure)](double timestamp) mutable -> void {
+      swiftClosure.call(timestamp);
+    };
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridAnimationFrameSchedulerSpec>
+  std::shared_ptr<HybridAnimationFrameSchedulerSpec> create_std__shared_ptr_HybridAnimationFrameSchedulerSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
+    ReactNitroCore::HybridAnimationFrameSchedulerSpec_cxx swiftPart = ReactNitroCore::HybridAnimationFrameSchedulerSpec_cxx::fromUnsafe(swiftUnsafePointer);
+    return std::make_shared<margelo::nitro::core::HybridAnimationFrameSchedulerSpecSwift>(swiftPart);
+  }
+  void* NON_NULL get_std__shared_ptr_HybridAnimationFrameSchedulerSpec_(std__shared_ptr_HybridAnimationFrameSchedulerSpec_ cppType) {
+    std::shared_ptr<margelo::nitro::core::HybridAnimationFrameSchedulerSpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::core::HybridAnimationFrameSchedulerSpecSwift>(cppType);
+    #ifdef NITRO_DEBUG
+    if (swiftWrapper == nullptr) [[unlikely]] {
+      throw std::runtime_error("Class \"HybridAnimationFrameSchedulerSpec\" is not implemented in Swift!");
+    }
+    #endif
+    ReactNitroCore::HybridAnimationFrameSchedulerSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
+    return swiftPart.toUnsafe();
+  }
+  
   // pragma MARK: std::function<void()>
   Func_void create_Func_void(void* NON_NULL swiftClosureWrapper) noexcept {
     auto swiftClosure = ReactNitroCore::Func_void::fromUnsafe(swiftClosureWrapper);
@@ -22,19 +47,19 @@ namespace margelo::nitro::core::bridge::swift {
     };
   }
   
-  // pragma MARK: std::shared_ptr<HybridClockSpec>
-  std::shared_ptr<HybridClockSpec> create_std__shared_ptr_HybridClockSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
-    ReactNitroCore::HybridClockSpec_cxx swiftPart = ReactNitroCore::HybridClockSpec_cxx::fromUnsafe(swiftUnsafePointer);
-    return std::make_shared<margelo::nitro::core::HybridClockSpecSwift>(swiftPart);
+  // pragma MARK: std::shared_ptr<HybridTimersSpec>
+  std::shared_ptr<HybridTimersSpec> create_std__shared_ptr_HybridTimersSpec_(void* NON_NULL swiftUnsafePointer) noexcept {
+    ReactNitroCore::HybridTimersSpec_cxx swiftPart = ReactNitroCore::HybridTimersSpec_cxx::fromUnsafe(swiftUnsafePointer);
+    return std::make_shared<margelo::nitro::core::HybridTimersSpecSwift>(swiftPart);
   }
-  void* NON_NULL get_std__shared_ptr_HybridClockSpec_(std__shared_ptr_HybridClockSpec_ cppType) {
-    std::shared_ptr<margelo::nitro::core::HybridClockSpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::core::HybridClockSpecSwift>(cppType);
+  void* NON_NULL get_std__shared_ptr_HybridTimersSpec_(std__shared_ptr_HybridTimersSpec_ cppType) {
+    std::shared_ptr<margelo::nitro::core::HybridTimersSpecSwift> swiftWrapper = std::dynamic_pointer_cast<margelo::nitro::core::HybridTimersSpecSwift>(cppType);
     #ifdef NITRO_DEBUG
     if (swiftWrapper == nullptr) [[unlikely]] {
-      throw std::runtime_error("Class \"HybridClockSpec\" is not implemented in Swift!");
+      throw std::runtime_error("Class \"HybridTimersSpec\" is not implemented in Swift!");
     }
     #endif
-    ReactNitroCore::HybridClockSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
+    ReactNitroCore::HybridTimersSpec_cxx& swiftPart = swiftWrapper->getSwiftPart();
     return swiftPart.toUnsafe();
   }
 

@@ -13,9 +13,17 @@ import ReactNitroCoreAppleCxx
 public final class ReactNitroCoreAutolinking {
   public typealias bridge = margelo.nitro.core.bridge.swift
 
-  public static func createClock() -> bridge.std__shared_ptr_HybridClockSpec_ {
-    let hybridObject = HybridClock()
-    return { () -> bridge.std__shared_ptr_HybridClockSpec_ in
+  public static func createTimers() -> bridge.std__shared_ptr_HybridTimersSpec_ {
+    let hybridObject = HybridTimers()
+    return { () -> bridge.std__shared_ptr_HybridTimersSpec_ in
+      let __cxxWrapped = hybridObject.getCxxWrapper()
+      return __cxxWrapped.getCxxPart()
+    }()
+  }
+  
+  public static func createAnimationFrameScheduler() -> bridge.std__shared_ptr_HybridAnimationFrameSchedulerSpec_ {
+    let hybridObject = HybridAnimationFrameScheduler()
+    return { () -> bridge.std__shared_ptr_HybridAnimationFrameSchedulerSpec_ in
       let __cxxWrapped = hybridObject.getCxxWrapper()
       return __cxxWrapped.getCxxPart()
     }()

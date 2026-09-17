@@ -8,15 +8,20 @@
 #pragma once
 
 // Forward declarations of C++ defined types
-// Forward declaration of `HybridClockSpec` to properly resolve imports.
-namespace margelo::nitro::core { class HybridClockSpec; }
+// Forward declaration of `HybridAnimationFrameSchedulerSpec` to properly resolve imports.
+namespace margelo::nitro::core { class HybridAnimationFrameSchedulerSpec; }
+// Forward declaration of `HybridTimersSpec` to properly resolve imports.
+namespace margelo::nitro::core { class HybridTimersSpec; }
 
 // Forward declarations of Swift defined types
-// Forward declaration of `HybridClockSpec_cxx` to properly resolve imports.
-namespace ReactNitroCore { class HybridClockSpec_cxx; }
+// Forward declaration of `HybridAnimationFrameSchedulerSpec_cxx` to properly resolve imports.
+namespace ReactNitroCore { class HybridAnimationFrameSchedulerSpec_cxx; }
+// Forward declaration of `HybridTimersSpec_cxx` to properly resolve imports.
+namespace ReactNitroCore { class HybridTimersSpec_cxx; }
 
 // Include C++ defined types
-#include "HybridClockSpec.hpp"
+#include "HybridAnimationFrameSchedulerSpec.hpp"
+#include "HybridTimersSpec.hpp"
 #include <NitroModulesAppleCxx/Result.hpp>
 #include <exception>
 #include <functional>
@@ -28,6 +33,58 @@ namespace ReactNitroCore { class HybridClockSpec_cxx; }
  */
 namespace margelo::nitro::core::bridge::swift {
 
+  // pragma MARK: std::function<void(double /* timestamp */)>
+  /**
+   * Specialized version of `std::function<void(double)>`.
+   */
+  using Func_void_double = std::function<void(double /* timestamp */)>;
+  /**
+   * Wrapper class for a `std::function<void(double / * timestamp * /)>`, this can be used from Swift.
+   */
+  class Func_void_double_Wrapper final {
+  public:
+    explicit Func_void_double_Wrapper(std::function<void(double /* timestamp */)>&& func): _function(std::make_unique<std::function<void(double /* timestamp */)>>(std::move(func))) {}
+    inline void call(double timestamp) const noexcept {
+      _function->operator()(timestamp);
+    }
+  private:
+    std::unique_ptr<std::function<void(double /* timestamp */)>> _function;
+  } SWIFT_NONCOPYABLE;
+  Func_void_double create_Func_void_double(void* NON_NULL swiftClosureWrapper) noexcept;
+  inline Func_void_double_Wrapper wrap_Func_void_double(Func_void_double value) noexcept {
+    return Func_void_double_Wrapper(std::move(value));
+  }
+  
+  // pragma MARK: std::shared_ptr<HybridAnimationFrameSchedulerSpec>
+  /**
+   * Specialized version of `std::shared_ptr<HybridAnimationFrameSchedulerSpec>`.
+   */
+  using std__shared_ptr_HybridAnimationFrameSchedulerSpec_ = std::shared_ptr<HybridAnimationFrameSchedulerSpec>;
+  std::shared_ptr<HybridAnimationFrameSchedulerSpec> create_std__shared_ptr_HybridAnimationFrameSchedulerSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
+  void* NON_NULL get_std__shared_ptr_HybridAnimationFrameSchedulerSpec_(std__shared_ptr_HybridAnimationFrameSchedulerSpec_ cppType);
+  
+  // pragma MARK: std::weak_ptr<HybridAnimationFrameSchedulerSpec>
+  using std__weak_ptr_HybridAnimationFrameSchedulerSpec_ = std::weak_ptr<HybridAnimationFrameSchedulerSpec>;
+  inline std__weak_ptr_HybridAnimationFrameSchedulerSpec_ weakify_std__shared_ptr_HybridAnimationFrameSchedulerSpec_(const std::shared_ptr<HybridAnimationFrameSchedulerSpec>& strong) noexcept { return strong; }
+  
+  // pragma MARK: Result<double>
+  using Result_double_ = Result<double>;
+  inline Result_double_ create_Result_double_(double value) noexcept {
+    return Result<double>::withValue(std::move(value));
+  }
+  inline Result_double_ create_Result_double_(const std::exception_ptr& error) noexcept {
+    return Result<double>::withError(error);
+  }
+  
+  // pragma MARK: Result<void>
+  using Result_void_ = Result<void>;
+  inline Result_void_ create_Result_void_() noexcept {
+    return Result<void>::withValue();
+  }
+  inline Result_void_ create_Result_void_(const std::exception_ptr& error) noexcept {
+    return Result<void>::withError(error);
+  }
+  
   // pragma MARK: std::function<void()>
   /**
    * Specialized version of `std::function<void()>`.
@@ -50,34 +107,16 @@ namespace margelo::nitro::core::bridge::swift {
     return Func_void_Wrapper(std::move(value));
   }
   
-  // pragma MARK: std::shared_ptr<HybridClockSpec>
+  // pragma MARK: std::shared_ptr<HybridTimersSpec>
   /**
-   * Specialized version of `std::shared_ptr<HybridClockSpec>`.
+   * Specialized version of `std::shared_ptr<HybridTimersSpec>`.
    */
-  using std__shared_ptr_HybridClockSpec_ = std::shared_ptr<HybridClockSpec>;
-  std::shared_ptr<HybridClockSpec> create_std__shared_ptr_HybridClockSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
-  void* NON_NULL get_std__shared_ptr_HybridClockSpec_(std__shared_ptr_HybridClockSpec_ cppType);
+  using std__shared_ptr_HybridTimersSpec_ = std::shared_ptr<HybridTimersSpec>;
+  std::shared_ptr<HybridTimersSpec> create_std__shared_ptr_HybridTimersSpec_(void* NON_NULL swiftUnsafePointer) noexcept;
+  void* NON_NULL get_std__shared_ptr_HybridTimersSpec_(std__shared_ptr_HybridTimersSpec_ cppType);
   
-  // pragma MARK: std::weak_ptr<HybridClockSpec>
-  using std__weak_ptr_HybridClockSpec_ = std::weak_ptr<HybridClockSpec>;
-  inline std__weak_ptr_HybridClockSpec_ weakify_std__shared_ptr_HybridClockSpec_(const std::shared_ptr<HybridClockSpec>& strong) noexcept { return strong; }
-  
-  // pragma MARK: Result<double>
-  using Result_double_ = Result<double>;
-  inline Result_double_ create_Result_double_(double value) noexcept {
-    return Result<double>::withValue(std::move(value));
-  }
-  inline Result_double_ create_Result_double_(const std::exception_ptr& error) noexcept {
-    return Result<double>::withError(error);
-  }
-  
-  // pragma MARK: Result<void>
-  using Result_void_ = Result<void>;
-  inline Result_void_ create_Result_void_() noexcept {
-    return Result<void>::withValue();
-  }
-  inline Result_void_ create_Result_void_(const std::exception_ptr& error) noexcept {
-    return Result<void>::withError(error);
-  }
+  // pragma MARK: std::weak_ptr<HybridTimersSpec>
+  using std__weak_ptr_HybridTimersSpec_ = std::weak_ptr<HybridTimersSpec>;
+  inline std__weak_ptr_HybridTimersSpec_ weakify_std__shared_ptr_HybridTimersSpec_(const std::shared_ptr<HybridTimersSpec>& strong) noexcept { return strong; }
 
 } // namespace margelo::nitro::core::bridge::swift
