@@ -42,7 +42,10 @@ const HostConfig: ReactReconciler.HostConfig<
   // TransitionStatus - Seems to be only used by ReactDOM for form actions
   null
 > = {
-
+  // As react is running on the UI thread, we can use mutation mode directly!
+  supportsMutation: true,
+  // If mutation is true, this has to be false
+  supportsPersistence: false,
 };
 
 const Renderer = createReconciler(HostConfig);
