@@ -10,13 +10,21 @@ Nitro's Swift types. C++ interoperability is enabled for Nitro's C++-backed type
 Generated sources are compiled in dependency order:
 
 - `ReactNitroRendererCxx`: `nitrogen/generated/shared/c++`.
-- `ReactNitroRendererAppleCxx`: the generated C++ bridge declarations imported by Swift.
-- `ReactNitroRenderer`: handwritten Swift plus `nitrogen/generated/ios/swift`.
-- `ReactNitroRendererSwiftBridge`: `nitrogen/generated/ios/c++` and the generated bridge implementation that calls Swift.
+- `ReactNitroRendererAppleCxx`: the generated C++ bridge declarations and the public autolinking header.
+- `ReactNitroRenderer`: handwritten Swift (including `HybridExampleObject`), `nitrogen/generated/ios/swift`, and `ReactNitroRendererAutolinking.swift`.
+- `ReactNitroRendererSwiftBridge`: `nitrogen/generated/ios/c++`, the generated bridge implementation, and `ReactNitroRendererAutolinking.cpp`.
 
 The `ReactNitroRenderer` product includes both the Swift module and its C++ wrappers.
 Generated Swift imports `ReactNitroRendererAppleCxx` explicitly. Keep changes to
 generated code in Nitrogen's templates and regenerate with `bun run specs`.
+
+Register the generated constructors before creating HybridObjects from JavaScript:
+
+```cpp
+#include <ReactNitroRendererAppleCxx/ReactNitroRendererAutolinking.hpp>
+
+margelo::nitro::renderer::registerHybridObjectConstructors();
+```
 
 Build the Swift package from this directory:
 

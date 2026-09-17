@@ -2,6 +2,7 @@
 #include <hermes/hermes.h>
 #include <NitroModulesCxx/InstallNitro.hpp>
 #include <NitroModulesAppleCxx/UIThreadDispatcher.hpp>
+#include <ReactNitroRendererAppleCxx/ReactNitroRendererAutolinking.hpp>
 
 NSString *HermesExampleEvaluate(void) {
   NSString *path = [NSBundle.mainBundle.bundlePath stringByAppendingPathComponent:@"main.js"];
@@ -21,7 +22,7 @@ NSString *HermesExampleEvaluate(void) {
     auto dispatcher = std::make_shared<margelo::nitro::UIThreadDispatcher>();
     margelo::nitro::install(*runtime, dispatcher);
     // 3. Install all autolinked Hybrid Objects (TODO: Refactor to Prototype system)
-    // TODO: call `ReactNitroRendererAutolinking` +load. Actually we should refactor that to a C++ file instead of +load.
+    margelo::nitro::renderer::registerHybridObjectConstructors();
     // 4. Run JS
     auto buffer = std::make_shared<facebook::jsi::StringBuffer>(source.UTF8String);
     runtime->evaluateJavaScript(buffer, "main.js");

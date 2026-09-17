@@ -6,6 +6,7 @@
 ///
 
 import NitroModulesAppleSwift
+import ReactNitroRendererAppleCxx
 
 // TODO: Use empty enums once Swift supports exporting them as namespaces
 //       See: https://github.com/swiftlang/swift/pull/83616
@@ -18,9 +19,5 @@ public final class ReactNitroRendererAutolinking {
       let __cxxWrapped = hybridObject.getCxxWrapper()
       return __cxxWrapped.getCxxPart()
     }()
-  }
-  
-  public static func isExampleObjectRecyclable() -> Bool {
-    return HybridExampleObject.self is any RecyclableView.Type
   }
 }

@@ -5,6 +5,8 @@
 /// Copyright © Marc Rousavy @ Margelo
 ///
 
+#pragma once
+
 namespace margelo::nitro::renderer {
   // Register all autolinked HybridObjects
   void registerHybridObjectConstructors();
