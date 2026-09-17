@@ -2,6 +2,9 @@
 #include <hermes/hermes.h>
 #include <NitroModulesCxx/InstallNitro.hpp>
 #include <NitroModulesAppleCxx/UIThreadDispatcher.hpp>
+
+// This needs to be automated/code-generated
+#include <ReactNitroCoreAppleCxx/ReactNitroCoreAutolinking.hpp>
 #include <ReactNitroRendererAppleCxx/ReactNitroRendererAutolinking.hpp>
 
 NSString *HermesExampleEvaluate(void) {
@@ -22,6 +25,7 @@ NSString *HermesExampleEvaluate(void) {
     auto dispatcher = std::make_shared<margelo::nitro::UIThreadDispatcher>();
     margelo::nitro::install(*runtime, dispatcher);
     // 3. Install all autolinked Hybrid Objects (TODO: Refactor to Prototype system)
+    margelo::nitro::core::registerHybridObjectConstructors();
     margelo::nitro::renderer::registerHybridObjectConstructors();
     // 4. Run JS
     auto buffer = std::make_shared<facebook::jsi::StringBuffer>(source.UTF8String);
