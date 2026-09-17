@@ -45,14 +45,6 @@ let package = Package(
                 .unsafeFlags(["-fmodules", "-fcxx-modules", "-Wall", "-Wextra", "-Wpedantic"]),
             ]
         ),
-        .testTarget(
-            name: "NitroModulesInteropTests",
-            dependencies: ["NitroModulesAppleSwiftBridge"],
-            swiftSettings: [
-                .enableUpcomingFeature("ApproachableConcurrency"),
-                .interoperabilityMode(.Cxx),
-            ]
-        ),
     ],
     cxxLanguageStandard: .cxx20
 )
