@@ -4,9 +4,9 @@
 
 #pragma once
 
-#include "HybridObjectPrototype.hpp"
+#include <NitroModulesCxx/HybridObjectPrototype.hpp>
 
-#include "NitroDefines.hpp"
+#include <NitroModulesCxx/NitroDefines.hpp>
 #include <jsi/jsi.h>
 #include <memory>
 #include <type_traits>

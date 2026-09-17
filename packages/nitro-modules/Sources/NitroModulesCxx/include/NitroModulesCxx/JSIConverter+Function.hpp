@@ -12,11 +12,11 @@ template <typename T, typename Enable>
 struct JSIConverter;
 } // namespace margelo::nitro
 
-#include "Dispatcher.hpp"
-#include "JSCallback.hpp"
-#include "JSICache.hpp"
-#include "PromiseType.hpp"
-#include "PropNameIDCache.hpp"
+#include <NitroModulesCxx/Dispatcher.hpp>
+#include <NitroModulesCxx/JSCallback.hpp>
+#include <NitroModulesCxx/JSICache.hpp>
+#include <NitroModulesCxx/PromiseType.hpp>
+#include <NitroModulesCxx/PropNameIDCache.hpp>
 #include <jsi/jsi.h>
 
 namespace margelo::nitro {

@@ -12,12 +12,12 @@ template <typename T, typename Enable>
 struct JSIConverter;
 } // namespace margelo::nitro
 
-#include "CountTrailingOptionals.hpp"
-#include "InstanceMethod.hpp"
-#include "JSIConverter.hpp"
-#include "NitroDefines.hpp"
-#include "NitroTypeInfo.hpp"
-#include "PropNameIDCache.hpp"
+#include <NitroModulesCxx/CountTrailingOptionals.hpp>
+#include <NitroModulesCxx/InstanceMethod.hpp>
+#include <NitroModulesCxx/JSIConverter.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/NitroTypeInfo.hpp>
+#include <NitroModulesCxx/PropNameIDCache.hpp>
 #include <exception>
 #include <functional>
 #include <jsi/jsi.h>

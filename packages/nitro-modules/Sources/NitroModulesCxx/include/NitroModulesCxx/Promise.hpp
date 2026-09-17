@@ -4,10 +4,10 @@
 
 #pragma once
 
-#include "AssertPromiseState.hpp"
-#include "NitroDefines.hpp"
-#include "NitroTypeInfo.hpp"
-#include "ThreadPool.hpp"
+#include <NitroModulesCxx/AssertPromiseState.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/NitroTypeInfo.hpp>
+#include <NitroModulesCxx/ThreadPool.hpp>
 #include <exception>
 #include <future>
 #include <jsi/jsi.h>

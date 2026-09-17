@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include "NitroDefines.hpp"
-#include "ReferenceState.hpp"
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/ReferenceState.hpp>
 #include <atomic>
 #include <cstddef>
 #include <mutex>

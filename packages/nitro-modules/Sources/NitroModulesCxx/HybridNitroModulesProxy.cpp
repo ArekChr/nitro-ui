@@ -5,10 +5,10 @@
 //  Created by Marc Rousavy on 05.10.24
 //
 
-#include "HybridNitroModulesProxy.hpp"
-#include "HybridObjectRegistry.hpp"
-#include "JSIConverter.hpp"
-#include "NitroDefines.hpp"
+#include <NitroModulesCxx/HybridNitroModulesProxy.hpp>
+#include <NitroModulesCxx/HybridObjectRegistry.hpp>
+#include <NitroModulesCxx/JSIConverter.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
 
 namespace margelo::nitro {
 

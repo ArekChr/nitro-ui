@@ -7,9 +7,9 @@
 
 #pragma once
 
-#include "BorrowingReference.hpp"
-#include "NitroLogger.hpp"
-#include "WeakReference.hpp"
+#include <NitroModulesCxx/BorrowingReference.hpp>
+#include <NitroModulesCxx/NitroLogger.hpp>
+#include <NitroModulesCxx/WeakReference.hpp>
 #include <jsi/jsi.h>
 #include <memory>
 #include <mutex>

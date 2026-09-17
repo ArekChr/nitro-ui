@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "NitroDefines.hpp"
-#include "Null.hpp"
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/Null.hpp>
 #include <map>
 #include <memory>
 #include <string>

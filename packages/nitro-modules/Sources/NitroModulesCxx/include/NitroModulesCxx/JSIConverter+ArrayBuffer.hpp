@@ -13,12 +13,12 @@ template <typename T, typename Enable>
 struct JSIConverter;
 } // namespace margelo::nitro
 
-#include "JSIConverter.hpp"
+#include <NitroModulesCxx/JSIConverter.hpp>
 
-#include "ArrayBuffer.hpp"
-#include "IsSharedPtrTo.hpp"
-#include "JSICache.hpp"
-#include "NitroDefines.hpp"
+#include <NitroModulesCxx/ArrayBuffer.hpp>
+#include <NitroModulesCxx/IsSharedPtrTo.hpp>
+#include <NitroModulesCxx/JSICache.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
 #include <jsi/jsi.h>
 #include <memory>
 #include <type_traits>

@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include "BoxedHybridObject.hpp"
-#include "HybridObject.hpp"
+#include <NitroModulesCxx/BoxedHybridObject.hpp>
+#include <NitroModulesCxx/HybridObject.hpp>
 #include <memory>
 #include <string>
 

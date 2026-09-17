@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "Dispatcher.hpp"
+#include <NitroModulesCxx/Dispatcher.hpp>
 
 // This is react-native specific
 #if __has_include(<ReactCommon/CallInvoker.h>)

@@ -2,11 +2,11 @@
 // Created by Marc Rousavy on 21.02.24.
 //
 
-#include "HybridObject.hpp"
-#include "CommonGlobals.hpp"
-#include "HybridNitroModulesProxy.hpp"
-#include "JSIConverter.hpp"
-#include "NitroDefines.hpp"
+#include <NitroModulesCxx/HybridObject.hpp>
+#include <NitroModulesCxx/CommonGlobals.hpp>
+#include <NitroModulesCxx/HybridNitroModulesProxy.hpp>
+#include <NitroModulesCxx/JSIConverter.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
 
 namespace margelo::nitro {
 

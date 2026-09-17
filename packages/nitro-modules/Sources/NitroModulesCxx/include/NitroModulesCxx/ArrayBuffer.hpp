@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include "BorrowingReference.hpp"
-#include "NitroDefines.hpp"
+#include <NitroModulesCxx/BorrowingReference.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
 #include <jsi/jsi.h>
 #include <thread>
 #include <vector>

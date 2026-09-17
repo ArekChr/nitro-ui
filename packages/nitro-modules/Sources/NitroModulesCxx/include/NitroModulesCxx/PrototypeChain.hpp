@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "Prototype.hpp"
+#include <NitroModulesCxx/Prototype.hpp>
 
 namespace margelo::nitro {
 

@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "BorrowingReference.hpp"
+#include <NitroModulesCxx/BorrowingReference.hpp>
 
 namespace margelo::nitro {
 

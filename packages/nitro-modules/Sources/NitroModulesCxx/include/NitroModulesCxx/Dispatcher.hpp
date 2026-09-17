@@ -4,8 +4,8 @@
 
 #pragma once
 
-#include "NitroDefines.hpp"
-#include "Promise.hpp"
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/Promise.hpp>
 #include <functional>
 #include <jsi/jsi.h>
 #include <queue>

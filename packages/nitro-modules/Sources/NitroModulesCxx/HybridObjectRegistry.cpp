@@ -5,9 +5,9 @@
 //  Created by Marc Rousavy on 22.07.24.
 //
 
-#include "HybridObjectRegistry.hpp"
-#include "NitroDefines.hpp"
-#include "NitroLogger.hpp"
+#include <NitroModulesCxx/HybridObjectRegistry.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/NitroLogger.hpp>
 #include <numeric>
 
 namespace margelo::nitro {

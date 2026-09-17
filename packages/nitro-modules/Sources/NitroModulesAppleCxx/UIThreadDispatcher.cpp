@@ -1,4 +1,4 @@
-#include "UIThreadDispatcher.hpp"
+#include <NitroModulesAppleCxx/UIThreadDispatcher.hpp>
 
 namespace margelo::nitro {
 

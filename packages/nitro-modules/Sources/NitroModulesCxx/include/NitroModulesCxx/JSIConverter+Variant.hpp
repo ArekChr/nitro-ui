@@ -13,12 +13,12 @@ template <typename T, typename Enable>
 struct JSIConverter;
 } // namespace margelo::nitro
 
-#include "JSIConverter+UnorderedMap.hpp"
-#include "JSIConverter+Vector.hpp"
-#include "JSIConverter.hpp"
+#include <NitroModulesCxx/JSIConverter+UnorderedMap.hpp>
+#include <NitroModulesCxx/JSIConverter+Vector.hpp>
+#include <NitroModulesCxx/JSIConverter.hpp>
 
-#include "AnyMap.hpp"
-#include "NitroTypeInfo.hpp"
+#include <NitroModulesCxx/AnyMap.hpp>
+#include <NitroModulesCxx/NitroTypeInfo.hpp>
 #include <jsi/jsi.h>
 #include <memory>
 #include <variant>

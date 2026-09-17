@@ -5,7 +5,7 @@
 //  Created by Marc Rousavy on 18.11.24.
 //
 
-#include "Promise.hpp"
+#include <NitroModulesCxx/Promise.hpp>
 
 namespace margelo::nitro {
 

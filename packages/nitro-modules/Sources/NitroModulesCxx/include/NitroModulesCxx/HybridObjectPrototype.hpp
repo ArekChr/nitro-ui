@@ -7,11 +7,11 @@
 
 #pragma once
 
-#include "BorrowingReference.hpp"
-#include "HybridFunction.hpp"
-#include "NitroDefines.hpp"
-#include "Prototype.hpp"
-#include "PrototypeChain.hpp"
+#include <NitroModulesCxx/BorrowingReference.hpp>
+#include <NitroModulesCxx/HybridFunction.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/Prototype.hpp>
+#include <NitroModulesCxx/PrototypeChain.hpp>
 #include <functional>
 #include <jsi/jsi.h>
 #include <memory>

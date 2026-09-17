@@ -181,17 +181,17 @@ struct JSIConverter<std::monostate> final {
 
 } // namespace margelo::nitro
 
-#include "JSIConverter+AnyMap.hpp"
-#include "JSIConverter+ArrayBuffer.hpp"
-#include "JSIConverter+Date.hpp"
-#include "JSIConverter+Exception.hpp"
-#include "JSIConverter+Function.hpp"
-#include "JSIConverter+HostObject.hpp"
-#include "JSIConverter+NativeState.hpp"
-#include "JSIConverter+Null.hpp"
-#include "JSIConverter+Optional.hpp"
-#include "JSIConverter+Promise.hpp"
-#include "JSIConverter+Tuple.hpp"
-#include "JSIConverter+UnorderedMap.hpp"
-#include "JSIConverter+Variant.hpp"
-#include "JSIConverter+Vector.hpp"
+#include <NitroModulesCxx/JSIConverter+AnyMap.hpp>
+#include <NitroModulesCxx/JSIConverter+ArrayBuffer.hpp>
+#include <NitroModulesCxx/JSIConverter+Date.hpp>
+#include <NitroModulesCxx/JSIConverter+Exception.hpp>
+#include <NitroModulesCxx/JSIConverter+Function.hpp>
+#include <NitroModulesCxx/JSIConverter+HostObject.hpp>
+#include <NitroModulesCxx/JSIConverter+NativeState.hpp>
+#include <NitroModulesCxx/JSIConverter+Null.hpp>
+#include <NitroModulesCxx/JSIConverter+Optional.hpp>
+#include <NitroModulesCxx/JSIConverter+Promise.hpp>
+#include <NitroModulesCxx/JSIConverter+Tuple.hpp>
+#include <NitroModulesCxx/JSIConverter+UnorderedMap.hpp>
+#include <NitroModulesCxx/JSIConverter+Variant.hpp>
+#include <NitroModulesCxx/JSIConverter+Vector.hpp>

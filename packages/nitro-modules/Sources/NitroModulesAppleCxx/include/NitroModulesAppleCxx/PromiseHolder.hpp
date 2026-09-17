@@ -7,8 +7,8 @@
 
 #pragma once
 
-#include "NitroDefines.hpp"
-#include "Promise.hpp"
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/Promise.hpp>
 #include <exception>
 #include <memory>
 #include <type_traits>

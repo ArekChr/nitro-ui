@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "HybridObject.hpp"
+#include <NitroModulesCxx/HybridObject.hpp>
 #include <functional>
 #include <string>
 

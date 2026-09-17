@@ -8,9 +8,9 @@ namespace margelo::nitro {
 class HybridObject;
 } // namespace margelo::nitro
 
-#include "IsSharedPtrTo.hpp"
-#include "NitroDefines.hpp"
-#include "NitroTypeInfo.hpp"
+#include <NitroModulesCxx/IsSharedPtrTo.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/NitroTypeInfo.hpp>
 #include <jsi/jsi.h>
 #include <type_traits>
 

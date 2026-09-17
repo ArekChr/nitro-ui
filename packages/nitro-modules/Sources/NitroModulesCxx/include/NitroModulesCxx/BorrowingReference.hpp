@@ -7,10 +7,10 @@
 
 #pragma once
 
-#include "NitroDefines.hpp"
-#include "NitroTypeInfo.hpp"
-#include "ReferenceState.hpp"
-#include "WeakReference.hpp"
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/NitroTypeInfo.hpp>
+#include <NitroModulesCxx/ReferenceState.hpp>
+#include <NitroModulesCxx/WeakReference.hpp>
 #include <atomic>
 #include <cstddef>
 #include <mutex>
@@ -220,4 +220,4 @@ private:
 
 } // namespace margelo::nitro
 
-#include "WeakReference+Borrowing.hpp"
+#include <NitroModulesCxx/WeakReference+Borrowing.hpp>

@@ -4,7 +4,7 @@
 
 #pragma once
 
-#include "NitroDefines.hpp"
+#include <NitroModulesCxx/NitroDefines.hpp>
 #include <functional>
 #include <type_traits>
 

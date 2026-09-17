@@ -7,7 +7,7 @@
 
 #pragma once
 
-#include "AnyMap.hpp"
+#include <NitroModulesCxx/AnyMap.hpp>
 
 namespace margelo::nitro {
 

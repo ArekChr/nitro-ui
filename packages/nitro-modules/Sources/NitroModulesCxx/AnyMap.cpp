@@ -2,7 +2,7 @@
 // Created by Marc Rousavy on 30.07.24.
 //
 
-#include "AnyMap.hpp"
+#include <NitroModulesCxx/AnyMap.hpp>
 
 namespace margelo::nitro {
 

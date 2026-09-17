@@ -7,9 +7,9 @@
 
 #pragma once
 
-#include "ArrayBuffer.hpp"
-#include "NitroDefines.hpp"
-#include "SwiftClosure.hpp"
+#include <NitroModulesCxx/ArrayBuffer.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesAppleCxx/SwiftClosure.hpp>
 #include <memory>
 
 namespace margelo::nitro {

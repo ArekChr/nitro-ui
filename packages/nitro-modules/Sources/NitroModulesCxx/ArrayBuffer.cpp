@@ -5,9 +5,9 @@
 //  Created by Marc Rousavy on 14.07.24.
 //
 
-#include "ArrayBuffer.hpp"
-#include "BorrowingReference.hpp"
-#include "NitroDefines.hpp"
+#include <NitroModulesCxx/ArrayBuffer.hpp>
+#include <NitroModulesCxx/BorrowingReference.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
 #include <functional>
 #include <jsi/jsi.h>
 #include <thread>

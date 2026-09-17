@@ -5,11 +5,11 @@
 //  Created by Marc Rousavy on 07.08.24.
 //
 
-#include "HybridObjectPrototype.hpp"
-#include "CommonGlobals.hpp"
-#include "NitroDefines.hpp"
-#include "NitroLogger.hpp"
-#include "NitroTypeInfo.hpp"
+#include <NitroModulesCxx/HybridObjectPrototype.hpp>
+#include <NitroModulesCxx/CommonGlobals.hpp>
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include <NitroModulesCxx/NitroLogger.hpp>
+#include <NitroModulesCxx/NitroTypeInfo.hpp>
 
 namespace margelo::nitro {
 
