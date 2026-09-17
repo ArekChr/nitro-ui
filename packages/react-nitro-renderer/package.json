@@ -11,6 +11,6 @@
     "nitrogen": "workspace:*"
   },
   "scripts": {
-    "specs": "nitrogen"
+    "specs": "bun run --bun nitrogen"
   }
 }

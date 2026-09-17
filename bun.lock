@@ -20,13 +20,6 @@
     "packages/nitro-modules": {
       "name": "nitro-modules",
       "version": "0.37.1",
-      "devDependencies": {
-        "@types/react": "^19.2.15",
-        "react": "19.2.3",
-      },
-      "peerDependencies": {
-        "react": "*",
-      },
     },
     "packages/nitrogen": {
       "name": "nitrogen",

@@ -6,6 +6,8 @@
     "apps/*"
   ],
   "scripts": {
+    "build": "bun run --filter './packages/*' --if-present build",
+    "postinstall": "bun run build",
     "bundle:example": "bun run packages/bundler/src/build.ts \"apps/React Nitro Example/index.ts\" \"apps/React Nitro Example/React Nitro Example/main.js\""
   },
   "devDependencies": {
