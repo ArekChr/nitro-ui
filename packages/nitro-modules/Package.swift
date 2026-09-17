@@ -7,7 +7,12 @@ let package = Package(
     products: [
         .library(
             name: "NitroModules",
-            targets: ["NitroModulesCxx", "NitroModulesSwift", "NitroModulesSwiftBridge"]
+            targets: [
+                "NitroModulesCxx",
+                "NitroModulesAppleCxx",
+                "NitroModulesAppleSwift",
+                "NitroModulesAppleSwiftBridge"
+            ]
         ),
     ],
     targets: [
@@ -18,16 +23,22 @@ let package = Package(
             ]
         ),
         .target(
-            name: "NitroModulesSwift",
-            dependencies: ["NitroModulesCxx"],
+            name: "NitroModulesAppleCxx",
+            cxxSettings: [
+                .unsafeFlags(["-Wall", "-Wextra", "-Wpedantic"]),
+            ]
+        ),
+        .target(
+            name: "NitroModulesAppleSwift",
+            dependencies: ["NitroModulesCxx", "NitroModulesAppleCxx"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .interoperabilityMode(.Cxx),
             ]
         ),
         .target(
-            name: "NitroModulesSwiftBridge",
-            dependencies: ["NitroModulesSwift"],
+            name: "NitroModulesAppleSwiftBridge",
+            dependencies: ["NitroModulesAppleSwift"],
             cxxSettings: [
                 // Import SwiftPM's generated Swift module map from C++.
                 .unsafeFlags(["-fmodules", "-fcxx-modules", "-Wall", "-Wextra", "-Wpedantic"]),
@@ -35,7 +46,7 @@ let package = Package(
         ),
         .testTarget(
             name: "NitroModulesInteropTests",
-            dependencies: ["NitroModulesSwiftBridge"],
+            dependencies: ["NitroModulesAppleSwiftBridge"],
             swiftSettings: [
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .interoperabilityMode(.Cxx),

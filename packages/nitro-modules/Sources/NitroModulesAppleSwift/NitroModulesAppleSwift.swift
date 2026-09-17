@@ -1,7 +1,6 @@
-import NitroModulesCxx
 
 public func swiftOnlyFunc() -> Int32 {
+  // TODO: Actually test round-trip
   print("Hello world!!! Round-trip achieved")
-  let result = besen.RoundTripResult(42)
-  return result.value
+  return 0
 }

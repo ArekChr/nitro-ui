@@ -1,3 +1,1 @@
-#pragma once
-
-#include <NitroModulesCxx/RoundTripResult.hpp>
+// TODO: Umbrella header for this framework
