@@ -3,12 +3,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "ReactNitroRenderer",
+    name: "ReactNitroCore",
     platforms: [.iOS(.v15), .macOS(.v12)],
     products: [
         .library(
-            name: "ReactNitroRenderer",
-            targets: ["ReactNitroRenderer", "ReactNitroRendererSwiftBridge"]
+            name: "ReactNitroCore",
+            targets: ["ReactNitroCore", "ReactNitroCoreSwiftBridge"]
         ),
     ],
     dependencies: [
@@ -16,7 +16,7 @@ let package = Package(
     ],
     targets: [
         .target(
-            name: "ReactNitroRendererCxx",
+            name: "ReactNitroCoreCxx",
             dependencies: [
                 .product(name: "NitroModules", package: "nitro-modules"),
             ],
@@ -24,42 +24,42 @@ let package = Package(
             publicHeadersPath: "."
         ),
         .target(
-            name: "ReactNitroRendererAppleCxx",
-            dependencies: ["ReactNitroRendererCxx"]
+            name: "ReactNitroCoreAppleCxx",
+            dependencies: ["ReactNitroCoreCxx"]
         ),
         .target(
-            name: "ReactNitroRenderer",
+            name: "ReactNitroCore",
             dependencies: [
-                "ReactNitroRendererAppleCxx",
+                "ReactNitroCoreAppleCxx",
                 .product(name: "NitroModules", package: "nitro-modules"),
             ],
             path: ".",
             exclude: [
                 "node_modules", "src", "README.md",
                 "package.json", "nitro.json", "nitrogen/generated/shared",
-                "Sources/ReactNitroRendererAppleCxx",
+                "Sources/ReactNitroCoreAppleCxx",
                 "nitrogen/generated/ios/c++",
-                "nitrogen/generated/ios/ReactNitroRenderer-Swift-Cxx-Bridge.cpp",
-                "nitrogen/generated/ios/ReactNitroRendererAutolinking.cpp",
-                "nitrogen/generated/ios/ReactNitroRenderer+autolinking.rb",
+                "nitrogen/generated/ios/ReactNitroCore-Swift-Cxx-Bridge.cpp",
+                "nitrogen/generated/ios/ReactNitroCoreAutolinking.cpp",
+                "nitrogen/generated/ios/ReactNitroCore+autolinking.rb",
             ],
             sources: [
-                "Sources/ReactNitroRenderer",
+                "Sources/ReactNitroCore",
                 "nitrogen/generated/ios/swift",
-                "nitrogen/generated/ios/ReactNitroRendererAutolinking.swift",
+                "nitrogen/generated/ios/ReactNitroCoreAutolinking.swift",
             ],
             swiftSettings: [
                 .interoperabilityMode(.Cxx),
             ]
         ),
         .target(
-            name: "ReactNitroRendererSwiftBridge",
-            dependencies: ["ReactNitroRenderer", "ReactNitroRendererAppleCxx"],
+            name: "ReactNitroCoreSwiftBridge",
+            dependencies: ["ReactNitroCore", "ReactNitroCoreAppleCxx"],
             path: "nitrogen/generated/ios",
             sources: [
                 "c++",
-                "ReactNitroRenderer-Swift-Cxx-Bridge.cpp",
-                "ReactNitroRendererAutolinking.cpp",
+                "ReactNitroCore-Swift-Cxx-Bridge.cpp",
+                "ReactNitroCoreAutolinking.cpp",
             ],
             publicHeadersPath: "c++",
             cxxSettings: [

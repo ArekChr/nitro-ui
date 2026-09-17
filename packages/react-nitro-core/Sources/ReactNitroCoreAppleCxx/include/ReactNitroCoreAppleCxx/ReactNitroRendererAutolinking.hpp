@@ -1,3 +1,3 @@
 #pragma once
 
-#include "../../../../nitrogen/generated/ios/ReactNitroRendererAutolinking.hpp"
+#include "../../../../nitrogen/generated/ios/ReactNitroCoreAutolinking.hpp"
