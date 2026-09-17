@@ -6,6 +6,7 @@
 //
 
 #include "JSRuntime.hpp"
+#include "MappedFileBuffer.hpp"
 #include <hermes/hermes.h>
 #include <NitroModulesCxx/InstallNitro.hpp>
 #include <NitroModulesAppleCxx/UIThreadDispatcher.hpp>
@@ -47,9 +48,9 @@ PreparedJavaScript JSRuntime::loadJavaScriptFromFile(const swift::String& filePa
   _runtime->prepareJavaScript(<#const std::shared_ptr<const Buffer> &buffer#>, <#std::string sourceURL#>)
 }
 
-std::shared_ptr<jsi::StringBuffer> JSRuntime::loadFile(const swift::String& filePath) {
+std::shared_ptr<jsi::Buffer> JSRuntime::loadFile(const swift::String& filePath) {
   swift::String fullFilePath = React_Nitro_Example::JSRuntimeHelper::resolveBundleFilePath(filePath);
-  // TODO: mmap fullFilePath now and create std::shared_ptr<jsi::Buffer> from it
+  return std::make_shared<MappedFileBuffer>(static_cast<std::string>(fullFilePath));
 }
 
 

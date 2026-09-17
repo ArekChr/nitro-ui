@@ -11,6 +11,6 @@ import Foundation
 
 public final nonisolated class JSRuntimeHelper {
   public static func resolveBundleFilePath(nameInBundle: String) -> String {
-    return Bundle.main.bundlePath.appending(nameInBundle)
+    return Bundle.main.bundleURL.appendingPathComponent(nameInBundle).path
   }
 }

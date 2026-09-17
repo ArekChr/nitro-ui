@@ -31,7 +31,7 @@ public:
   PreparedJavaScript loadJavaScriptFromFile(const swift::String& filePath);
   
 private:
-  static std::shared_ptr<jsi::StringBuffer> loadFile(const swift::String& filePath);
+  static std::shared_ptr<jsi::Buffer> loadFile(const swift::String& filePath);
   
 private:
   std::unique_ptr<jsi::Runtime> _runtime;
