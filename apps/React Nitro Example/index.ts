@@ -9,4 +9,8 @@ console.log(`Console test! Hello`)
 console.log(time)
 console.log(deviceName)
 
+setInterval(() => {
+  console.log(performance.now())
+}, 20)
+
 export default `Phone Name: ${deviceName} (at ${time})`
