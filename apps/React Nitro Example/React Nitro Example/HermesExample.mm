@@ -17,6 +17,8 @@ NSString *HermesExampleEvaluate(void) {
     // 4. Run JS
     auto buffer = std::make_shared<facebook::jsi::StringBuffer>(source.UTF8String);
     runtime->evaluateJavaScript(buffer, "main.js");
+    // Run queued Promise/async continuations before reading the result.
+    runtime->drainMicrotasks();
     // 5. JS finished, display return value in UI (temporary)
     auto text = runtime->global().getProperty(*runtime, "NitroExample").asString(*runtime).utf8(*runtime);
     return [[NSString alloc] initWithBytes:text.data() length:text.size() encoding:NSUTF8StringEncoding];
