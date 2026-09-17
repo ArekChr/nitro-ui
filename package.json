@@ -1,7 +1,10 @@
 {
   "name": "react-nitro-monorepo",
   "private": true,
-  "workspaces": ["packages/*", "apps/*"],
+  "workspaces": [
+    "packages/*",
+    "apps/*"
+  ],
   "scripts": {
     "bundle:example": "bun run packages/bundler/src/build.ts \"apps/React Nitro Example/index.ts\" \"apps/React Nitro Example/React Nitro Example/main.js\""
   },
