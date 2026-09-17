@@ -1,5 +1,4 @@
 import { indent } from '../../utils.js'
-import { createSwiftHybridViewManager } from '../../views/swift/SwiftHybridViewManager.js'
 import { getHybridObjectName } from '../getHybridObjectName.js'
 import { createFileMetadataString, isNotDuplicate } from '../helpers.js'
 import type { HybridObjectSpec } from '../HybridObjectSpec.js'
@@ -118,8 +117,7 @@ public typealias ${protocolName} = ${protocolName}_protocol & ${protocolName}_ba
   files.push(...swiftBridge)
 
   if (spec.isHybridView) {
-    const viewFiles = createSwiftHybridViewManager(spec)
-    files.push(...viewFiles)
+    throw new Error("HybridViews aren't supported yet!")
   }
 
   return files

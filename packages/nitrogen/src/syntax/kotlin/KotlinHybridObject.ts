@@ -1,5 +1,4 @@
 import { indent } from '../../utils.js'
-import { createKotlinHybridViewManager } from '../../views/kotlin/KotlinHybridViewManager.js'
 import { getAllTypes } from '../getAllTypes.js'
 import { getHybridObjectName } from '../getHybridObjectName.js'
 import { createFileMetadataString, isNotDuplicate } from '../helpers.js'
@@ -133,8 +132,7 @@ abstract class ${name.HybridTSpec}: ${kotlinBase}() {
   files.push(...extraFiles)
 
   if (spec.isHybridView) {
-    const viewFiles = createKotlinHybridViewManager(spec)
-    files.push(...viewFiles)
+    throw new Error("HybridViews aren't supported yet!")
   }
 
   return files
