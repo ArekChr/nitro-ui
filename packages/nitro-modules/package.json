@@ -2,9 +2,9 @@
   "name": "nitro-modules",
   "version": "0.37.1",
   "description": "Fast, type-safe native modules for react-nitro with statically compiled JSI bindings.",
-  "main": "lib/commonjs/index",
-  "module": "lib/module/index",
-  "types": "lib/typescript/index.d.ts",
+  "main": "lib/index",
+  "module": "lib/index",
+  "types": "lib/index.d.ts",
   "source": "src/index",
   "files": [
     "src",
