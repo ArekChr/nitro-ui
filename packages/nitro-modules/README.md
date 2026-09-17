@@ -54,7 +54,7 @@ A Hybrid Object can have both methods and properties (get and set).
 Create a C++ Hybrid Object by inheriting from `HybridObject`:
 
 ```cpp
-#include <NitroModules/HybridObject.hpp>
+#include <NitroModulesCxx/HybridObject.hpp>
 
 using namespace margelo::nitro;
 
@@ -90,7 +90,7 @@ private:
 The `MyHybridObject` can then be registered in the [`HybridObjectRegistry`](./cpp/registry/HybridObjectRegistry.hpp) at app startup:
 
 ```cpp
-#include <NitroModules/HybridObjectRegistry.hpp>
+#include <NitroModulesCxx/HybridObjectRegistry.hpp>
 
 // Call this at app startup to register the HybridObjects
 void load() {
@@ -261,7 +261,7 @@ Since the `JSIConverter<T>` is just a template, you can extend it with any other
 For example, to add support for an enum, overload `JSIConverter<MyEnum>`:
 
 ```cpp
-#include <NitroModules/JSIConverter.hpp>
+#include <NitroModulesCxx/JSIConverter.hpp>
 
 enum class MyEnum {
   FIRST = 0,
