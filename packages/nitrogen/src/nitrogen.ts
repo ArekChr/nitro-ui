@@ -21,7 +21,6 @@ import { groupByPlatform, type SourceFile } from './syntax/SourceFile.js'
 import { Logger } from './Logger.js'
 import { NitroConfig } from './config/NitroConfig.js'
 import { createIOSAutolinking } from './autolinking/createIOSAutolinking.js'
-import { createAndroidAutolinking } from './autolinking/createAndroidAutolinking.js'
 import type { Autolinking } from './autolinking/Autolinking.js'
 import { createGitAttributes } from './createGitAttributes.js'
 import type { PlatformSpec } from 'nitro-modules'
@@ -82,8 +81,8 @@ export async function runNitrogen({
     )
     Logger.error(
       `❌  Nitrogen didn't find any spec files in ${chalk.underline(searchDir)}! ` +
-        `To create a Nitro Module, create a TypeScript file with the "${chalk.underline('.nitro.ts')}" suffix ` +
-        'and export an interface that extends HybridObject<T>.'
+      `To create a Nitro Module, create a TypeScript file with the "${chalk.underline('.nitro.ts')}" suffix ` +
+      'and export an interface that extends HybridObject<T>.'
     )
     process.exit()
   }
@@ -120,7 +119,7 @@ export async function runNitrogen({
         if (platforms.length === 0) {
           throw new Error(
             `${typeName} does not declare any platforms in HybridObject<T> - nothing can be generated. ` +
-              `For example, to generate a C++ HybridObject, use \`interface ${typeName} extends HybridObject<{ ios: 'c++', android: 'c++' }> { ... }\``
+            `For example, to generate a C++ HybridObject, use \`interface ${typeName} extends HybridObject<{ ios: 'c++', android: 'c++' }> { ... }\``
           )
         }
 
@@ -201,7 +200,7 @@ export async function runNitrogen({
     autolinkingFiles.push(createIOSAutolinking())
   }
   if (usedPlatforms.includes('android')) {
-    autolinkingFiles.push(createAndroidAutolinking(writtenFiles))
+    throw new Error("Android is not implemented yet! Remove it from platforms")
   }
 
   for (const autolinking of autolinkingFiles) {
