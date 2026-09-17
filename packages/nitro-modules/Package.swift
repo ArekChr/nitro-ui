@@ -39,6 +39,9 @@ let package = Package(
             name: "NitroModulesAppleSwift",
             dependencies: ["NitroModulesCxx", "NitroModulesAppleCxx"],
             swiftSettings: [
+                // Temporarily relax concurrency checking while migrating Promise to Swift 6.
+                .swiftLanguageMode(.v5),
+                .unsafeFlags(["-strict-concurrency=minimal"]),
                 .enableUpcomingFeature("ApproachableConcurrency"),
                 .interoperabilityMode(.Cxx),
             ]
