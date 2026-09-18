@@ -18,6 +18,7 @@ namespace margelo::nitro::renderer { class HybridWindowSpec; }
 
 #include <memory>
 #include "HybridWindowSpec.hpp"
+#include <vector>
 
 namespace margelo::nitro::renderer {
 
@@ -46,7 +47,7 @@ namespace margelo::nitro::renderer {
 
     public:
       // Properties
-      virtual std::shared_ptr<HybridWindowSpec> getWindows() = 0;
+      virtual std::vector<std::shared_ptr<HybridWindowSpec>> getWindows() = 0;
 
     public:
       // Methods

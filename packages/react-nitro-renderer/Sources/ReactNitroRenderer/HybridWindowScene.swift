@@ -4,7 +4,7 @@ import UIKit
 final class HybridWindowScene: HybridWindowSceneSpec, WindowScene {
   let scene: UIWindowScene
   
-  var windows: any HybridWindowSpec {
+  var windows: [any HybridWindowSpec] {
     return scene.windows.map { HybridWindow(window: $0) }
   }
   

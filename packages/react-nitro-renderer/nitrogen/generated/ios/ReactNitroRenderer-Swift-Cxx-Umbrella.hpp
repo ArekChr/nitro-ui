@@ -42,6 +42,7 @@ namespace margelo::nitro::renderer { struct Size; }
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 // C++ helpers for Swift
 #include "ReactNitroRenderer-Swift-Cxx-Bridge.hpp"

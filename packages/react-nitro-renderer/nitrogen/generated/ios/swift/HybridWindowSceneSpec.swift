@@ -10,7 +10,7 @@ import NitroModulesAppleSwift
 /// See ``HybridWindowSceneSpec``
 public protocol HybridWindowSceneSpec_protocol: HybridObject {
   // Properties
-  var windows: (any HybridWindowSpec) { get }
+  var windows: [(any HybridWindowSpec)] { get }
 
   // Methods
   

@@ -8,7 +8,7 @@
 import UIKit
 import NitroModulesAppleSwift
 
-public protocol View {
+public protocol View: AnyObject {
   associatedtype ViewType: UIView
   var view: ViewType { get }
 }

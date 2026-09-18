@@ -52,6 +52,7 @@ namespace ReactNitroRenderer { class HybridWindowSpec_cxx; }
 #include <memory>
 #include <optional>
 #include <string>
+#include <vector>
 
 /**
  * Contains specialized versions of C++ templated types so they can be accessed from Swift,
@@ -204,6 +205,17 @@ namespace margelo::nitro::renderer::bridge::swift {
   }
   inline Result_void_ create_Result_void_(const std::exception_ptr& error) noexcept {
     return Result<void>::withError(error);
+  }
+  
+  // pragma MARK: std::vector<std::shared_ptr<HybridWindowSpec>>
+  /**
+   * Specialized version of `std::vector<std::shared_ptr<HybridWindowSpec>>`.
+   */
+  using std__vector_std__shared_ptr_HybridWindowSpec__ = std::vector<std::shared_ptr<HybridWindowSpec>>;
+  inline std::vector<std::shared_ptr<HybridWindowSpec>> create_std__vector_std__shared_ptr_HybridWindowSpec__(size_t size) noexcept {
+    std::vector<std::shared_ptr<HybridWindowSpec>> vector;
+    vector.reserve(size);
+    return vector;
   }
 
 } // namespace margelo::nitro::renderer::bridge::swift
