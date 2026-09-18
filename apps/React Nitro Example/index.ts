@@ -26,6 +26,11 @@ Application.registerRoot((scene) => {
     viewController.present(newController, true, () => {
       console.log(`Navigation completed!`)
     })
+    setTimeout(() => {
+      newController.dismiss(true, () => {
+        console.log(`New Controller dismissed again`)
+      })
+    }, 3000)
   }, 5000)
 
   return Application.createWindow(scene, viewController)
