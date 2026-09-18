@@ -45,3 +45,10 @@ globalThis.console = {
   warn: (...data) => logger.warn(formatConsoleArguments(data)),
   error: (...data) => logger.error(formatConsoleArguments(data)),
 }
+
+declare global {
+  var HermesInternal: {
+    enqueueJob(fn: () => void): void
+  }
+}
+globalThis.queueMicrotask = HermesInternal.enqueueJob

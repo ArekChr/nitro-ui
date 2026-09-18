@@ -12,6 +12,7 @@ const createSecondViewController = () => {
   return viewController
 }
 
+
 Application.registerRoot((scene) => {
   console.log(`Scene created!`, scene)
 
@@ -43,6 +44,15 @@ console.log(time)
 
 setInterval(() => {
   console.log(performance.now())
+  queueMicrotask(() => {
+    console.log('microtasks')
+  })
+  queueMicrotask(() => {
+    console.log('microtasks')
+  })
+  queueMicrotask(() => {
+    console.log('microtasks')
+  })
 }, 20)
 
 export default `JS started at ${time}`
