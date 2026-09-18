@@ -15,6 +15,7 @@ namespace margelo::nitro::renderer {
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
       prototype.registerHybridGetter("view", &HybridViewControllerSpec::getView);
+      prototype.registerHybridMethod("present", &HybridViewControllerSpec::present);
     });
   }
 

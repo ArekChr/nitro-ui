@@ -1,6 +1,16 @@
 import './installGlobals'
 import { Application } from './Application'
 
+const createSecondViewController = () => {
+  const viewController = Application.createViewController()
+  const newLabel = Application.createLabel()
+  newLabel.text = "Second screen!"
+  newLabel.frame = { x: 100, y: 300, width: 200, height: 30 }
+  viewController.view.setBackgroundColor(0xFF9999ff)
+  viewController.view.addSubView(newLabel)
+  return viewController
+}
+
 Application.registerRoot((scene) => {
   console.log(`Scene created!`, scene)
 
@@ -10,6 +20,13 @@ Application.registerRoot((scene) => {
   label.frame = { x: 50, y: 100, width: 200, height: 30 }
   viewController.view.setBackgroundColor(0xffffffff)
   viewController.view.addSubView(label)
+
+  setTimeout(() => {
+    const newController = createSecondViewController()
+    viewController.present(newController, true, () => {
+      console.log(`Navigation completed!`)
+    })
+  }, 5000)
 
   return Application.createWindow(scene, viewController)
 })
