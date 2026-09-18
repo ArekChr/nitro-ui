@@ -18,6 +18,12 @@
         "implementationClassName": "HybridApplication",
         "language": "swift"
       }
+    },
+    "UIManager": {
+      "ios": {
+        "implementationClassName": "HybridUIManager",
+        "language": "swift"
+      }
     }
   },
   "ignorePaths": [

@@ -11,6 +11,7 @@
 #include <type_traits>
 
 #include "HybridApplicationSpecSwift.hpp"
+#include "HybridUIManagerSpecSwift.hpp"
 
 namespace margelo::nitro::renderer {
   void registerHybridObjectConstructors() {
@@ -21,6 +22,13 @@ namespace margelo::nitro::renderer {
       "Application",
       []() -> std::shared_ptr<HybridObject> {
         std::shared_ptr<HybridApplicationSpec> hybridObject = ReactNitroRenderer::ReactNitroRendererAutolinking::createApplication();
+        return hybridObject;
+      }
+    );
+    HybridObjectRegistry::registerHybridObjectConstructor(
+      "UIManager",
+      []() -> std::shared_ptr<HybridObject> {
+        std::shared_ptr<HybridUIManagerSpec> hybridObject = ReactNitroRenderer::ReactNitroRendererAutolinking::createUIManager();
         return hybridObject;
       }
     );
