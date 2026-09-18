@@ -1,16 +1,23 @@
-import { NitroModulesProxy } from "./NitroModulesProxy"
 import './installGlobals'
+import { Application } from './Application'
 
-const hybridExample = NitroModulesProxy.createHybridObject('ExampleObject')
-const deviceName = hybridExample.getDeviceName()
+Application.registerRoot((scene) => {
+  console.log(`Scene created!`, scene)
+
+  const viewController = Application.createViewController()
+  const label = Application.createLabel()
+  label.text = "Hello from JS!"
+  viewController.view.addSubView(label)
+
+  return Application.createWindow(scene, viewController)
+})
 const time = performance.now()
 
 console.log(`Console test! Hello`)
 console.log(time)
-console.log(deviceName)
 
 setInterval(() => {
   console.log(performance.now())
 }, 20)
 
-export default `Phone Name: ${deviceName} (at ${time})`
+export default `JS started at ${time}`

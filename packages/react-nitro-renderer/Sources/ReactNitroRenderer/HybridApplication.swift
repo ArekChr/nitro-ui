@@ -2,6 +2,10 @@ import NitroModulesAppleSwift
 import UIKit
 
 class HybridApplication: HybridApplicationSpec {
+  func registerRoot(onSceneCreated: @escaping (any HybridWindowSceneSpec) -> any HybridWindowSpec) throws {
+    try RegisterRootCallback.registerRoot(onSceneCreated: onSceneCreated)
+  }
+  
   func createView() throws -> any HybridViewSpec {
     return HybridView()
   }

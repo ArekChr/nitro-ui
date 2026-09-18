@@ -1,8 +1,8 @@
 import NitroModulesAppleSwift
 import UIKit
 
-class HybridWindow: HybridWindowSpec {
-  private let window: UIWindow
+class HybridWindow: HybridWindowSpec, Window {
+  let window: UIWindow
   var screen: any HybridScreenSpec {
     return HybridScreen(screen: window.screen)
   }

@@ -1,4 +1,4 @@
-import type { HybridObject } from 'nitro-modules'
+import type { HybridObject, Sync } from 'nitro-modules'
 import { WindowScene } from './WindowScene.nitro'
 import { Window } from './Window.nitro'
 import { ViewController } from './ViewController.nitro'
@@ -12,4 +12,5 @@ export interface Application extends HybridObject<{ ios: 'swift' }> {
   createLabel(): Label
   createViewController(): ViewController
   createWindow(scene: WindowScene, viewController: ViewController): Window
+  registerRoot(onSceneCreated: Sync<(scene: WindowScene) => Window>): void
 }

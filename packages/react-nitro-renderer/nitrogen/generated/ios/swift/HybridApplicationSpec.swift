@@ -17,6 +17,7 @@ public protocol HybridApplicationSpec_protocol: HybridObject {
   func createLabel() throws -> (any HybridLabelSpec)
   func createViewController() throws -> (any HybridViewControllerSpec)
   func createWindow(scene: (any HybridWindowSceneSpec), viewController: (any HybridViewControllerSpec)) throws -> (any HybridWindowSpec)
+  func registerRoot(onSceneCreated: @escaping (_ scene: (any HybridWindowSceneSpec)) -> (any HybridWindowSpec)) throws -> Void
 }
 
 public extension HybridApplicationSpec_protocol {

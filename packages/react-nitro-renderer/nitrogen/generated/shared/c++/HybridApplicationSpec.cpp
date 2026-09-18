@@ -18,6 +18,7 @@ namespace margelo::nitro::renderer {
       prototype.registerHybridMethod("createLabel", &HybridApplicationSpec::createLabel);
       prototype.registerHybridMethod("createViewController", &HybridApplicationSpec::createViewController);
       prototype.registerHybridMethod("createWindow", &HybridApplicationSpec::createWindow);
+      prototype.registerHybridMethod("registerRoot", &HybridApplicationSpec::registerRoot);
     });
   }
 

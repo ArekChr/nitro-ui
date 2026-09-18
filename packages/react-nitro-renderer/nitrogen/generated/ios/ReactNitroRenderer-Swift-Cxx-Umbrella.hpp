@@ -39,6 +39,7 @@ namespace margelo::nitro::renderer { struct Size; }
 #include "Size.hpp"
 #include <NitroModulesAppleCxx/Result.hpp>
 #include <exception>
+#include <functional>
 #include <memory>
 #include <optional>
 #include <string>
