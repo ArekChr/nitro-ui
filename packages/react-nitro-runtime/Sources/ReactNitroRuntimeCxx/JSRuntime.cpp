@@ -9,8 +9,8 @@
 #include <NitroModulesAppleCxx/UIThreadDispatcher.hpp>
 #include <NitroModulesCxx/InstallNitro.hpp>
 #include <ReactNitroRuntimeCxx/JSRuntime.hpp>
+#include <exception>
 #include <hermes/hermes.h>
-#include <utility>
 
 // This needs to be automated/code-generated
 #include <ReactNitroCoreAppleCxx/ReactNitroCoreAutolinking.hpp>
@@ -49,55 +49,27 @@ Result<PreparedJavaScript> JSRuntime::prepareJavaScriptFromFile(const std::strin
   }
 }
 
-RuntimeResult JSRuntime::runPreparedJavaScript(PreparedJavaScript preparedJS) {
+Result<std::string> JSRuntime::runPreparedJavaScript(PreparedJavaScript preparedJS) {
   try {
     jsi::Value result = _runtime->evaluatePreparedJavaScript(preparedJS.preparedJS);
-    auto stringifiedResult = result.toString(*_runtime).utf8(*_runtime);
-    return RuntimeResult::successful(stringifiedResult);
-  } catch (const std::exception& exception) {
-    return RuntimeResult::error(exception.what());
+    return Result<std::string>::withValue(result.toString(*_runtime).utf8(*_runtime));
+  } catch (...) {
+    return Result<std::string>::withError(std::current_exception());
   }
 }
 
-RuntimeResult JSRuntime::runJavaScriptFromFile(const std::string& filePath) {
+Result<std::string> JSRuntime::runJavaScriptFromFile(const std::string& filePath) {
   try {
     auto buffer = loadFile(filePath);
     auto result = _runtime->evaluateJavaScript(buffer, filePath);
-    auto stringifiedResult = result.toString(*_runtime).utf8(*_runtime);
-    return RuntimeResult::successful(stringifiedResult);
-  } catch (const std::exception& exception) {
-    return RuntimeResult::error(exception.what());
+    return Result<std::string>::withValue(result.toString(*_runtime).utf8(*_runtime));
+  } catch (...) {
+    return Result<std::string>::withError(std::current_exception());
   }
 }
 
 std::shared_ptr<jsi::Buffer> JSRuntime::loadFile(const std::string& filePath) {
   return std::make_shared<MappedFileBuffer>(filePath);
-}
-
-RuntimeResult::RuntimeResult(std::variant<ValueResult, ErrorResult> result) : _result(std::move(result)) {}
-
-RuntimeResult RuntimeResult::successful(std::string result) {
-  return RuntimeResult(ValueResult(result));
-}
-RuntimeResult RuntimeResult::error(std::string error) {
-  return RuntimeResult(ErrorResult(error));
-}
-
-bool RuntimeResult::hasResult() const noexcept {
-  return std::holds_alternative<ValueResult>(_result);
-}
-bool RuntimeResult::hasError() const noexcept {
-  return std::holds_alternative<ErrorResult>(_result);
-}
-
-std::string RuntimeResult::getResultStringified() const {
-  auto result = std::get<ValueResult>(_result);
-  return result.result;
-}
-
-std::string RuntimeResult::getErrorStringified() const {
-  auto result = std::get<ErrorResult>(_result);
-  return result.error;
 }
 
 } // namespace margelo::nitro

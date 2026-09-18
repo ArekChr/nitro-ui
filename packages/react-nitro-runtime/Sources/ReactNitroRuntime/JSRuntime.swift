@@ -23,30 +23,29 @@ public final class JSRuntime {
     if result.hasError() {
       throw RuntimeError.from(cppError: result.error())
     }
-    return PreparedJavaScript(value: margelo.nitro.getPreparedJavaScript(result))
+    return PreparedJavaScript(value: result.copyValue())
   }
 
   /// Executes prepared JavaScript and returns its stringified result.
   public func runPreparedJavaScript(preparedJavaScript: PreparedJavaScript) throws -> String {
     let result = self.runtime.runPreparedJavaScript(preparedJavaScript.value)
-    return try unwrap(result)
+    if result.hasError() {
+      throw RuntimeError.from(cppError: result.error())
+    }
+    return String(result.copyValue())
   }
 
   /// Executes a bundle resource and returns its stringified result.
   public func runJavaScript(fromFile path: String) throws -> String {
     let resolvedPath = resolveFilePath(path)
     let result = self.runtime.runJavaScriptFromFile(std.string(resolvedPath))
-    return try unwrap(result)
+    if result.hasError() {
+      throw RuntimeError.from(cppError: result.error())
+    }
+    return String(result.copyValue())
   }
 
   private func resolveFilePath(_ path: String) -> String {
     return bundle.bundleURL.appendingPathComponent(path).path
-  }
-
-  private func unwrap(_ result: margelo.nitro.RuntimeResult) throws -> String {
-    if result.hasError() {
-      throw RuntimeError(String(result.getErrorStringified()))
-    }
-    return String(result.getResultStringified())
   }
 }
