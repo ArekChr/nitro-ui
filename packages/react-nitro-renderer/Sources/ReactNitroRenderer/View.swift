@@ -14,14 +14,22 @@ public protocol View: AnyObject {
 }
 
 public extension View {
-  var backgroundColor: String {
-    get {
-      // return view.backgroundColor
-      return ""
+  var backgroundColor: Double {
+    guard let color = view.backgroundColor else {
+      return 0
     }
-    set {
-      // view.backgroundColor = newValue
+    let resolved = color.resolvedColor(with: view.traitCollection)
+    guard let rgba = resolved.rgba else {
+      return 0
     }
+    return Double(rgba)
+  }
+
+  func setBackgroundColor(color: Double) throws {
+    guard let rgba = UInt32(exactly: color) else {
+      throw RuntimeError("Invalid background color \(color): expected an integer between 0 and 0xffffffff in 0xRRGGBBAA format.")
+    }
+    view.backgroundColor = UIColor(rgba: rgba)
   }
   
   var frame: Frame {

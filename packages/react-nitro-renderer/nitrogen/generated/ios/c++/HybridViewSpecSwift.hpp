@@ -17,7 +17,6 @@ namespace margelo::nitro::renderer { struct Frame; }
 // Forward declaration of `HybridViewSpec` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridViewSpec; }
 
-#include <string>
 #include "Frame.hpp"
 #include <memory>
 #include "HybridViewSpec.hpp"
@@ -68,12 +67,8 @@ namespace margelo::nitro::renderer {
 
   public:
     // Properties
-    inline std::string getBackgroundColor() noexcept override {
-      auto __result = _swiftPart.getBackgroundColor();
-      return __result;
-    }
-    inline void setBackgroundColor(const std::string& backgroundColor) noexcept override {
-      _swiftPart.setBackgroundColor(backgroundColor);
+    inline double getBackgroundColor() noexcept override {
+      return _swiftPart.getBackgroundColor();
     }
     inline Frame getFrame() noexcept override {
       return _swiftPart.getFrame();
@@ -84,6 +79,12 @@ namespace margelo::nitro::renderer {
 
   public:
     // Methods
+    inline void setBackgroundColor(double color) override {
+      auto __result = _swiftPart.setBackgroundColor(std::forward<decltype(color)>(color));
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    }
     inline void addSubView(const std::shared_ptr<HybridViewSpec>& view) override {
       auto __result = _swiftPart.addSubView(view);
       if (__result.hasError()) [[unlikely]] {

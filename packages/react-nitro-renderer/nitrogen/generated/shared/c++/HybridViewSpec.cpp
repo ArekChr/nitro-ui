@@ -15,9 +15,9 @@ namespace margelo::nitro::renderer {
     // load custom methods/properties
     registerHybrids(this, [](Prototype& prototype) {
       prototype.registerHybridGetter("backgroundColor", &HybridViewSpec::getBackgroundColor);
-      prototype.registerHybridSetter("backgroundColor", &HybridViewSpec::setBackgroundColor);
       prototype.registerHybridGetter("frame", &HybridViewSpec::getFrame);
       prototype.registerHybridSetter("frame", &HybridViewSpec::setFrame);
+      prototype.registerHybridMethod("setBackgroundColor", &HybridViewSpec::setBackgroundColor);
       prototype.registerHybridMethod("addSubView", &HybridViewSpec::addSubView);
     });
   }

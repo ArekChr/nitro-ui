@@ -123,14 +123,10 @@ open class HybridViewSpec_cxx {
   }
 
   // Properties
-  public final var backgroundColor: std.string {
+  public final var backgroundColor: Double {
     @inline(__always)
     get {
-      return std.string(self.__implementation.backgroundColor)
-    }
-    @inline(__always)
-    set {
-      self.__implementation.backgroundColor = String(newValue)
+      return self.__implementation.backgroundColor
     }
   }
   
@@ -146,6 +142,17 @@ open class HybridViewSpec_cxx {
   }
 
   // Methods
+  @inline(__always)
+  public final func setBackgroundColor(color: Double) -> bridge.Result_void_ {
+    do {
+      try self.__implementation.setBackgroundColor(color: color)
+      return bridge.create_Result_void_()
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_void_(__exceptionPtr)
+    }
+  }
+  
   @inline(__always)
   public final func addSubView(view: bridge.std__shared_ptr_HybridViewSpec_) -> bridge.Result_void_ {
     do {

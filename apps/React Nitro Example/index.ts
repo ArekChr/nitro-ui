@@ -7,6 +7,8 @@ Application.registerRoot((scene) => {
   const viewController = Application.createViewController()
   const label = Application.createLabel()
   label.text = "Hello from JS!"
+  label.frame = { x: 50, y: 100, width: 200, height: 30 }
+  viewController.view.setBackgroundColor(0xffffffff)
   viewController.view.addSubView(label)
 
   return Application.createWindow(scene, viewController)

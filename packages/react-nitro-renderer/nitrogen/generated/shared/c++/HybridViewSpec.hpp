@@ -18,7 +18,6 @@ namespace margelo::nitro::renderer { struct Frame; }
 // Forward declaration of `HybridViewSpec` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridViewSpec; }
 
-#include <string>
 #include "Frame.hpp"
 #include <memory>
 #include "HybridViewSpec.hpp"
@@ -50,13 +49,13 @@ namespace margelo::nitro::renderer {
 
     public:
       // Properties
-      virtual std::string getBackgroundColor() = 0;
-      virtual void setBackgroundColor(const std::string& backgroundColor) = 0;
+      virtual double getBackgroundColor() = 0;
       virtual Frame getFrame() = 0;
       virtual void setFrame(const Frame& frame) = 0;
 
     public:
       // Methods
+      virtual void setBackgroundColor(double color) = 0;
       virtual void addSubView(const std::shared_ptr<HybridViewSpec>& view) = 0;
 
     protected:
