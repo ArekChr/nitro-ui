@@ -30,7 +30,8 @@ class SyncJSCallback;
 template <typename R, typename... Args>
 class SyncJSCallback<R(Args...)> final {
 public:
-  SyncJSCallback(jsi::Runtime& runtime, BorrowingReference<jsi::Function>&& function) : _runtime(runtime), _function(std::move(function)) {}
+  SyncJSCallback(jsi::Runtime& runtime, BorrowingReference<jsi::Function>&& function, bool drainMicrotasksAfterCall) :
+    _runtime(runtime), _function(std::move(function)), _drainMicrotasksAfterCall(drainMicrotasksAfterCall) {}
 
 public:
   /**
@@ -47,6 +48,10 @@ public:
     }
 
     jsi::Value result = _function->call(_runtime, JSIConverter<std::decay_t<Args>>::toJSI(_runtime, std::forward<Args>(args))...);
+    if (_drainMicrotasksAfterCall) {
+      // If requested, we drain all JS microtasks
+      _runtime.drainMicrotasks();
+    }
     if constexpr (std::is_void_v<R>) {
       // It's returning void. No result
       return;
@@ -55,7 +60,7 @@ public:
       return JSIConverter<R>::fromJSI(_runtime, result);
     }
   }
-
+  
 public:
   inline R operator()(Args... args) const {
     return call(args...);
@@ -64,6 +69,7 @@ public:
 private:
   jsi::Runtime& _runtime;
   BorrowingReference<jsi::Function> _function;
+  bool _drainMicrotasksAfterCall;
 };
 
 // -------- AsyncJSCallback --------
