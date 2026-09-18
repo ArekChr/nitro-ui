@@ -16,10 +16,11 @@ public protocol View {
 public extension View {
   var backgroundColor: String {
     get {
-      return view.backgroundColor
+      // return view.backgroundColor
+      return ""
     }
     set {
-      view.backgroundColor = newValue
+      // view.backgroundColor = newValue
     }
   }
   

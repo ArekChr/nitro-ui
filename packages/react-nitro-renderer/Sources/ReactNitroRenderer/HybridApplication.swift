@@ -18,7 +18,7 @@ class HybridApplication: HybridApplicationSpec {
     guard let scene = scene as? any WindowScene else {
       throw RuntimeError("The given scene is not of type `WindowScene`!")
     }
-    guard let viewController = viewController as? any ViewController {
+    guard let viewController = viewController as? any ViewController else {
       throw RuntimeError("The given viewController is not of type `ViewController`!")
     }
     
