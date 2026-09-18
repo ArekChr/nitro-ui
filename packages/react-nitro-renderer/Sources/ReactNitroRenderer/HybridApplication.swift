@@ -1,0 +1,29 @@
+import NitroModulesAppleSwift
+import UIKit
+
+class HybridApplication: HybridApplicationSpec {
+  func createView() throws -> any HybridViewSpec {
+    return HybridView()
+  }
+  
+  func createLabel() throws -> any HybridLabelSpec {
+    return HybridLabel()
+  }
+  
+  func createViewController() throws -> any HybridViewControllerSpec {
+    return HybridViewController()
+  }
+  
+  func createWindow(scene: any HybridWindowSceneSpec, viewController: any HybridViewControllerSpec) throws -> any HybridWindowSpec {
+    guard let scene = scene as? any WindowScene else {
+      throw RuntimeError("The given scene is not of type `WindowScene`!")
+    }
+    guard let viewController = viewController as? any ViewController {
+      throw RuntimeError("The given viewController is not of type `ViewController`!")
+    }
+    
+    let window = UIWindow(windowScene: scene.scene)
+    window.rootViewController = viewController.viewController
+    return HybridWindow(window: window)
+  }
+}
