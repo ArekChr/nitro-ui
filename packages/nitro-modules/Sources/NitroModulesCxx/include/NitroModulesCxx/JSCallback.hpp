@@ -32,6 +32,21 @@ class SyncJSCallback<R(Args...)> final {
 public:
   SyncJSCallback(jsi::Runtime& runtime, BorrowingReference<jsi::Function>&& function, bool drainMicrotasksAfterCall) :
     _runtime(runtime), _function(std::move(function)), _drainMicrotasksAfterCall(drainMicrotasksAfterCall) {}
+  
+  struct MicrotaskScope {
+    MicrotaskScope(jsi::Runtime& runtime, bool drainMicrotasksAfterCall):
+      _runtime(runtime), _drainMicrotasksAfterCall(drainMicrotasksAfterCall) { }
+    MicrotaskScope(const MicrotaskScope&) = delete;
+    MicrotaskScope(MicrotaskScope&&) = delete;
+    ~MicrotaskScope() {
+      if (_drainMicrotasksAfterCall) {
+        _runtime.drainMicrotasks();
+      }
+    }
+  private:
+    jsi::Runtime& _runtime;
+    bool _drainMicrotasksAfterCall;
+  };
 
 public:
   /**
@@ -46,12 +61,12 @@ public:
       std::string typeName = TypeInfo::getFriendlyTypename<SyncJSCallback<R(Args...)>>(true);
       throw std::runtime_error("Cannot call " + typeName + " - the underlying `jsi::Function` has already been deleted!");
     }
+    
+    // Drains microtasks after SyncJSCallback finished, if requested
+    MicrotaskScope scope(_runtime, _drainMicrotasksAfterCall);
 
+    // Actually call JS function
     jsi::Value result = _function->call(_runtime, JSIConverter<std::decay_t<Args>>::toJSI(_runtime, std::forward<Args>(args))...);
-    if (_drainMicrotasksAfterCall) {
-      // If requested, we drain all JS microtasks
-      _runtime.drainMicrotasks();
-    }
     if constexpr (std::is_void_v<R>) {
       // It's returning void. No result
       return;
