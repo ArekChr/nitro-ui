@@ -14,6 +14,7 @@ public protocol HybridViewControllerSpec_protocol: HybridObject {
 
   // Methods
   func present(other: (any HybridViewControllerSpec), animated: Bool, completion: @escaping () -> Void) throws -> Void
+  func dismiss(animated: Bool, completion: @escaping () -> Void) throws -> Void
 }
 
 public extension HybridViewControllerSpec_protocol {

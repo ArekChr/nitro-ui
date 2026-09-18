@@ -16,6 +16,7 @@ namespace margelo::nitro::renderer {
     registerHybrids(this, [](Prototype& prototype) {
       prototype.registerHybridGetter("view", &HybridViewControllerSpec::getView);
       prototype.registerHybridMethod("present", &HybridViewControllerSpec::present);
+      prototype.registerHybridMethod("dismiss", &HybridViewControllerSpec::dismiss);
     });
   }
 

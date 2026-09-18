@@ -81,6 +81,12 @@ namespace margelo::nitro::renderer {
         std::rethrow_exception(__result.error());
       }
     }
+    inline void dismiss(bool animated, const std::function<void()>& completion) override {
+      auto __result = _swiftPart.dismiss(std::forward<decltype(animated)>(animated), completion);
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    }
 
   private:
     ReactNitroRenderer::HybridViewControllerSpec_cxx _swiftPart;

@@ -153,4 +153,20 @@ open class HybridViewControllerSpec_cxx {
       return bridge.create_Result_void_(__exceptionPtr)
     }
   }
+  
+  @inline(__always)
+  public final func dismiss(animated: Bool, completion: bridge.Func_void) -> bridge.Result_void_ {
+    do {
+      try self.__implementation.dismiss(animated: animated, completion: { () -> () -> Void in
+        let __wrappedFunction = bridge.wrap_Func_void(completion)
+        return { () -> Void in
+          __wrappedFunction.call()
+        }
+      }())
+      return bridge.create_Result_void_()
+    } catch (let __error) {
+      let __exceptionPtr = __error.toCpp()
+      return bridge.create_Result_void_(__exceptionPtr)
+    }
+  }
 }

@@ -13,8 +13,12 @@ class HybridViewController: HybridViewControllerSpec, ViewController {
       throw RuntimeError("`other` is not of type `ViewController`!")
     }
     self.viewController.present(otherViewController.viewController,
-                                animated: animated) {
-      completion()
-    }
+                                animated: animated,
+                                completion: completion)
+  }
+  
+  func dismiss(animated: Bool, completion: @escaping () -> Void) throws {
+    self.viewController.dismiss(animated: animated,
+                                completion: completion)
   }
 }
