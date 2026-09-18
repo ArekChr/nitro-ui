@@ -5,11 +5,10 @@ The iOS JavaScript runtime and JavaScript environment for React Nitro. Add this 
 In your JavaScript entry point, install the runtime globals before importing application code:
 
 ```ts
-import 'react-nitro-runtime/installGlobals'
-import { NitroModulesProxy } from 'react-nitro-runtime'
+import 'react-nitro-runtime'
 ```
 
-The globals entry point installs performance, timers, animation-frame callbacks, and native console logging. Console argument formatting is internal to the package. `NitroModulesProxy` exposes the typed proxy from `nitro-modules`.
+Importing the runtime installs performance, timers, animation-frame callbacks, and native console logging. Global installation and console argument formatting are internal to the package.
 
 ```swift
 import ReactNitroRuntime

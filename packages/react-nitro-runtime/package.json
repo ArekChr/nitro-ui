@@ -2,10 +2,7 @@
   "name": "react-nitro-runtime",
   "private": true,
   "type": "module",
-  "exports": {
-    ".": "./src/index.ts",
-    "./installGlobals": "./src/installGlobals.ts"
-  },
+  "module": "./src/index.ts",
   "dependencies": {
     "nitro-modules": "workspace:*",
     "react-nitro-core": "workspace:*"
