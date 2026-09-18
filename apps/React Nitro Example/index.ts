@@ -1,6 +1,6 @@
 // Installs Globals and prepares React Nitro
 import 'react-nitro-runtime'
-import { Application } from './Application'
+import { Application } from 'react-nitro-renderer'
 
 const createSecondViewController = () => {
   const viewController = Application.createViewController()
