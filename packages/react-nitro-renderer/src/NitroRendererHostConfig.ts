@@ -85,7 +85,7 @@ const HostConfig: ReactNitroReconcilerHostConfig = {
   },
 
   clearContainer(container) {
-    // throw new Error("clearContainer is not implemented yet.");
+    container.clear();
   },
 
   finalizeInitialChildren(instance, type, props, rootContainer, hostContext) {

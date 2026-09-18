@@ -8,6 +8,9 @@ export function renderRoot(
 ) {
   const reactRootView: ReactRoot = {
     rootView: rootViewController.view,
+    clear() {
+      rootViewController.removeAllChildren();
+    }
   };
   const reactContainer = ReactNitroRenderer.createContainer(
     reactRootView,

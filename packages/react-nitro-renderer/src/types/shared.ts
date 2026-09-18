@@ -10,6 +10,7 @@ export type ReconcilerHostContext = Readonly<{}>
 
 export type ReactRoot = {
   rootView: View
+  clear(): void
 }
 
 export type ReactNitroReconcilerHostConfig = ReactReconciler.HostConfig<
