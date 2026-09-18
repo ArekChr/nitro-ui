@@ -1,4 +1,4 @@
-import { NitroModulesProxy } from "./NitroModulesProxy"
+import { NitroModules } from "nitro-modules"
 import type { Application as TApplication } from "../../packages/react-nitro-renderer/src/specs/Application.nitro"
 
-export const Application = NitroModulesProxy.createHybridObject('Application') as TApplication
+export const Application = NitroModules.createHybridObject<TApplication>('Application')

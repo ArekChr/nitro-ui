@@ -1,6 +1,15 @@
 # react-nitro-runtime
 
-The iOS JavaScript runtime for React Nitro. Add this directory as a local Swift package and link the `ReactNitroRuntime` product.
+The iOS JavaScript runtime and JavaScript environment for React Nitro. Add this directory as a local Swift package and link the `ReactNitroRuntime` product.
+
+In your JavaScript entry point, install the runtime globals before importing application code:
+
+```ts
+import 'react-nitro-runtime/installGlobals'
+import { NitroModulesProxy } from 'react-nitro-runtime'
+```
+
+The globals entry point installs performance, timers, animation-frame callbacks, and native console logging. Console argument formatting is internal to the package. `NitroModulesProxy` exposes the typed proxy from `nitro-modules`.
 
 ```swift
 import ReactNitroRuntime
