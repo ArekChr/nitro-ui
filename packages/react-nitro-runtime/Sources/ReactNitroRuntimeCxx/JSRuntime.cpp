@@ -1,22 +1,20 @@
 //
 //  JSRuntime.cpp
-//  React Nitro Example
+//  ReactNitroRuntime
 //
 //  Created by Marc Rousavy on 17.09.26.
 //
 
-#include "JSRuntime.hpp"
 #include "MappedFileBuffer.hpp"
-#include <hermes/hermes.h>
-#include <NitroModulesCxx/InstallNitro.hpp>
 #include <NitroModulesAppleCxx/UIThreadDispatcher.hpp>
+#include <NitroModulesCxx/InstallNitro.hpp>
+#include <ReactNitroRuntimeCxx/JSRuntime.hpp>
+#include <hermes/hermes.h>
 #include <utility>
 
 // This needs to be automated/code-generated
 #include <ReactNitroCoreAppleCxx/ReactNitroCoreAutolinking.hpp>
 #include <ReactNitroRendererAppleCxx/ReactNitroRendererAutolinking.hpp>
-
-#include "React_Nitro_Example-Swift.h"
 
 namespace margelo::nitro {
 
@@ -25,13 +23,13 @@ using namespace facebook;
 JSRuntime::JSRuntime() {
   // 1. Create Hermes Runtime
   auto config = ::hermes::vm::RuntimeConfig::Builder()
-    .withES6BlockScoping(true)
-    .withES6Proxy(true)
-    .withEnableGenerator(true)
-    .withEnableAsyncGenerators(true)
-    .withIntl(true)
-    .withMicrotaskQueue(true)
-    .build();
+                    .withES6BlockScoping(true)
+                    .withES6Proxy(true)
+                    .withEnableGenerator(true)
+                    .withEnableAsyncGenerators(true)
+                    .withIntl(true)
+                    .withMicrotaskQueue(true)
+                    .build();
   _runtime = facebook::hermes::makeHermesRuntime(config);
   // 2. Install Nitro
   auto dispatcher = std::make_shared<margelo::nitro::UIThreadDispatcher>();
@@ -41,10 +39,14 @@ JSRuntime::JSRuntime() {
   margelo::nitro::renderer::registerHybridObjectConstructors();
 }
 
-PreparedJavaScript JSRuntime::prepareJavaScriptFromFile(const std::string& filePath) {
-  auto buffer = loadFile(filePath);
-  auto prepared = _runtime->prepareJavaScript(buffer, filePath);
-  return PreparedJavaScript(prepared);
+Result<PreparedJavaScript> JSRuntime::prepareJavaScriptFromFile(const std::string& filePath) {
+  try {
+    auto buffer = loadFile(filePath);
+    auto prepared = _runtime->prepareJavaScript(buffer, filePath);
+    return Result<PreparedJavaScript>::withValue(PreparedJavaScript(prepared));
+  } catch (...) {
+    return Result<PreparedJavaScript>::withError(std::current_exception());
+  }
 }
 
 RuntimeResult JSRuntime::runPreparedJavaScript(PreparedJavaScript preparedJS) {
@@ -69,12 +71,10 @@ RuntimeResult JSRuntime::runJavaScriptFromFile(const std::string& filePath) {
 }
 
 std::shared_ptr<jsi::Buffer> JSRuntime::loadFile(const std::string& filePath) {
-  swift::String fullFilePath = React_Nitro_Example::BundleHelper::resolveBundleFilePath(filePath);
-  return std::make_shared<MappedFileBuffer>(static_cast<std::string>(fullFilePath));
+  return std::make_shared<MappedFileBuffer>(filePath);
 }
 
-RuntimeResult::RuntimeResult(std::variant<ValueResult, ErrorResult> result)
-  : _result(std::move(result)) {}
+RuntimeResult::RuntimeResult(std::variant<ValueResult, ErrorResult> result) : _result(std::move(result)) {}
 
 RuntimeResult RuntimeResult::successful(std::string result) {
   return RuntimeResult(ValueResult(result));
@@ -89,12 +89,12 @@ bool RuntimeResult::hasResult() const noexcept {
 bool RuntimeResult::hasError() const noexcept {
   return std::holds_alternative<ErrorResult>(_result);
 }
-  
+
 std::string RuntimeResult::getResultStringified() const {
   auto result = std::get<ValueResult>(_result);
   return result.result;
 }
-  
+
 std::string RuntimeResult::getErrorStringified() const {
   auto result = std::get<ErrorResult>(_result);
   return result.error;
