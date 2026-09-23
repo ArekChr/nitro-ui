@@ -17,12 +17,19 @@
 
 namespace margelo::nitro::core::bridge::swift {
 
-  // pragma MARK: std::function<void(double /* timestamp */)>
-  Func_void_double create_Func_void_double(void* NON_NULL swiftClosureWrapper) noexcept {
-    auto swiftClosure = ReactNitroCore::Func_void_double::fromUnsafe(swiftClosureWrapper);
-    return [swiftClosure = std::move(swiftClosure)](double timestamp) mutable -> void {
-      swiftClosure.call(timestamp);
-    };
+  // pragma MARK: Callback<void(double /* timestamp */)>
+  // TODO: Switch to move&& constructor
+  Callback_void_double create_Callback_void_double(const std::function<void(double)>& closure) {
+    return Callback_void_double::make(closure);
+  }
+  void callSync_Callback_void_double(const Callback_void_double& callback, double timestamp) {
+    callback.callSync(timestamp);
+  }
+  std::shared_ptr<Promise<void>> callAsync_Callback_void_double(const Callback_void_double& callback, double timestamp) {
+    return callback.callAsync(timestamp);
+  }
+  void callAndForget_Callback_void_double(const Callback_void_double& callback, double timestamp) {
+    callback.callAndForget(timestamp);
   }
   
   // pragma MARK: std::shared_ptr<HybridAnimationFrameSchedulerSpec>
@@ -73,12 +80,19 @@ namespace margelo::nitro::core::bridge::swift {
     return swiftPart.toUnsafe();
   }
   
-  // pragma MARK: std::function<void()>
-  Func_void create_Func_void(void* NON_NULL swiftClosureWrapper) noexcept {
-    auto swiftClosure = ReactNitroCore::Func_void::fromUnsafe(swiftClosureWrapper);
-    return [swiftClosure = std::move(swiftClosure)]() mutable -> void {
-      swiftClosure.call();
-    };
+  // pragma MARK: Callback<void()>
+  // TODO: Switch to move&& constructor
+  Callback_void create_Callback_void(const std::function<void()>& closure) {
+    return Callback_void::make(closure);
+  }
+  void callSync_Callback_void(const Callback_void& callback) {
+    callback.callSync();
+  }
+  std::shared_ptr<Promise<void>> callAsync_Callback_void(const Callback_void& callback) {
+    return callback.callAsync();
+  }
+  void callAndForget_Callback_void(const Callback_void& callback) {
+    callback.callAndForget();
   }
   
   // pragma MARK: std::shared_ptr<HybridTimersSpec>

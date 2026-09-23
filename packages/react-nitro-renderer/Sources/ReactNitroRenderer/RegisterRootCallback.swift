@@ -10,9 +10,9 @@ import UIKit
 
 public struct RegisterRootCallback {
   // TODO: This is kinda ugly because we pull in that callback later in `SceneDelegate`, statically...
-  private static var onSceneCreated: ((any HybridWindowSceneSpec) -> any HybridWindowSpec)? = nil
+  private static var onSceneCreated: (any Callback<any HybridWindowSceneSpec, any HybridWindowSpec>)? = nil
   
-  internal static func registerRoot(onSceneCreated: @escaping (any HybridWindowSceneSpec) -> any HybridWindowSpec) throws {
+  internal static func registerRoot(onSceneCreated: any Callback<any HybridWindowSceneSpec, any HybridWindowSpec>) throws {
     guard Self.onSceneCreated == nil else {
       throw RuntimeError("Tried to call registerRoot(..) twice!")
     }
@@ -24,7 +24,7 @@ public struct RegisterRootCallback {
       throw RuntimeError("No `onSceneCreated` listener was installed - was `registerRoot(..)` called?")
     }
     let hybridWindowScene = HybridWindowScene(scene: scene)
-    let hybridWindow = onSceneCreated(hybridWindowScene)
+    let hybridWindow = onSceneCreated.callSync(hybridWindowScene)
     guard let window = hybridWindow as? any Window else {
       throw RuntimeError("Returned `HybridWindow` is not of type `Window`!")
     }

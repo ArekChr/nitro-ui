@@ -133,10 +133,10 @@ open class HybridWebSocketSpec_cxx {
         let __variant = data
         switch __variant.index() {
           case 0:
-            let __actual = __variant.get_0()
+            let __actual = bridge.get_std__variant_std__shared_ptr_ArrayBuffer___std__string__0(__variant)
             return .first(ArrayBuffer(__actual))
           case 1:
-            let __actual = __variant.get_1()
+            let __actual = bridge.get_std__variant_std__shared_ptr_ArrayBuffer___std__string__1(__variant)
             return .second(String(__actual))
           default:
             fatalError("Variant can never have index \(__variant.index())!")
@@ -169,14 +169,9 @@ open class HybridWebSocketSpec_cxx {
   }
   
   @inline(__always)
-  public final func addOnOpenedListener(listener: bridge.Func_void) -> bridge.Result_ListenerSubscription_ {
+  public final func addOnOpenedListener(listener: bridge.Callback_void) -> bridge.Result_ListenerSubscription_ {
     do {
-      let __result = try self.__implementation.addOnOpenedListener(listener: { () -> () -> Void in
-        let __wrappedFunction = bridge.wrap_Func_void(listener)
-        return { () -> Void in
-          __wrappedFunction.call()
-        }
-      }())
+      let __result = try self.__implementation.addOnOpenedListener(listener: listener)
       let __resultCpp = __result
       return bridge.create_Result_ListenerSubscription_(__resultCpp)
     } catch (let __error) {
@@ -186,21 +181,9 @@ open class HybridWebSocketSpec_cxx {
   }
   
   @inline(__always)
-  public final func addOnMessageReceivedListener(listener: bridge.Func_void_std__variant_std__shared_ptr_ArrayBuffer___std__string_) -> bridge.Result_ListenerSubscription_ {
+  public final func addOnMessageReceivedListener(listener: bridge.Callback_void_std__variant_std__shared_ptr_ArrayBuffer___std__string_) -> bridge.Result_ListenerSubscription_ {
     do {
-      let __result = try self.__implementation.addOnMessageReceivedListener(listener: { () -> (Variant_ArrayBuffer_String) -> Void in
-        let __wrappedFunction = bridge.wrap_Func_void_std__variant_std__shared_ptr_ArrayBuffer___std__string_(listener)
-        return { (__data: Variant_ArrayBuffer_String) -> Void in
-          __wrappedFunction.call({ () -> bridge.std__variant_std__shared_ptr_ArrayBuffer___std__string_ in
-            switch __data {
-              case .first(let __value):
-                return bridge.create_std__variant_std__shared_ptr_ArrayBuffer___std__string_(__value.getArrayBuffer())
-              case .second(let __value):
-                return bridge.create_std__variant_std__shared_ptr_ArrayBuffer___std__string_(std.string(__value))
-            }
-          }())
-        }
-      }())
+      let __result = try self.__implementation.addOnMessageReceivedListener(listener: listener)
       let __resultCpp = __result
       return bridge.create_Result_ListenerSubscription_(__resultCpp)
     } catch (let __error) {
@@ -210,14 +193,9 @@ open class HybridWebSocketSpec_cxx {
   }
   
   @inline(__always)
-  public final func addOnClosedListener(listener: bridge.Func_void) -> bridge.Result_ListenerSubscription_ {
+  public final func addOnClosedListener(listener: bridge.Callback_void) -> bridge.Result_ListenerSubscription_ {
     do {
-      let __result = try self.__implementation.addOnClosedListener(listener: { () -> () -> Void in
-        let __wrappedFunction = bridge.wrap_Func_void(listener)
-        return { () -> Void in
-          __wrappedFunction.call()
-        }
-      }())
+      let __result = try self.__implementation.addOnClosedListener(listener: listener)
       let __resultCpp = __result
       return bridge.create_Result_ListenerSubscription_(__resultCpp)
     } catch (let __error) {
@@ -227,14 +205,9 @@ open class HybridWebSocketSpec_cxx {
   }
   
   @inline(__always)
-  public final func addOnErrorListener(listener: bridge.Func_void_std__exception_ptr) -> bridge.Result_ListenerSubscription_ {
+  public final func addOnErrorListener(listener: bridge.Callback_void_std__exception_ptr) -> bridge.Result_ListenerSubscription_ {
     do {
-      let __result = try self.__implementation.addOnErrorListener(listener: { () -> (Error) -> Void in
-        let __wrappedFunction = bridge.wrap_Func_void_std__exception_ptr(listener)
-        return { (__error: Error) -> Void in
-          __wrappedFunction.call(__error.toCpp())
-        }
-      }())
+      let __result = try self.__implementation.addOnErrorListener(listener: listener)
       let __resultCpp = __result
       return bridge.create_Result_ListenerSubscription_(__resultCpp)
     } catch (let __error) {

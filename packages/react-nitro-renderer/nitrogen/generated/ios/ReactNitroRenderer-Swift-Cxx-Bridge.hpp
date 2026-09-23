@@ -58,7 +58,10 @@ namespace ReactNitroRenderer { class HybridWindowSpec_cxx; }
 #include "HybridWindowSpec.hpp"
 #include "ListenerSubscription.hpp"
 #include "ModifierKey.hpp"
+#include <NitroModulesAppleCxx/PromiseHolder.hpp>
 #include <NitroModulesAppleCxx/Result.hpp>
+#include <NitroModulesCxx/Callback.hpp>
+#include <NitroModulesCxx/Promise.hpp>
 #include <exception>
 #include <functional>
 #include <memory>
@@ -108,27 +111,28 @@ namespace margelo::nitro::renderer::bridge::swift {
   using std__weak_ptr_HybridWindowSceneSpec_ = std::weak_ptr<HybridWindowSceneSpec>;
   inline std__weak_ptr_HybridWindowSceneSpec_ weakify_std__shared_ptr_HybridWindowSceneSpec_(const std::shared_ptr<HybridWindowSceneSpec>& strong) noexcept { return strong; }
   
-  // pragma MARK: std::function<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>& /* scene */)>
+  // pragma MARK: Callback<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>& /* scene */)>
   /**
-   * Specialized version of `std::function<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>&)>`.
+   * Specialized version of `Callback<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>&)>`.
    */
-  using Func_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_ = std::function<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>& /* scene */)>;
+  using Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_ = Callback<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>& /* scene */)>;
+  
+  // TODO: Switch to move&& constructor
+  Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_ create_Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_(const std::function<std::shared_ptr<HybridWindowSpec>(std::shared_ptr<HybridWindowSceneSpec>)>& closure);
+  std::shared_ptr<HybridWindowSpec> callSync_Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_(const Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_& callback, std::shared_ptr<HybridWindowSceneSpec> scene);
+  std::shared_ptr<Promise<std::shared_ptr<HybridWindowSpec>>> callAsync_Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_(const Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_& callback, std::shared_ptr<HybridWindowSceneSpec> scene);
+  void callAndForget_Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_(const Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_& callback, std::shared_ptr<HybridWindowSceneSpec> scene);
+  
+  // pragma MARK: std::shared_ptr<Promise<std::shared_ptr<HybridWindowSpec>>>
   /**
-   * Wrapper class for a `std::function<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>& / * scene * /)>`, this can be used from Swift.
+   * Specialized version of `std::shared_ptr<Promise<std::shared_ptr<HybridWindowSpec>>>`.
    */
-  class Func_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec__Wrapper final {
-  public:
-    explicit Func_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec__Wrapper(std::function<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>& /* scene */)>&& func): _function(std::make_unique<std::function<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>& /* scene */)>>(std::move(func))) {}
-    inline std::shared_ptr<HybridWindowSpec> call(std::shared_ptr<HybridWindowSceneSpec> scene) const noexcept {
-      auto __result = _function->operator()(scene);
-      return __result;
-    }
-  private:
-    std::unique_ptr<std::function<std::shared_ptr<HybridWindowSpec>(const std::shared_ptr<HybridWindowSceneSpec>& /* scene */)>> _function;
-  } SWIFT_NONCOPYABLE;
-  Func_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_ create_Func_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_(void* NON_NULL swiftClosureWrapper) noexcept;
-  inline Func_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec__Wrapper wrap_Func_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_(Func_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_ value) noexcept {
-    return Func_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec__Wrapper(std::move(value));
+  using std__shared_ptr_Promise_std__shared_ptr_HybridWindowSpec___ = std::shared_ptr<Promise<std::shared_ptr<HybridWindowSpec>>>;
+  inline std::shared_ptr<Promise<std::shared_ptr<HybridWindowSpec>>> create_std__shared_ptr_Promise_std__shared_ptr_HybridWindowSpec___() noexcept {
+    return Promise<std::shared_ptr<HybridWindowSpec>>::create();
+  }
+  inline PromiseHolder<std::shared_ptr<HybridWindowSpec>> wrap_std__shared_ptr_Promise_std__shared_ptr_HybridWindowSpec___(std::shared_ptr<Promise<std::shared_ptr<HybridWindowSpec>>> promise) noexcept {
+    return PromiseHolder<std::shared_ptr<HybridWindowSpec>>(std::move(promise));
   }
   
   // pragma MARK: std::shared_ptr<HybridApplicationSpec>
@@ -269,26 +273,28 @@ namespace margelo::nitro::renderer::bridge::swift {
     return Result<std::shared_ptr<HybridLabelSpec>>::withError(error);
   }
   
-  // pragma MARK: std::function<void()>
+  // pragma MARK: Callback<void()>
   /**
-   * Specialized version of `std::function<void()>`.
+   * Specialized version of `Callback<void()>`.
    */
-  using Func_void = std::function<void()>;
+  using Callback_void = Callback<void()>;
+  
+  // TODO: Switch to move&& constructor
+  Callback_void create_Callback_void(const std::function<void()>& closure);
+  void callSync_Callback_void(const Callback_void& callback);
+  std::shared_ptr<Promise<void>> callAsync_Callback_void(const Callback_void& callback);
+  void callAndForget_Callback_void(const Callback_void& callback);
+  
+  // pragma MARK: std::shared_ptr<Promise<void>>
   /**
-   * Wrapper class for a `std::function<void()>`, this can be used from Swift.
+   * Specialized version of `std::shared_ptr<Promise<void>>`.
    */
-  class Func_void_Wrapper final {
-  public:
-    explicit Func_void_Wrapper(std::function<void()>&& func): _function(std::make_unique<std::function<void()>>(std::move(func))) {}
-    inline void call() const noexcept {
-      _function->operator()();
-    }
-  private:
-    std::unique_ptr<std::function<void()>> _function;
-  } SWIFT_NONCOPYABLE;
-  Func_void create_Func_void(void* NON_NULL swiftClosureWrapper) noexcept;
-  inline Func_void_Wrapper wrap_Func_void(Func_void value) noexcept {
-    return Func_void_Wrapper(std::move(value));
+  using std__shared_ptr_Promise_void__ = std::shared_ptr<Promise<void>>;
+  inline std::shared_ptr<Promise<void>> create_std__shared_ptr_Promise_void__() noexcept {
+    return Promise<void>::create();
+  }
+  inline PromiseHolder<void> wrap_std__shared_ptr_Promise_void__(std::shared_ptr<Promise<void>> promise) noexcept {
+    return PromiseHolder<void>(std::move(promise));
   }
   
   // pragma MARK: std::vector<ModifierKey>

@@ -6,7 +6,7 @@ import { FunctionType } from '../types/FunctionType.js'
 import { getTypeAs } from '../types/getTypeAs.js'
 import { OptionalType } from '../types/OptionalType.js'
 import { RecordType } from '../types/RecordType.js'
-import type { NamedType, Type } from '../types/Type.js'
+import type { Type } from '../types/Type.js'
 import { TupleType } from '../types/TupleType.js'
 import { escapeComments, indent } from '../../utils.js'
 import { PromiseType } from '../types/PromiseType.js'
@@ -15,9 +15,6 @@ import { HybridObjectType } from '../types/HybridObjectType.js'
 import { getHybridObjectName } from '../getHybridObjectName.js'
 import { NitroConfig } from '../../config/NitroConfig.js'
 import { getUmbrellaHeaderName } from '../../autolinking/ios/createSwiftUmbrellaHeader.js'
-import { VoidType } from '../types/VoidType.js'
-import { NamedWrappingType } from '../types/NamedWrappingType.js'
-import { ErrorType } from '../types/ErrorType.js'
 import { ResultWrappingType } from '../types/ResultWrappingType.js'
 
 export interface SwiftCxxHelper {
@@ -364,56 +361,46 @@ inline void emplace_${name}(${name}& map, const ${keyType}& key, const ${valueTy
 function createCxxFunctionSwiftHelper(type: FunctionType): SwiftCxxHelper {
   const actualType = type.getCode('c++')
   const bridgedType = new SwiftCxxBridgedType(type)
-  const returnBridge = new SwiftCxxBridgedType(type.returnType)
-  const paramsSignature = type.parameters.map((p) => {
-    if (p.canBePassedByReference) {
-      return `${toReferenceType(p.getCode('c++'))} ${p.escapedName}`
-    } else {
-      return `${p.getCode('c++')} ${p.escapedName}`
-    }
-  })
-  const paramsForward = type.parameters.map((p) => {
-    const bridge = new SwiftCxxBridgedType(p)
-    return bridge.parseFromCppToSwift(p.escapedName, 'c++')
-  })
   const name = type.specializationName
-  const wrapperName = `${name}_Wrapper`
-  const swiftClassName = `${NitroConfig.current.getIosModuleName()}::${type.specializationName}`
 
-  const callParamsForward = type.parameters.map((p) => {
-    const bridge = new SwiftCxxBridgedType(p)
-    return bridge.parseFromSwiftToCpp(p.escapedName, 'c++')
-  })
+  const bridgedReturn = new SwiftCxxBridgedType(type.returnType)
+  const bridgedParameters = type.parameters.map((p) => ({
+    escapedName: p.escapedName,
+    bridged: new SwiftCxxBridgedType(p)
+  }) as const)
+  const paramsDeclaration = [`const ${name}& callback`, ...bridgedParameters.map((p) => `${p.bridged.getTypeCode('c++')} ${p.escapedName}`)]
+  const paramsForward = bridgedParameters.map((p) => p.bridged.parseFromSwiftToCpp(p.escapedName, 'c++'))
+  const bridgedCppFunctionType = `${bridgedReturn.getTypeCode('c++')}(${bridgedParameters.map((p) => p.bridged.getTypeCode('c++')).join(', ')})`
 
-  const callFuncReturnType = returnBridge.getTypeCode('c++')
-  const callCppFuncParamsSignature = type.parameters.map((p) => {
-    const bridge = new SwiftCxxBridgedType(p)
-    const cppType = bridge.getTypeCode('c++')
-    return `${cppType} ${p.escapedName}`
-  })
-  let callCppFuncBody: string
-  if (returnBridge.hasType) {
-    callCppFuncBody = `
-auto __result = _function->operator()(${callParamsForward.join(', ')});
-return ${returnBridge.parseFromCppToSwift('__result', 'c++')};
-    `.trim()
-  } else {
-    callCppFuncBody = `_function->operator()(${callParamsForward.join(', ')});`
-  }
+  const promiseReturn = new PromiseType(type.returnType)
 
-  let body: string
+  let callSyncCode: string
   if (type.returnType.kind === 'void') {
-    body = `
-swiftClosure.call(${paramsForward.join(', ')});
-`.trim()
+    callSyncCode = `callback.callSync(${paramsForward.join(', ')});`
   } else {
-    body = `
-auto __result = swiftClosure.call(${paramsForward.join(', ')});
-return ${returnBridge.parseFromSwiftToCpp('__result', 'c++')};
+    callSyncCode = `
+auto __result = callback.callSync(${paramsForward.join(', ')});
+return ${bridgedReturn.parseFromCppToSwift('__result', 'c++')};
     `.trim()
   }
+  let callAsyncCode: string
+  if (type.returnType.kind === 'void') {
+    callAsyncCode = `return callback.callAsync(${paramsForward.join(', ')});`
+  } else {
+    callAsyncCode = `
+auto __result = Promise<${bridgedReturn.getTypeCode('c++')}>::create();
+auto __promise = callback.callAsync(${paramsForward.join(', ')});
+__promise->addOnResolvedListener([__result](const ${type.returnType.getCode('c++')}& result) {
+  __result->resolve(result);
+});
+__promise->addOnRejectedListener([__result](const std::exception_ptr& error) {
+  __result->reject(error);
+});
+return __result;
+    `.trim()
+  }
+  const callAndForgetCode = `callback.callAndForget(${paramsForward.join(', ')});`
 
-  // TODO: Remove our std::function wrapper once https://github.com/swiftlang/swift/issues/75844 is fixed.
   return {
     cxxType: actualType,
     funcName: `create_${name}`,
@@ -424,22 +411,12 @@ return ${returnBridge.parseFromSwiftToCpp('__result', 'c++')};
  * Specialized version of \`${type.getCode('c++', { includeNameInfo: false })}\`.
  */
 using ${name} = ${actualType};
-/**
- * Wrapper class for a \`${escapeComments(actualType)}\`, this can be used from Swift.
- */
-class ${wrapperName} final {
-public:
-  explicit ${wrapperName}(${actualType}&& func): _function(std::make_unique<${actualType}>(std::move(func))) {}
-  inline ${callFuncReturnType} call(${callCppFuncParamsSignature.join(', ')}) const noexcept {
-    ${indent(callCppFuncBody, '    ')}
-  }
-private:
-  std::unique_ptr<${actualType}> _function;
-} SWIFT_NONCOPYABLE;
-${name} create_${name}(void* NON_NULL swiftClosureWrapper) noexcept;
-inline ${wrapperName} wrap_${name}(${name} value) noexcept {
-  return ${wrapperName}(std::move(value));
-}
+
+// TODO: Switch to move&& constructor
+${name} create_${name}(const std::function<${bridgedCppFunctionType}>& closure);
+${bridgedReturn.getTypeCode('c++')} callSync_${name}(${paramsDeclaration.join(', ')});
+std::shared_ptr<Promise<${bridgedReturn.getTypeCode('c++')}>> callAsync_${name}(${paramsDeclaration.join(', ')});
+void callAndForget_${name}(${paramsDeclaration.join(', ')});
     `.trim(),
       requiredIncludes: [
         {
@@ -457,23 +434,25 @@ inline ${wrapperName} wrap_${name}(${name} value) noexcept {
     },
     cxxImplementation: {
       code: `
-${name} create_${name}(void* NON_NULL swiftClosureWrapper) noexcept {
-  auto swiftClosure = ${swiftClassName}::fromUnsafe(swiftClosureWrapper);
-  return [swiftClosure = std::move(swiftClosure)](${paramsSignature.join(', ')}) mutable -> ${type.returnType.getCode('c++')} {
-    ${indent(body, '    ')}
-  };
+// TODO: Switch to move&& constructor
+${name} create_${name}(const std::function<${bridgedCppFunctionType}>& closure) {
+  return ${name}::make(closure);
 }
-`.trim(),
-      requiredIncludes: [
-        {
-          language: 'c++',
-          // Swift umbrella header
-          name: getUmbrellaHeaderName(),
-          space: 'user',
-        },
-      ],
+${bridgedReturn.getTypeCode('c++')} callSync_${name}(${paramsDeclaration.join(', ')}) {
+  ${indent(callSyncCode, '  ')}
+}
+std::shared_ptr<Promise<${bridgedReturn.getTypeCode('c++')}>> callAsync_${name}(${paramsDeclaration.join(', ')}) {
+  ${indent(callAsyncCode, '  ')}
+}
+void callAndForget_${name}(${paramsDeclaration.join(', ')}) {
+  ${indent(callAndForgetCode, '  ')}
+}
+      `.trim(),
+      requiredIncludes: []
     },
-    dependencies: [],
+    dependencies: [
+      createCxxPromiseSwiftHelper(promiseReturn)
+    ],
   }
 }
 
@@ -497,7 +476,7 @@ inline ${name} create_${name}(${param} value) noexcept {
   })
   const getFunctions = type.variants.map((t, i) => {
     return `
-inline ${t.getCode('c++')} get_${i}() const noexcept {
+inline ${t.getCode('c++')} get_${name}_${i}(const ${name}& variant) noexcept {
   return std::get<${i}>(variant);
 }`.trim()
   })
@@ -513,18 +492,9 @@ inline ${t.getCode('c++')} get_${i}() const noexcept {
  * std::variant cannot be used in Swift because of a Swift bug.
  * Not even specializing it works. So we create a wrapper struct.
  */
-struct ${name} final {
-  ${actualType} variant;
-  ${name}(${actualType} variant): variant(variant) { }
-  operator ${actualType}() const noexcept {
-    return variant;
-  }
-  inline size_t index() const noexcept {
-    return variant.index();
-  }
-  ${indent(getFunctions.join('\n'), '  ')}
-};
+using ${name} = ${actualType};
 ${createFunctions.join('\n')}
+${getFunctions.join('\n')}
         `.trim(),
 
       requiredIncludes: [
@@ -640,16 +610,6 @@ function createCxxPromiseSwiftHelper(type: PromiseType): SwiftCxxHelper {
   const resultingType = type.resultingType.getCode('c++')
   const bridgedType = new SwiftCxxBridgedType(type)
   const actualType = `std::shared_ptr<Promise<${resultingType}>>`
-
-  const resolverArgs: NamedType[] = []
-  if (type.resultingType.kind !== 'void') {
-    resolverArgs.push(new NamedWrappingType('result', type.resultingType))
-  }
-  const resolveFunction = new FunctionType(new VoidType(), resolverArgs)
-  const rejectFunction = new FunctionType(new VoidType(), [
-    new NamedWrappingType('error', new ErrorType()),
-  ])
-
   const name = escapeCppName(actualType)
   return {
     cxxType: actualType,
@@ -677,9 +637,6 @@ inline PromiseHolder<${resultingType}> wrap_${name}(${actualType} promise) noexc
         ...bridgedType.getRequiredImports('c++'),
       ],
     },
-    dependencies: [
-      createCxxFunctionSwiftHelper(resolveFunction),
-      createCxxFunctionSwiftHelper(rejectFunction),
-    ],
+    dependencies: [],
   }
 }
