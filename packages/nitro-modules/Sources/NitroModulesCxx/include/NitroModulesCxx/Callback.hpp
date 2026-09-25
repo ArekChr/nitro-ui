@@ -179,7 +179,7 @@ private:
   
 public:
   using DefaultAsyncCallReturnT = std::conditional_t<std::is_void_v<R>, void, std::shared_ptr<Promise<R>>>;
-  DefaultAsyncCallReturnT operator()(Args... args) const {
+  DefaultAsyncCallReturnT operator()(Args... args) const SWIFT_PRIVATE {
     if constexpr (std::is_void_v<R>) {
       callAndForget(std::forward<Args>(args)...);
     } else {

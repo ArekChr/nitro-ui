@@ -54,3 +54,14 @@ public extension Callback {
     callAndForget((repeat each args))
   }
 }
+
+public extension Callback {
+  func callAsFunction<each A>(_ args: repeat each A) -> Promise<Return> where Arguments == (repeat each A) {
+    return callAsync((repeat each args))
+  }
+}
+public extension Callback where Return == Void {
+  func callAsFunction<each A>(_ args: repeat each A) where Arguments == (repeat each A) {
+    callAndForget((repeat each args))
+  }
+}
