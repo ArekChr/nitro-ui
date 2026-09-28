@@ -7,13 +7,32 @@
 
 import UIKit
 import NitroModulesAppleSwift
+import yoga
+
+public struct YGNode: ~Copyable {
+  public let ref: YGNodeRef
+  init() {
+    ref = YGNodeNew()
+  }
+  deinit {
+    YGNodeFree(ref)
+  }
+}
 
 public protocol View: AnyObject {
   associatedtype ViewType: UIView
   var view: ViewType { get }
+  var yogaNode: YGNode { get }
+  var yogaNodePtr: Double { get }
 }
 
 public extension View {
+  var yogaNodePtr: Double {
+    let address = UInt(bitPattern: yogaNode.ref)
+    let bits = UInt64(address)
+    return Double(bitPattern: bits)
+  }
+  
   var backgroundColor: Double? {
     guard let color = view.backgroundColor else {
       return 0

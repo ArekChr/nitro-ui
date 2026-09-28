@@ -1,34 +1,46 @@
 import type { ComponentType, RefAttributes } from "react";
-import type { ReconcilerProps } from "./types/shared";
-import type { View } from "./specs/View.nitro";
-import type { HybridObject } from "nitro-modules";
+import type { ReconcilerElementType } from "./types/ReactNitroReconcilerHostConfig";
+import type { ViewDefinitionMap, ViewPropsMap } from "./types/ViewPropsUpdater";
 
-// Strips an object of all it's methods, only keeps properties
-type PropertiesOnly<T> = {
-  [K in keyof T as NonNullable<T[K]> extends (...args: any[]) => any
-    ? never
-    : K]: T[K];
+type ViewFactoryMap = {
+  [Type in ReconcilerElementType]: (
+    props: ViewPropsMap[Type],
+  ) => ViewDefinitionMap[Type]["view"];
 };
 
-type HostComponent<HybridView extends View> = ComponentType<
-  // - omit everything from a hybrid object itself in the props
-  Omit<
-    // - props exposed to react should only be the hybrid object's properties
-    PropertiesOnly<HybridView>,
-    keyof HybridObject<{}>
-  > &
-    // The ref is basically the hybrid object
-    RefAttributes<HybridView>
+type ViewPropSetterMap = {
+  [Type in ReconcilerElementType]: {
+    [PropName in keyof ViewPropsMap[Type]]: (
+      view: ViewDefinitionMap[Type]["view"],
+      propValue: ViewPropsMap[Type][PropName],
+    ) => void;
+  };
+};
+
+export const viewRegistry: {
+  factories: Partial<ViewFactoryMap>;
+  propSetters: {
+    [Type in ReconcilerElementType]?: Partial<ViewPropSetterMap[Type]>;
+  };
+} = {
+  factories: {},
+  propSetters: {},
+};
+
+type HostComponent<Type extends ReconcilerElementType> = ComponentType<
+  ViewPropsMap[Type] & RefAttributes<ViewDefinitionMap[Type]["view"]>
 >;
 
-export const viewRegistry: Record<string, (props: ReconcilerProps) => View> =
-  {};
+export function registerView<Type extends ReconcilerElementType>(
+  type: Type,
+  factory: ViewFactoryMap[NoInfer<Type>],
+  propSetters?: ViewPropSetterMap[NoInfer<Type>],
+): HostComponent<Type> {
+  viewRegistry.factories[type] = factory;
+  if (propSetters != null) {
+    viewRegistry.propSetters[type] = propSetters;
+  }
 
-export function registerView<HybridView extends View>(
-  type: string,
-  factory: (props: ReconcilerProps) => HybridView,
-): HostComponent<HybridView> {
-  viewRegistry[type] = factory;
-
-  return type as unknown as HostComponent<HybridView>;
+  // the react-reconciler actually takes a plain string for host components, so this type quirk is expected
+  return type as unknown as HostComponent<Type>;
 }

@@ -1,5 +1,6 @@
-export * from './types/shared'
+export * from './types/ReactNitroReconcilerHostConfig'
 export * from './Application'
 export * from './components/View'
 export * from './components/Text'
+export * from './getViewYogaNode'
 export * from './renderRoot'

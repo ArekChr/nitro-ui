@@ -1,222 +1,335 @@
 import createReconciler from "react-reconciler";
+import type {
+  YGNodeRef,
+} from "react-nitro-yoga";
 
-import type { ReactNitroReconcilerHostConfig } from "./types/shared";
-import { DefaultEventPriority } from 'react-reconciler/constants'
+import type {
+  ReactNitroReconcilerHostConfig,
+  ReconcilerElementType,
+  ReconcilerProps,
+} from "./types/ReactNitroReconcilerHostConfig";
+import { DefaultEventPriority } from "react-reconciler/constants";
 import type { View } from "./specs/View.nitro";
 import { viewRegistry } from "./ViewRegistry";
-import { HybridLabelConstructor } from "./specs/Label.nitro";
+import { getViewYogaNode } from "./getViewYogaNode";
 
-let currentUpdatePriority = DefaultEventPriority;
-
-const HostConfig: ReactNitroReconcilerHostConfig = {
-  // As react is running on the UI thread, we can use mutation mode directly!
-  supportsMutation: true,
-  // If mutation is true, this has to be false
-  supportsPersistence: false,
-  // For now we just try to roll with react's own queueMicrotask implementation instead of building our own scheduler
-  supportsMicrotasks: true,
-  // This is a standalone renderer, not build on top of any other react renderer:
-  isPrimaryRenderer: true,
-  // TODO: false for now, but check if we can use this as a performance optimization, e.g. for first frame rendering after an app restart
-  supportsHydration: false,
-
-  createInstance(type, props) {
-    const viewFactory = viewRegistry[type];
-    if (viewFactory == null) {
-      throw new Error(`No view registered for type: ${type}`);
-    }
-    const viewInstance = viewFactory(props);
-    updatePropsOnView(viewInstance, props);
-    return viewInstance;
-  },
-
-  createTextInstance() {
-    throw new Error(
-      `This should never be reached as we use the performance optimized shouldSetTextContent. Have you passed string as a children to a non-text component?`,
-    );
-  },
-
-  shouldSetTextContent(type) {
-    if (type === "Text") {
-      return true;
-    }
-    return false;
-  },
-  resetTextContent(_instance) {
-    throw new Error("This should never be reached, as text components stay as text in ReactNitro.")
-  },
-  commitTextUpdate(textInstance, _oldText, newText) {
-    textInstance.text = newText;
-  },
-
-  appendInitialChild(parentInstance, child) {
-    parentInstance.appendChild(child);
-  },
-
-  appendChild(parentInstance, child) {
-    parentInstance.appendChild(child);
-  },
-
-  appendChildToContainer(container, child) {
-    container.rootView.appendChild(child);
-  },
-
-  insertBefore(parentInstance, child, beforeChild) {
-    parentInstance.insertBefore(child, beforeChild);
-  },
-
-  insertInContainerBefore(container, child, beforeChild) {
-    container.rootView.insertBefore(child, beforeChild);
-  },
-
-  removeChild(parentInstance, child) {
-    parentInstance.removeChild(child);
-  },
-
-  removeChildFromContainer(container, child) {
-    container.rootView.removeChild(child);
-  },
-
-  detachDeletedInstance(instance) {
-    // TODO: eagerly "gc", figure out if this is a good idea performance wise
-    instance.dispose();
-  },
-
-  clearContainer(container) {
-    container.clear();
-  },
-
-  finalizeInitialChildren() {
-    // Called when the render phase is finishing (next is committing it).
-    // Returning false for now as at this point i don't see that there is any additional work we'd like to do.
-    return false;
-  },
-
-  getRootHostContext() {
-    return null; // not sure if we are going to use that anywhere
-  },
-  getChildHostContext(parentHostContext) {
-    return parentHostContext; // returning parent means opting out
-  },
-
-  getPublicInstance(instance) {
-    return instance;
-  },
-
-  prepareForCommit() {
-    return null;
-  },
-  resetAfterCommit() {
-    // called right after React has performed the tree mutations, but before layout effects
-    // TODO: is this "react has done its commit phase"? and we should flush rendering?
-  },
-  commitUpdate(instance, _type, _prevProps, nextProps) {
-    updatePropsOnView(instance, nextProps);
-  },
-
-  preparePortalMount() {
-    // not used in ReactNitro yet
-  },
-
-  scheduleTimeout(fn, delay) {
-    return setTimeout(fn, delay ?? 0);
-  },
-  cancelTimeout(id) {
-    clearTimeout(id);
-  },
-  noTimeout: -1,
-
-  //#region scheduling
-  setCurrentUpdatePriority(priority) {
-    currentUpdatePriority = priority;
-  },
-  getCurrentUpdatePriority() {
-    return currentUpdatePriority;
-  },
-  resolveUpdatePriority() {
-    return currentUpdatePriority;
-  },
-  scheduleMicrotask(fn) {
-    return globalThis.queueMicrotask(fn);
-  },
-  shouldAttemptEagerTransition() {
-    // whether React should try rendering the current event’s transition synchronously.
-    // returning true would force always sync rendering, maybe interesting to consider (basically disabling interrupted rendering phase)
-    return false;
-  },
-  // react's scheduler performance tracking
-  trackSchedulerEvent() {},
-  resolveEventTimeStamp() {
-    return performance.now();
-  },
-  resolveEventType() {
-    return null;
-  },
-  requestPostPaintCallback() {
-    // used for scheduling tracing
-  },
-  //#endregion
-
-  //#region suspension
-  maySuspendCommit() {
-    return false;
-  },
-  preloadInstance() {
-    return false;
-  },
-  startSuspendingCommit() {},
-  suspendInstance() {},
-  waitForCommitToBeReady() {
-    return null
-  },
-  //#endregion
-
-  //#region not sure what those methods are yet
-  getInstanceFromNode() {
-    throw new Error("TODO: called getInstanceFromNode")
-  },
-  beforeActiveInstanceBlur() {},
-  afterActiveInstanceBlur() {},
-  prepareScopeUpdate() {
-    throw new Error("TODO: called prepareScopeUpdate");
-  },
-  getInstanceFromScope() {
-    throw new Error("TODO: called getInstanceFromScope");
-  },
-  //#endregion
-
-  //#region irrelevant for mobile
-  resetFormInstance() {},
-  NotPendingTransition: null,
-  HostTransitionContext: {
-        $$typeof: Symbol.for("react.context"),
-        // @ts-expect-error Wrongly typed, null is fine here
-        Provider: null,
-        // @ts-expect-error Wrongly typed, null is fine here
-        Consumer: null,
-        _currentValue: null,
-        _currentValue2: null,
-        _threadCount: 0
-      },
-  //#endregion
+// React's host callbacks don't preserve the relationship between type, props,
+// and instance. Erase it only here; React pairs each instance with its host type.
+const reconcilerViewRegistry = viewRegistry as {
+  factories: Partial<
+    Record<ReconcilerElementType, (props: ReconcilerProps) => View>
+  >;
+  propSetters: Partial<
+    Record<
+      ReconcilerElementType,
+      Record<string, (view: View, propValue: unknown) => void>
+    >
+  >;
 };
 
-export const ReactNitroRenderer = createReconciler(HostConfig);
+export function createNitroRenderer(rootView: View) {
+  let currentUpdatePriority = DefaultEventPriority;
 
-function updatePropsOnView(view: View, props: Record<string, unknown>) {
-  for (const key in props) {
-    if (key === "children") {
-      if (typeof props.children === "string" && view instanceof HybridLabelConstructor) {
-        view.text = props.children;
+  const yogaNodeToViewMap = new Map<YGNodeRef, View>();
+  const yogaRootNode = getViewYogaNode(rootView);
+  yogaNodeToViewMap.set(yogaRootNode, rootView);
+  // TODO: i guess the root node can change its dimensions (e.g. iPhone Duo / landscape orientation)
+  yoga.YGNodeStyleSetWidth(yogaRootNode, rootView.frame.width);
+  yoga.YGNodeStyleSetHeight(yogaRootNode, rootView.frame.height);
+
+  const HostConfig: ReactNitroReconcilerHostConfig = {
+    // As react is running on the UI thread, we can use mutation mode directly!
+    supportsMutation: true,
+    // If mutation is true, this has to be false
+    supportsPersistence: false,
+    // For now we just try to roll with react's own queueMicrotask implementation instead of building our own scheduler
+    supportsMicrotasks: true,
+    // This is a standalone renderer, not build on top of any other react renderer:
+    isPrimaryRenderer: true,
+    // TODO: false for now, but check if we can use this as a performance optimization, e.g. for first frame rendering after an app restart
+    supportsHydration: false,
+
+    createInstance(type, props) {
+      const viewFactory = reconcilerViewRegistry.factories[type];
+      if (viewFactory == null) {
+        throw new Error(`No view registered for type: ${type}`);
       }
-      continue;
+      const viewInstance = viewFactory(props);
+      const yogaNode = getViewYogaNode(viewInstance);
+      yogaNodeToViewMap.set(yogaNode, viewInstance);
+
+      updatePropsOnView(viewInstance, type, props);
+      return viewInstance;
+    },
+
+    createTextInstance() {
+      throw new Error(
+        `This should never be reached as we use the performance optimized shouldSetTextContent. Have you passed string as a children to a non-text component?`,
+      );
+    },
+
+    shouldSetTextContent(type) {
+      if (type === "Text") {
+        return true;
+      }
+      return false;
+    },
+    resetTextContent(_instance) {
+      throw new Error(
+        "This should never be reached, as text components stay as text in ReactNitro.",
+      );
+    },
+    commitTextUpdate(textInstance, _oldText, newText) {
+      textInstance.text = newText;
+    },
+
+    appendInitialChild(parentInstance, child) {
+      parentInstance.appendChild(child);
+      const parentYogaNode = getViewYogaNode(parentInstance);
+      const childYogaNode = getViewYogaNode(child);
+      globalThis.yoga.YGNodeInsertChild(parentYogaNode, childYogaNode, 0);
+      // inserting at 0 shifts childs to the right, check if this is correct, or if we need to use YGNodeGetChildCount
+    },
+
+    appendChild(parentInstance, child) {
+      parentInstance.appendChild(child);
+      const parentYogaNode = getViewYogaNode(parentInstance);
+      const childYogaNode = getViewYogaNode(child);
+      globalThis.yoga.YGNodeInsertChild(parentYogaNode, childYogaNode, 0);
+    },
+
+    appendChildToContainer(container, child) {
+      container.rootView.appendChild(child);
+      const parentYogaNode = getViewYogaNode(container.rootView);
+      const childYogaNode = getViewYogaNode(child);
+      globalThis.yoga.YGNodeInsertChild(parentYogaNode, childYogaNode, 0);
+    },
+
+    insertBefore(parentInstance, child, beforeChild) {
+      parentInstance.insertBefore(child, beforeChild);
+      const parentYogaNode = getViewYogaNode(parentInstance);
+      const childYogaNode = getViewYogaNode(child);
+      const beforeChildYogaNode = getViewYogaNode(beforeChild);
+      const index = globalThis.yoga.YGNodeGetChildCount(parentYogaNode);
+      for (let i = 0; i < index; i++) {
+        if (
+          globalThis.yoga.YGNodeGetChild(parentYogaNode, i) ===
+          beforeChildYogaNode
+        ) {
+          globalThis.yoga.YGNodeInsertChild(parentYogaNode, childYogaNode, i);
+          break;
+        }
+      }
+    },
+
+    insertInContainerBefore(container, child, beforeChild) {
+      container.rootView.insertBefore(child, beforeChild);
+      const parentYogaNode = getViewYogaNode(container.rootView);
+      const childYogaNode = getViewYogaNode(child);
+      const beforeChildYogaNode = getViewYogaNode(beforeChild);
+      const index = globalThis.yoga.YGNodeGetChildCount(parentYogaNode);
+      for (let i = 0; i < index; i++) {
+        if (
+          globalThis.yoga.YGNodeGetChild(parentYogaNode, i) ===
+          beforeChildYogaNode
+        ) {
+          globalThis.yoga.YGNodeInsertChild(parentYogaNode, childYogaNode, i);
+          break;
+        }
+      }
+    },
+
+    removeChild(parentInstance, child) {
+      parentInstance.removeChild(child);
+      const parentYogaNode = getViewYogaNode(parentInstance);
+      const childYogaNode = getViewYogaNode(child);
+      globalThis.yoga.YGNodeRemoveChild(parentYogaNode, childYogaNode);
+    },
+
+    removeChildFromContainer(container, child) {
+      container.rootView.removeChild(child);
+      const parentYogaNode = getViewYogaNode(container.rootView);
+      const childYogaNode = getViewYogaNode(child);
+      globalThis.yoga.YGNodeRemoveChild(parentYogaNode, childYogaNode);
+    },
+
+    detachDeletedInstance(instance) {
+      // TODO: eagerly "gc", figure out if this is a good idea performance wise
+      instance.dispose();
+      const yogaNode = getViewYogaNode(instance);
+      yogaNodeToViewMap.delete(yogaNode);
+    },
+
+    clearContainer(container) {
+      container.clear();
+    },
+
+    finalizeInitialChildren() {
+      // Called when the render phase is finishing (next is committing it).
+      // Returning false for now as at this point i don't see that there is any additional work we'd like to do.
+      return false;
+    },
+
+    getRootHostContext() {
+      return null; // not sure if we are going to use that anywhere
+    },
+    getChildHostContext(parentHostContext) {
+      return parentHostContext; // returning parent means opting out
+    },
+
+    getPublicInstance(instance) {
+      return instance;
+    },
+
+    prepareForCommit() {
+      return null;
+    },
+    resetAfterCommit(container) {
+      // called right after React has performed the tree mutations, but before layout effects
+
+      // Calculate the layout
+      const start = performance.now();
+      const rootView = container.rootView;
+      const rootViewNode = getViewYogaNode(rootView);
+      const { width, height } = container.rootView.frame;
+      globalThis.yoga.YGNodeCalculateLayout(
+        rootViewNode,
+        width,
+        height,
+        yoga.YGDirectionLTR,
+      );
+      // Iterate over all dirty nodes and update the corresponding views with the calculated layout.
+      const end = performance.now();
+      console.log(`Layout calculation took ${end - start} ms`);
+      applyLayout(rootViewNode);
+      console.log(`Layout application took ${performance.now() - end} ms`);
+    },
+    commitUpdate(instance, type, _prevProps, nextProps) {
+      updatePropsOnView(instance, type, nextProps);
+    },
+
+    preparePortalMount() {
+      // not used in ReactNitro yet
+    },
+
+    scheduleTimeout(fn, delay) {
+      return setTimeout(fn, delay ?? 0);
+    },
+    cancelTimeout(id) {
+      clearTimeout(id);
+    },
+    noTimeout: -1,
+
+    //#region scheduling
+    setCurrentUpdatePriority(priority) {
+      currentUpdatePriority = priority;
+    },
+    getCurrentUpdatePriority() {
+      return currentUpdatePriority;
+    },
+    resolveUpdatePriority() {
+      return currentUpdatePriority;
+    },
+    scheduleMicrotask(fn) {
+      return globalThis.queueMicrotask(fn);
+    },
+    shouldAttemptEagerTransition() {
+      // whether React should try rendering the current event’s transition synchronously.
+      // returning true would force always sync rendering, maybe interesting to consider (basically disabling interrupted rendering phase)
+      return false;
+    },
+    // react's scheduler performance tracking
+    trackSchedulerEvent() {},
+    resolveEventTimeStamp() {
+      return performance.now();
+    },
+    resolveEventType() {
+      return null;
+    },
+    requestPostPaintCallback() {
+      // used for scheduling tracing
+    },
+    //#endregion
+
+    //#region suspension
+    maySuspendCommit() {
+      return false;
+    },
+    preloadInstance() {
+      return false;
+    },
+    startSuspendingCommit() {},
+    suspendInstance() {},
+    waitForCommitToBeReady() {
+      return null;
+    },
+    //#endregion
+
+    //#region not sure what those methods are yet
+    getInstanceFromNode() {
+      throw new Error("TODO: called getInstanceFromNode");
+    },
+    beforeActiveInstanceBlur() {},
+    afterActiveInstanceBlur() {},
+    prepareScopeUpdate() {
+      throw new Error("TODO: called prepareScopeUpdate");
+    },
+    getInstanceFromScope() {
+      throw new Error("TODO: called getInstanceFromScope");
+    },
+    //#endregion
+
+    //#region irrelevant for mobile
+    resetFormInstance() {},
+    NotPendingTransition: null,
+    HostTransitionContext: {
+      $$typeof: Symbol.for("react.context"),
+      // @ts-expect-error Wrongly typed, null is fine here
+      Provider: null,
+      // @ts-expect-error Wrongly typed, null is fine here
+      Consumer: null,
+      _currentValue: null,
+      _currentValue2: null,
+      _threadCount: 0,
+    },
+    //#endregion
+  };
+
+  function applyLayout(node: YGNodeRef): void {
+    const hasNewLayout = yoga.YGNodeGetHasNewLayout(node);
+    if (hasNewLayout === false) {
+      return;
     }
 
-    // @ts-expect-error
-    view[key] = props[key];
+    const x = yoga.YGNodeLayoutGetLeft(node);
+    const y = yoga.YGNodeLayoutGetTop(node);
+    const width = yoga.YGNodeLayoutGetWidth(node);
+    const height = yoga.YGNodeLayoutGetHeight(node);
 
-    if (key === "backgroundColor") {
-      view.setBackgroundColor(props[key] as number);
+    const view = yogaNodeToViewMap.get(node);
+    if (view == null) {
+      throw new Error("View not found for yoga node");
+    }
+    view.frame = { x, y, width, height };
+    yoga.YGNodeSetHasNewLayout(node, false);
+
+    const childCount = yoga.YGNodeGetChildCount(node);
+    for (let index = 0; index < childCount; index++) {
+      const child = yoga.YGNodeGetChild(node, index);
+      applyLayout(child);
     }
   }
+
+  return createReconciler(HostConfig);
 }
+
+const updatePropsOnView = ((view: View, type: ReconcilerElementType, props: ReconcilerProps) => {
+  const propSetters = reconcilerViewRegistry.propSetters[type]
+  for (const key in props) {
+    const propSetter = propSetters?.[key]
+    const propValue = props[key]
+    if (propSetter != null) {
+      propSetter(view, propValue)
+    }
+  }
+});

@@ -3,6 +3,13 @@ import type { Frame } from './Frame'
 
 export interface View extends HybridObject<{ ios: 'swift' }> {
   /**
+   * We interact with yoga from typescript using static hermes ffi, which
+   * doesn't support complex types. This is the c-pointer to the yoga node of this view.
+   * It's a 64-bit Double with the bit pattern of a unsigned 64-bit Int (UInt64 in Swift).
+   */
+  readonly yogaNodePtr: number
+
+  /**
    * The background color as an unsigned 32-bit `0xRRGGBBAA` sRGB number.
    * Returns `0x00000000` when unset or the native color cannot be represented as RGB.
    */
