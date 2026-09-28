@@ -8,6 +8,7 @@
 import NitroModulesAppleSwift
 import UIKit
 
+// TODO: Do we want to put this into something like AppDelegate or SceneDelegate instead? Like "ReactHost" or whatever?
 public struct RegisterRootCallback {
   // TODO: This is kinda ugly because we pull in that callback later in `SceneDelegate`, statically...
   private static var onSceneCreated: (any Callback<any HybridWindowSceneSpec, any HybridWindowSpec>)? = nil
