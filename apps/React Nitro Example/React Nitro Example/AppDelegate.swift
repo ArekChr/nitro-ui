@@ -33,9 +33,19 @@ class AppDelegate: UIResponder, UIApplicationDelegate, RuntimeReloadableAppDeleg
   }
   
   func reloadRuntime() {
-    // Re-create JS Runtime
-    runtime = JSRuntime()
-    runJS()
+    DispatchQueue.main.async {
+      // Re-create JS Runtime
+      self.runtime = JSRuntime()
+      // Run JS again so a new root can be registered
+      self.runJS()
+      // Re-run the UIWindowScene activation so registerRoot hooks can pick it up
+      for scene in UIApplication.shared.connectedScenes {
+        guard let delegate = scene.delegate as? SceneDelegate else {
+          continue
+        }
+        delegate.mountRoot(in: scene)
+      }
+    }
   }
   
   private func runJS() {

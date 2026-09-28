@@ -9,11 +9,9 @@ import UIKit
 import ReactNitroRenderer
 
 class SceneDelegate: UIResponder, UIWindowSceneDelegate {
-
   var window: UIWindow?
-
-
-  func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+  
+  func mountRoot(in scene: UIScene) {
     guard let windowScene = scene as? UIWindowScene else {
       return
     }
@@ -22,9 +20,14 @@ class SceneDelegate: UIResponder, UIWindowSceneDelegate {
       let window = try RegisterRootCallback.onSceneCreated(windowScene)
       window.makeKeyAndVisible()
       print("Window created! \(window)")
+      self.window = window
     } catch {
       print("Failed to create Window via JS `registerRoot(..)` callback! \(error.localizedDescription)")
     }
+  }
+
+  func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+    mountRoot(in: scene)
   }
 
   func sceneDidDisconnect(_ scene: UIScene) {
