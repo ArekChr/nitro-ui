@@ -1,7 +1,6 @@
 import { NitroConfig } from '../../config/NitroConfig.js'
 import { indent } from '../../utils.js'
 import type { BridgedType } from '../BridgedType.js'
-import { getForwardDeclaration } from '../c++/getForwardDeclaration.js'
 import {
   getHybridObjectName,
   type HybridObjectName,
@@ -90,7 +89,7 @@ export class SwiftCxxBridgedType implements BridgedType<'swift', 'c++'> {
         // TODO: Change this to only return `true` if any of the parameters or return values need special handling, otherwise no
         return true
       case 'array-buffer':
-        // ArrayBufferHolder <> std::shared_ptr<ArrayBuffer>
+        // TODO: Can this return `false`?
         return true
       case 'date':
         // Date <> double
@@ -129,21 +128,6 @@ export class SwiftCxxBridgedType implements BridgedType<'swift', 'c++'> {
 
   getRequiredImports(language: Language): SourceImport[] {
     const imports = this.type.getRequiredImports(language)
-
-    if (language === 'c++') {
-      if (this.type.kind === 'array-buffer') {
-        imports.push({
-          name: 'NitroModulesAppleCxx/ArrayBufferHolder.hpp',
-          forwardDeclaration: getForwardDeclaration(
-            'class',
-            'ArrayBufferHolder',
-            'NitroModules'
-          ),
-          language: 'c++',
-          space: 'system',
-        })
-      }
-    }
 
     // Recursively look into referenced types (e.g. the `T` of a `optional<T>`, or `T` of a `T[]`)
     const referencedTypes = getReferencedTypes(this.type)
@@ -258,18 +242,7 @@ export class SwiftCxxBridgedType implements BridgedType<'swift', 'c++'> {
             return this.type.getCode(language)
         }
       case 'array-buffer':
-        if (this.isBridgingToDirectCppTarget) {
-          return this.type.getCode(language)
-        } else {
-          switch (language) {
-            case 'swift':
-              return 'ArrayBuffer'
-            case 'c++':
-              return `ArrayBufferHolder`
-            default:
-              throw new Error(`Invalid language! ${language}`)
-          }
-        }
+        return this.type.getCode(language)
       case 'string': {
         switch (language) {
           case 'c++':
@@ -359,17 +332,9 @@ export class SwiftCxxBridgedType implements BridgedType<'swift', 'c++'> {
       case 'array-buffer': {
         switch (language) {
           case 'swift':
-            if (this.isBridgingToDirectCppTarget) {
-              return `ArrayBuffer(${cppParameterName})`
-            } else {
-              return cppParameterName
-            }
+            return cppParameterName
           case 'c++':
-            if (this.isBridgingToDirectCppTarget) {
-              return cppParameterName
-            } else {
-              return `ArrayBufferHolder(${cppParameterName})`
-            }
+            return cppParameterName
           default:
             return cppParameterName
         }
@@ -663,17 +628,9 @@ case ${i}:
       case 'array-buffer': {
         switch (language) {
           case 'swift':
-            if (this.isBridgingToDirectCppTarget) {
-              return `${swiftParameterName}.getArrayBuffer()`
-            } else {
-              return swiftParameterName
-            }
+            return swiftParameterName
           case 'c++':
-            if (this.isBridgingToDirectCppTarget) {
-              return swiftParameterName
-            } else {
-              return `${swiftParameterName}.getArrayBuffer()`
-            }
+            return swiftParameterName
           default:
             return swiftParameterName
         }
