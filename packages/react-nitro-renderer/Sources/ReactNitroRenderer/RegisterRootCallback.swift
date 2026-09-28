@@ -13,9 +13,6 @@ public struct RegisterRootCallback {
   private static var onSceneCreated: (any Callback<any HybridWindowSceneSpec, any HybridWindowSpec>)? = nil
   
   internal static func registerRoot(onSceneCreated: any Callback<any HybridWindowSceneSpec, any HybridWindowSpec>) throws {
-    guard Self.onSceneCreated == nil else {
-      throw RuntimeError("Tried to call registerRoot(..) twice!")
-    }
     Self.onSceneCreated = onSceneCreated
   }
   
