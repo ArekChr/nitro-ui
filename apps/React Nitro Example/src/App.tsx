@@ -14,7 +14,7 @@ export function App() {
     <View
       layout={{
         flex: 1,
-        alignItems: "center", // TODO: or should i use the yoga binding type here directly?
+        alignItems: "center",
         justifyContent: "center",
       }}
     >
