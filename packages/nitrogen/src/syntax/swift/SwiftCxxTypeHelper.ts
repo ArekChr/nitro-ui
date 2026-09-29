@@ -383,23 +383,7 @@ auto __result = callback.callSync(${paramsForward.join(', ')});
 return ${bridgedReturn.parseFromCppToSwift('__result', 'c++')};
     `.trim()
   }
-  let callAsyncCode: string
-  if (type.returnType.getCode('c++') === bridgedReturn.getTypeCode('c++')) {
-    // Reuse the original Promise when the result needs no C++ representation change.
-    callAsyncCode = `return callback.callAsync(${paramsForward.join(', ')});`
-  } else {
-    callAsyncCode = `
-auto __result = Promise<${bridgedReturn.getTypeCode('c++')}>::create();
-auto __promise = callback.callAsync(${paramsForward.join(', ')});
-__promise->addOnResolvedListener([__result](const ${type.returnType.getCode('c++')}& result) {
-  __result->resolve(result);
-});
-__promise->addOnRejectedListener([__result](const std::exception_ptr& error) {
-  __result->reject(error);
-});
-return __result;
-    `.trim()
-  }
+  const callAsyncCode = `return callback.callAsync(${paramsForward.join(', ')});`
   const callAndForgetCode = `callback.callAndForget(${paramsForward.join(', ')});`
 
   return {
@@ -415,7 +399,7 @@ using ${name} = ${actualType};
 
 ${name} create_${name}(std::function<${bridgedCppFunctionType}> closure);
 ${bridgedReturn.getTypeCode('c++')} callSync_${name}(${paramsDeclaration.join(', ')});
-std::shared_ptr<Promise<${bridgedReturn.getTypeCode('c++')}>> callAsync_${name}(${paramsDeclaration.join(', ')});
+${promiseReturn.getCode('c++')} callAsync_${name}(${paramsDeclaration.join(', ')});
 void callAndForget_${name}(${paramsDeclaration.join(', ')});
     `.trim(),
       requiredIncludes: [
@@ -445,7 +429,7 @@ ${name} create_${name}(std::function<${bridgedCppFunctionType}> closure) {
 ${bridgedReturn.getTypeCode('c++')} callSync_${name}(${paramsDeclaration.join(', ')}) {
   ${indent(callSyncCode, '  ')}
 }
-std::shared_ptr<Promise<${bridgedReturn.getTypeCode('c++')}>> callAsync_${name}(${paramsDeclaration.join(', ')}) {
+${promiseReturn.getCode('c++')} callAsync_${name}(${paramsDeclaration.join(', ')}) {
   ${indent(callAsyncCode, '  ')}
 }
 void callAndForget_${name}(${paramsDeclaration.join(', ')}) {
@@ -616,13 +600,12 @@ ${functions.join('\n')}
 }
 
 /**
- * Creates a C++ `create_promise_T()` function that can be called from Swift to create a `std::shared_ptr<Promise<T>>`.
+ * Creates a C++ type alias so Swift can import a `Promise<T>` specialization.
  */
 function createCxxPromiseSwiftHelper(type: PromiseType): SwiftCxxHelper {
-  const resultingType = type.resultingType.getCode('c++')
+  const actualType = type.getCode('c++')
   const bridgedType = new SwiftCxxBridgedType(type)
-  const actualType = `std::shared_ptr<Promise<${resultingType}>>`
-  const name = escapeCppName(actualType)
+  const name = type.specializationName
   return {
     cxxType: actualType,
     funcName: `create_${name}`,
@@ -633,19 +616,8 @@ function createCxxPromiseSwiftHelper(type: PromiseType): SwiftCxxHelper {
  * Specialized version of \`${escapeComments(actualType)}\`.
  */
 using ${name} = ${actualType};
-inline ${actualType} create_${name}() noexcept {
-  return Promise<${resultingType}>::create();
-}
-inline PromiseHolder<${resultingType}> wrap_${name}(${actualType} promise) noexcept {
-  return PromiseHolder<${resultingType}>(std::move(promise));
-}
        `.trim(),
       requiredIncludes: [
-        {
-          name: 'NitroModulesAppleCxx/PromiseHolder.hpp',
-          space: 'system',
-          language: 'c++',
-        },
         ...bridgedType.getRequiredImports('c++'),
       ],
     },

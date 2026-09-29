@@ -33,26 +33,12 @@ extension Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindo
     }())
   }
 
-  public func callAsync(_ arguments: ((any HybridWindowSceneSpec))) -> Promise<(any HybridWindowSpec)> {
+  public func callAsync(_ arguments: ((any HybridWindowSceneSpec))) -> some Promise<(any HybridWindowSpec)> {
     let __result = bridge.callAsync_Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_(self, { () -> bridge.std__shared_ptr_HybridWindowSceneSpec_ in
       let __cxxWrapped = arguments.getCxxWrapper()
       return __cxxWrapped.getCxxPart()
     }())
-    return { () -> Promise<(any HybridWindowSpec)> in
-      let __promise = Promise<(any HybridWindowSpec)>()
-      let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_std__shared_ptr_HybridWindowSpec___(__result)
-      __promiseHolder.addOnResolvedListener(.init { __result in
-        __promise.resolve(withResult: { () -> any HybridWindowSpec in
-          let __unsafePointer = bridge.get_std__shared_ptr_HybridWindowSpec_(__result)
-          let __instance = HybridWindowSpec_cxx.fromUnsafe(__unsafePointer)
-          return __instance.getHybridWindowSpec()
-        }())
-      })
-      __promiseHolder.addOnRejectedListener(.init { __error in
-        __promise.reject(withError: RuntimeError.from(cppError: __error))
-      })
-      return __promise
-    }()
+    return __result
   }
 
   public init(_ closure: @escaping ((any HybridWindowSceneSpec)) -> (any HybridWindowSpec)) {

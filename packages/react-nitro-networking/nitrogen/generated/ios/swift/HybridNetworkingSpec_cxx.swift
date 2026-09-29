@@ -127,24 +127,14 @@ open class HybridNetworkingSpec_cxx {
 
   // Methods
   @inline(__always)
-  public final func fetch(url: std.string) -> bridge.Result_std__shared_ptr_Promise_std__shared_ptr_HybridResponseSpec____ {
+  public final func fetch(url: std.string) -> bridge.Result_Promise_std__shared_ptr_HybridResponseSpec___ {
     do {
       let __result = try self.__implementation.fetch(url: String(url))
-      let __resultCpp = { () -> bridge.std__shared_ptr_Promise_std__shared_ptr_HybridResponseSpec___ in
-        let __promise = bridge.create_std__shared_ptr_Promise_std__shared_ptr_HybridResponseSpec___()
-        let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_std__shared_ptr_HybridResponseSpec___(__promise)
-        __result
-          .then({ __result in __promiseHolder.resolve({ () -> bridge.std__shared_ptr_HybridResponseSpec_ in
-              let __cxxWrapped = __result.getCxxWrapper()
-              return __cxxWrapped.getCxxPart()
-            }()) })
-          .catch({ __error in __promiseHolder.reject(__error.toCpp()) })
-        return __promise
-      }()
-      return bridge.create_Result_std__shared_ptr_Promise_std__shared_ptr_HybridResponseSpec____(consume __resultCpp)
+      let __resultCpp = __result.toCpp()
+      return bridge.create_Result_Promise_std__shared_ptr_HybridResponseSpec___(consume __resultCpp)
     } catch (let __error) {
       let __exceptionPtr = __error.toCpp()
-      return bridge.create_Result_std__shared_ptr_Promise_std__shared_ptr_HybridResponseSpec____(__exceptionPtr)
+      return bridge.create_Result_Promise_std__shared_ptr_HybridResponseSpec___(__exceptionPtr)
     }
   }
   

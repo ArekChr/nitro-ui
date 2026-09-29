@@ -1,4 +1,5 @@
 import type { Language } from '../../getPlatformSpecs.js'
+import { escapeCppName } from '../helpers.js'
 import { type SourceFile, type SourceImport } from '../SourceFile.js'
 import type { GetCodeOptions, Type, TypeKind } from './Type.js'
 
@@ -9,8 +10,12 @@ export class PromiseType implements Type {
     this.resultingType = resultingType
   }
 
+  get specializationName(): string {
+    const resultingType = this.resultingType.getCode('c++')
+    return `Promise_${escapeCppName(resultingType)}`
+  }
+
   get canBePassedByReference(): boolean {
-    // It's a future<..>, it cannot be copied.
     return true
   }
   get kind(): TypeKind {
@@ -24,9 +29,9 @@ export class PromiseType implements Type {
     const resultingCode = this.resultingType.getCode(language, options)
     switch (language) {
       case 'c++':
-        return `std::shared_ptr<Promise<${resultingCode}>>`
-      case 'swift':
         return `Promise<${resultingCode}>`
+      case 'swift':
+        return `any Promise<${resultingCode}>`
       case 'kotlin':
         return `Promise<${resultingCode}>`
       default:

@@ -22,19 +22,9 @@ extension Callback_void: Callback<(), Void> {
     bridge.callAndForget_Callback_void(self)
   }
 
-  public func callAsync(_ arguments: ()) -> Promise<Void> {
+  public func callAsync(_ arguments: ()) -> some Promise<Void> {
     let __result = bridge.callAsync_Callback_void(self)
-    return { () -> Promise<Void> in
-      let __promise = Promise<Void>()
-      let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_void__(__result)
-      __promiseHolder.addOnResolvedListener(.init {
-        __promise.resolve()
-      })
-      __promiseHolder.addOnRejectedListener(.init { __error in
-        __promise.reject(withError: RuntimeError.from(cppError: __error))
-      })
-      return __promise
-    }()
+    return __result
   }
 
   public init(_ closure: @escaping () -> Void) {

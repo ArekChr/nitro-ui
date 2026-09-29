@@ -36,7 +36,7 @@ extension Callback_void_std__variant_ArrayBuffer__std__string_: Callback<(Varian
     }())
   }
 
-  public func callAsync(_ arguments: (Variant_ArrayBuffer_String)) -> Promise<Void> {
+  public func callAsync(_ arguments: (Variant_ArrayBuffer_String)) -> some Promise<Void> {
     let __result = bridge.callAsync_Callback_void_std__variant_ArrayBuffer__std__string_(self, { () -> bridge.std__variant_ArrayBuffer__std__string_ in
       switch arguments {
         case .first(let __value):
@@ -45,17 +45,7 @@ extension Callback_void_std__variant_ArrayBuffer__std__string_: Callback<(Varian
           return bridge.create_std__variant_ArrayBuffer__std__string_(std.string(__value))
       }
     }())
-    return { () -> Promise<Void> in
-      let __promise = Promise<Void>()
-      let __promiseHolder = bridge.wrap_std__shared_ptr_Promise_void__(__result)
-      __promiseHolder.addOnResolvedListener(.init {
-        __promise.resolve()
-      })
-      __promiseHolder.addOnRejectedListener(.init { __error in
-        __promise.reject(withError: RuntimeError.from(cppError: __error))
-      })
-      return __promise
-    }()
+    return __result
   }
 
   public init(_ closure: @escaping (Variant_ArrayBuffer_String) -> Void) {
