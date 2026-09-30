@@ -81,7 +81,18 @@ public final class StringUtils {
     } else {
       var copy = value
       copy.withUTF8 { bytes in
-        consumer.call(bytes.baseAddress, bytes.count, .utf8)
+        // SIMD conversion also works on older OS versions. Classify larger buffers so ASCII stays direct.
+        if bytes.count > 128 && consumer.canCreateUTF16Directly() {
+          if value.isASCII {
+            consumer.call(bytes.baseAddress, bytes.count, .ascii)
+          } else {
+            bytes.withUTF16 { units in
+              consumer.call(units.baseAddress, units.count, .utf16)
+            }
+          }
+        } else {
+          consumer.call(bytes.baseAddress, bytes.count, .utf8)
+        }
       }
     }
   }
