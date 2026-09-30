@@ -19,6 +19,7 @@ class Callback;
 #include <NitroModulesCxx/JSIConverter.hpp>
 #include <NitroModulesCxx/PromiseType.hpp>
 #include <NitroModulesCxx/PropNameIDCache.hpp>
+#include <functional>
 #include <jsi/jsi.h>
 #include <type_traits>
 #include <utility>
@@ -148,11 +149,10 @@ private:
 };
 
 
-// TODO: Remove this once we migrated to `Callback` - this is for legacy compatibility with `std::function`
 // [](Args...) -> T {} <> (Args...) => T
 template <typename R, typename... Args>
 struct JSIConverter<std::function<R(Args...)>> final {
-  // Void and Promise-returning callbacks are dispatched asynchronously.
+  // Decoded void and Promise-returning JS functions are dispatched asynchronously.
   inline static constexpr bool isAsync = is_promise_v<R> || std::is_void_v<R>;
   // Promise<T> -> T
   using ActualR = std::conditional_t<isAsync, promise_type_v<R>, R>;
@@ -174,14 +174,22 @@ struct JSIConverter<std::function<R(Args...)>> final {
   }
 
   static inline jsi::Value toJSI(jsi::Runtime& runtime, std::function<R(Args...)>&& function)
-    requires JSICallbackEncodable<R, Args...>
+    requires((JSIDecodable<std::decay_t<Args>> && ...) && (std::is_void_v<R> || JSIEncodable<R>))
   {
-    auto callback = Callback<R(Args...)>::make(std::move(function));
-    return JSIConverter<Callback<R(Args...)>>::toJSI(runtime, std::move(callback));
+    jsi::HostFunctionType jsFunction = [function = std::move(function)](jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* args,
+                                                                        size_t count) -> jsi::Value {
+      if (count != sizeof...(Args)) [[unlikely]] {
+        throw jsi::JSError(runtime, "Function expected " + std::to_string(sizeof...(Args)) + " arguments, but received " +
+                                        std::to_string(count) + "!");
+      }
+      return callFunction(runtime, function, args, std::index_sequence_for<Args...>{});
+    };
+    return jsi::Function::createFromHostFunction(runtime, PropNameIDCache::get(runtime, "hostFunction"), sizeof...(Args),
+                                                 std::move(jsFunction));
   }
 
   static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::function<R(Args...)>& function)
-    requires JSICallbackEncodable<R, Args...>
+    requires((JSIDecodable<std::decay_t<Args>> && ...) && (std::is_void_v<R> || JSIEncodable<R>))
   {
     std::function<R(Args...)> copy = function;
     return toJSI(runtime, std::move(copy));
@@ -189,6 +197,19 @@ struct JSIConverter<std::function<R(Args...)>> final {
 
   static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
     return JSIConverter<Callback<R(Args...)>>::canConvert(runtime, value);
+  }
+
+private:
+  template <size_t... Is>
+  static inline jsi::Value callFunction(jsi::Runtime& runtime, const std::function<R(Args...)>& function, const jsi::Value* args,
+                                        std::index_sequence<Is...>) {
+    if constexpr (std::is_void_v<R>) {
+      function(JSIConverter<std::decay_t<Args>>::fromJSI(runtime, args[Is])...);
+      return jsi::Value::undefined();
+    } else {
+      R result = function(JSIConverter<std::decay_t<Args>>::fromJSI(runtime, args[Is])...);
+      return JSIConverter<std::remove_cvref_t<R>>::toJSI(runtime, std::forward<R>(result));
+    }
   }
 };
 

@@ -19,36 +19,21 @@ namespace margelo::nitro {
 
 using namespace facebook;
 
-// Shared rejection handling is defined in the .cpp after the exception and callback converters are available.
-jsi::Function createJSIPromiseRejectCallback(jsi::Runtime& runtime, std::function<void(std::exception_ptr)>&& reject);
-jsi::Value createRejectedJSIPromise(jsi::Runtime& runtime, const std::exception_ptr& error);
-std::function<void(std::exception_ptr)> fromJSIPromiseRejectCallback(jsi::Runtime& runtime, const jsi::Value& value);
-
   // Promise<T, std::exception> <> Promise<T>
   template <typename TResult>
   struct JSIConverter<Promise<TResult>> final {
     static_assert(!std::is_void_v<TResult>, "Use the JSIConverter<Promise<void>> specialization!");
+    using TError = typename Promise<TResult>::TError;
 
     static inline Promise<TResult> fromJSI(jsi::Runtime& runtime, const jsi::Value& value)
       requires(JSIDecodable<TResult> && std::constructible_from<TResult, TResult>)
     {
       // Create new Promise and prepare onResolved / onRejected callbacks
       auto promise = Promise<TResult>::pending();
-      // TODO: Use JSIConverter<std::function>? We don't need to deprecate that ig
-      auto thenCallback = jsi::Function::createFromHostFunction(runtime,
-                                                                PropNameIDCache::get(runtime, "then"),
-                                                                1,
-                                                                [promise](jsi::Runtime& runtime,
-                                                                          const jsi::Value&,
-                                                                          const jsi::Value* args,
-                                                                          size_t) -> jsi::Value {
-        // T: resolve(T)
-        TResult result = JSIConverter<TResult>::fromJSI(runtime, args[0]);
-        promise.resolve(std::move(result));
-        return jsi::Value::undefined();
-      });
+      auto thenCallback =
+          JSIConverter<std::function<void(TResult)>>::toJSI(runtime, [promise](TResult result) { promise.resolve(std::move(result)); });
       auto catchCallback =
-          createJSIPromiseRejectCallback(runtime, [promise](std::exception_ptr error) { promise.reject(std::move(error)); });
+          JSIConverter<std::function<void(TError)>>::toJSI(runtime, [promise](TError error) { promise.reject(std::move(error)); });
 
       // Chain .then listeners on JS Promise (onResolved and onRejected)
       jsi::Object jsPromise = value.asObject(runtime);
@@ -65,9 +50,10 @@ std::function<void(std::exception_ptr)> fromJSIPromiseRejectCallback(jsi::Runtim
         // It's already resolved!
         jsi::Value jsResult = JSIConverter<std::remove_cvref_t<TResult>>::toJSI(runtime, *result);
         return CommonGlobals::Promise::resolved(runtime, std::move(jsResult));
-      } else if (const std::exception_ptr* error = promise.getErrorOrNull()) {
+      } else if (const TError* error = promise.getErrorOrNull()) {
         // It's already rejected!
-        return createRejectedJSIPromise(runtime, *error);
+        jsi::Value jsError = JSIConverter<TError>::toJSI(runtime, *error);
+        return CommonGlobals::Promise::rejected(runtime, std::move(jsError));
       } else {
         // It's pending, add listeners for later.
         jsi::HostFunctionType executor = [promise](jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* arguments,
@@ -76,7 +62,7 @@ std::function<void(std::exception_ptr)> fromJSIPromiseRejectCallback(jsi::Runtim
           auto resolver = JSIConverter<std::function<void(TResult)>>::fromJSI(runtime, arguments[0]);
           promise.addOnResolvedListener(std::move(resolver));
           // Add rejecter listener
-          auto rejecter = fromJSIPromiseRejectCallback(runtime, arguments[1]);
+          auto rejecter = JSIConverter<std::function<void(TError)>>::fromJSI(runtime, arguments[1]);
           promise.addOnRejectedListener(std::move(rejecter));
 
           return jsi::Value::undefined();
@@ -93,7 +79,7 @@ std::function<void(std::exception_ptr)> fromJSIPromiseRejectCallback(jsi::Runtim
       return CommonGlobals::Promise::isInstanceOf(runtime, object);
     }
   };
-  
+
   // Promise<void> <> Promise<undefined>
   template <>
   struct JSIConverter<Promise<void>> final {
