@@ -30,8 +30,8 @@ using namespace facebook;
     {
       // Create new Promise and prepare onResolved / onRejected callbacks
       auto promise = Promise<TResult>::pending();
-      auto thenCallback =
-          JSIConverter<std::function<void(TResult)>>::toJSI(runtime, [promise](TResult result) { promise.resolve(std::move(result)); }, "then");
+      auto thenCallback = JSIConverter<std::function<void(TResult)>>::toJSI(
+          runtime, [promise](TResult result) { promise.resolve(std::move(result)); }, "then");
       auto catchCallback =
           JSIConverter<std::function<void(TError)>>::toJSI(runtime, [promise](TError error) { promise.reject(std::move(error)); }, "catch");
 
