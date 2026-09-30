@@ -56,6 +56,14 @@ public final class StringUtils {
       }
       return
     }
+    // For tiny native strings, borrowing UTF-8 directly costs less than preparing temporary UTF-16.
+    if value.utf8.count <= 8 {
+      var copy = value
+      copy.withUTF8 { bytes in
+        consumer.call(bytes.baseAddress, bytes.count, .utf8)
+      }
+      return
+    }
     if #available(iOS 26.0, macOS 26.0, *) {
       let utf8 = value.utf8Span
       utf8.span.withUnsafeBufferPointer { bytes in
