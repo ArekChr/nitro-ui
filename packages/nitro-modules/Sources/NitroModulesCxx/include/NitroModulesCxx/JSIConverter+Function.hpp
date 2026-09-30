@@ -4,21 +4,19 @@
 
 #pragma once
 
-// Forward declare a few of the common types that might have cyclic includes.
+// The callback headers also include JSIConverter.hpp before defining these types.
 namespace margelo::nitro {
-class JSICache;
-
-template <typename T>
-struct JSIConverter;
-
 template <typename Signature>
 class InlineCallback;
 template <typename Signature>
 class Callback;
 } // namespace margelo::nitro
 
+#include <NitroModulesCxx/Callback.hpp>
 #include <NitroModulesCxx/Dispatcher.hpp>
+#include <NitroModulesCxx/InlineCallback.hpp>
 #include <NitroModulesCxx/JSICache.hpp>
+#include <NitroModulesCxx/JSIConverter.hpp>
 #include <NitroModulesCxx/PromiseType.hpp>
 #include <NitroModulesCxx/PropNameIDCache.hpp>
 #include <jsi/jsi.h>
@@ -29,9 +27,14 @@ namespace margelo::nitro {
 
 using namespace facebook;
 
+// Calling a decoded JS function encodes its arguments and decodes its result.
+template <typename R, typename... Args>
+concept JSICallbackDecodable = (JSIEncodable<Args> && ...) && (std::is_void_v<R> || JSIDecodable<R>);
 
-
-
+// Callback::callSync also instantiates its JS implementation when wrapping a native callback.
+template <typename R, typename... Args>
+concept JSICallbackEncodable =
+    JSICallbackDecodable<R, Args...> && (JSIDecodable<std::decay_t<Args>> && ...) && (std::is_void_v<R> || JSIEncodable<R>);
 
 // [](Args...) -> T {} <> (Args...) => T
 template <typename R, typename... Args>
@@ -40,12 +43,16 @@ struct JSIConverter<InlineCallback<R(Args...)>> final {
   //       In fromJSI() we can try unwrapping JSCallback from the JS Object's NativeState
   //       In toJSI() we can pass a JSI Function directly to JS instead of wrapping it in a jsi::HostFunction
 
-  static inline InlineCallback<R(Args...)> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+  static inline InlineCallback<R(Args...)> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg)
+    requires JSICallbackDecodable<R, Args...>
+  {
     jsi::Function function = arg.asObject(runtime).asFunction(runtime);
     return InlineCallback<R(Args...)>::make(runtime, std::move(function));
   }
-  
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, const InlineCallback<R(Args...)>& callback) {
+
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, const InlineCallback<R(Args...)>& callback)
+    requires JSICallbackEncodable<R, Args...>
+  {
     Callback<R(Args...)> escaped = callback.escape();
     return JSIConverter<Callback<R(Args...)>>::toJSI(runtime, std::move(escaped));
   }
@@ -79,12 +86,16 @@ struct JSIConverter<Callback<R(Args...)>> final {
   //       In fromJSI() we can try unwrapping JSCallback from the JS Object's NativeState
   //       In toJSI() we can pass a JSI Function directly to JS instead of wrapping it in a jsi::HostFunction
 
-  static inline Callback<R(Args...)> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+  static inline Callback<R(Args...)> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg)
+    requires JSICallbackDecodable<R, Args...>
+  {
     InlineCallback<R(Args...)> callback = JSIConverter<InlineCallback<R(Args...)>>::fromJSI(runtime, arg);
     return std::move(callback).escape();
   }
 
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, Callback<R(Args...)>&& callback) {
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, Callback<R(Args...)>&& callback)
+    requires JSICallbackEncodable<R, Args...>
+  {
     jsi::HostFunctionType jsFunction = [callback = std::move(callback)](jsi::Runtime& runtime,  //
                                                                         const jsi::Value&,      //
                                                                         const jsi::Value* args, //
@@ -103,7 +114,9 @@ struct JSIConverter<Callback<R(Args...)>> final {
                                                  std::move(jsFunction));
   }
 
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, const Callback<R(Args...)>& function) {
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, const Callback<R(Args...)>& function)
+    requires JSICallbackEncodable<R, Args...>
+  {
     Callback<R(Args...)> copy = function;
     return toJSI(runtime, std::move(copy));
   }
@@ -144,7 +157,9 @@ struct JSIConverter<std::function<R(Args...)>> final {
   // Promise<T> -> T
   using ActualR = std::conditional_t<isAsync, promise_type_v<R>, R>;
 
-  static inline std::function<R(Args...)> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+  static inline std::function<R(Args...)> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg)
+    requires JSICallbackDecodable<ActualR, Args...>
+  {
     // TODO: Avoid escaping here for a proper local implementation
     auto callback = JSIConverter<Callback<ActualR(Args...)>>::fromJSI(runtime, arg);
     return [callback = std::move(callback)](Args&&... args) -> auto {
@@ -158,12 +173,16 @@ struct JSIConverter<std::function<R(Args...)>> final {
     };
   }
 
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, std::function<R(Args...)>&& function) {
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, std::function<R(Args...)>&& function)
+    requires JSICallbackEncodable<R, Args...>
+  {
     auto callback = Callback<R(Args...)>::make(std::move(function));
     return JSIConverter<Callback<R(Args...)>>::toJSI(runtime, std::move(callback));
   }
 
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::function<R(Args...)>& function) {
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::function<R(Args...)>& function)
+    requires JSICallbackEncodable<R, Args...>
+  {
     std::function<R(Args...)> copy = function;
     return toJSI(runtime, std::move(copy));
   }
@@ -174,6 +193,3 @@ struct JSIConverter<std::function<R(Args...)>> final {
 };
 
 } // namespace margelo::nitro
-
-#include <NitroModulesCxx/Callback.hpp>
-#include <NitroModulesCxx/InlineCallback.hpp>

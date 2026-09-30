@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <NitroModulesCxx/JSIConverter.hpp>
+
 #include <NitroModulesSwiftBridge/JSIConverter+SwiftString.hpp>
 
 // Use the consuming module's Swift definitions. Including another module's -Swift.h
@@ -25,7 +27,9 @@ using namespace facebook;
 // swift::Array<T> <> T[]
 template <typename ElementType>
 struct JSIConverter<swift::Array<ElementType>> final {
-  static inline swift::Array<ElementType> fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  static inline swift::Array<ElementType> fromJSI(jsi::Runtime& runtime, const jsi::Value& value)
+    requires JSIDecodable<ElementType>
+  {
     jsi::Array array = value.asObject(runtime).asArray(runtime);
     size_t length = array.size(runtime);
 
@@ -38,7 +42,9 @@ struct JSIConverter<swift::Array<ElementType>> final {
     return result;
   }
 
-  static inline jsi::Array toJSI(jsi::Runtime& runtime, const swift::Array<ElementType>& value) {
+  static inline jsi::Array toJSI(jsi::Runtime& runtime, const swift::Array<ElementType>& value)
+    requires JSIEncodable<ElementType>
+  {
     jsi::Array array(runtime, 0);
     size_t length = static_cast<size_t>(value.getCount());
     if (length == 0) {
@@ -56,7 +62,9 @@ struct JSIConverter<swift::Array<ElementType>> final {
     return array;
   }
 
-  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value)
+    requires JSITypeCheckable<ElementType>
+  {
     if (!value.isObject()) {
       return false;
     }
@@ -75,7 +83,9 @@ struct JSIConverter<swift::Array<ElementType>> final {
 
 private:
   static inline void pushItems(jsi::Runtime& runtime, jsi::Array& array, const swift::Array<ElementType>& value, jsi::Value* values,
-                               size_t length) {
+                               size_t length)
+    requires JSIEncodable<ElementType>
+  {
     for (size_t i = 0; i < length; ++i) {
       values[i] = JSIConverter<ElementType>::toJSI(runtime, value[static_cast<swift::Int>(i)]);
     }

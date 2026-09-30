@@ -4,12 +4,6 @@
 
 #pragma once
 
-// Forward declare a few of the common types that might have cyclic includes.
-namespace margelo::nitro {
-template <typename T>
-struct JSIConverter;
-} // namespace margelo::nitro
-
 #include <NitroModulesCxx/CommonGlobals.hpp>
 #include <NitroModulesCxx/JSIConverter.hpp>
 #include <NitroModulesCxx/NitroTypeInfo.hpp>

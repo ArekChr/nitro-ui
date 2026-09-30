@@ -4,12 +4,6 @@
 
 #pragma once
 
-// Forward declare JSIConverter to prevent cyclic includes
-namespace margelo::nitro {
-template <typename T>
-struct JSIConverter;
-} // namespace margelo::nitro
-
 #include <NitroModulesCxx/JSIConverter.hpp>
 #include <NitroModulesCxx/Null.hpp>
 #include <jsi/jsi.h>

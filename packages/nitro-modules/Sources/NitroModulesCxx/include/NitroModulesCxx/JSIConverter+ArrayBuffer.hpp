@@ -4,17 +4,7 @@
 
 #pragma once
 
-// Forward declare a few of the common types that might have cyclic includes.
-namespace margelo::nitro {
-class ArrayBuffer;
-class JSICache;
-
-template <typename T>
-struct JSIConverter;
-} // namespace margelo::nitro
-
 #include <NitroModulesCxx/JSIConverter.hpp>
-
 #include <NitroModulesCxx/ArrayBuffer.hpp>
 #include <NitroModulesCxx/JSICache.hpp>
 #include <NitroModulesCxx/NitroDefines.hpp>

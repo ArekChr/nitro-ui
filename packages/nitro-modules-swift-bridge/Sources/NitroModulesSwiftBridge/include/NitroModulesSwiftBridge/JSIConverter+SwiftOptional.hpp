@@ -7,6 +7,8 @@
 
 #pragma once
 
+#include <NitroModulesCxx/JSIConverter.hpp>
+
 #include <NitroModulesCxx/CountTrailingOptionals.hpp>
 #include <NitroModulesSwiftBridge/JSIConverter+SwiftString.hpp>
 
@@ -26,7 +28,9 @@ struct is_optional<swift::Optional<TInner>> : std::true_type {};
 // swift::Optional<T> <> T | undefined
 template <typename TInner>
 struct JSIConverter<swift::Optional<TInner>> final {
-  static inline swift::Optional<TInner> fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
+  static inline swift::Optional<TInner> fromJSI(jsi::Runtime& runtime, const jsi::Value& value)
+    requires JSIDecodable<TInner>
+  {
     if (value.isUndefined()) {
       return swift::Optional<TInner>::none();
     }
@@ -34,14 +38,18 @@ struct JSIConverter<swift::Optional<TInner>> final {
     return swift::Optional<TInner>::init(JSIConverter<TInner>::fromJSI(runtime, value));
   }
 
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, const swift::Optional<TInner>& value) {
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, const swift::Optional<TInner>& value)
+    requires JSIEncodable<TInner>
+  {
     if (value.isNone()) {
       return jsi::Value::undefined();
     }
     return JSIConverter<TInner>::toJSI(runtime, value.get());
   }
 
-  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value)
+    requires JSITypeCheckable<TInner>
+  {
     return value.isUndefined() || JSIConverter<TInner>::canConvert(runtime, value);
   }
 };

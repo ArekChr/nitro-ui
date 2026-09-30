@@ -4,6 +4,8 @@
 
 #pragma once
 
+#include <NitroModulesCxx/JSIConverter.hpp>
+
 namespace margelo::nitro {
 class HybridObject;
 } // namespace margelo::nitro

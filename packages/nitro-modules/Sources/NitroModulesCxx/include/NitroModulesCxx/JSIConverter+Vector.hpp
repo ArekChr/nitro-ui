@@ -4,15 +4,7 @@
 
 #pragma once
 
-// Forward declare a few of the common types that might have cyclic includes.
-namespace margelo::nitro {
-template <typename T>
-struct JSIConverter;
-} // namespace margelo::nitro
-
 #include <NitroModulesCxx/JSIConverter.hpp>
-
-#include <NitroModulesCxx/AnyMap.hpp>
 #include <array>
 #include <jsi/jsi.h>
 #include <vector>
@@ -24,7 +16,9 @@ using namespace facebook;
 // std::vector<T> <> T[]
 template <typename ElementType>
 struct JSIConverter<std::vector<ElementType>> final {
-  static inline std::vector<ElementType> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+  static inline std::vector<ElementType> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg)
+    requires(JSIDecodable<ElementType> && std::constructible_from<ElementType, ElementType>)
+  {
     jsi::Array array = arg.asObject(runtime).asArray(runtime);
     size_t length = array.size(runtime);
 
@@ -36,7 +30,11 @@ struct JSIConverter<std::vector<ElementType>> final {
     }
     return vector;
   }
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::vector<ElementType>& vector) {
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::vector<ElementType>& vector)
+    requires requires(jsi::Runtime& rt, const std::vector<ElementType>& value) {
+      { JSIConverter<ElementType>::toJSI(rt, value[0]) } -> std::convertible_to<jsi::Value>;
+    }
+  {
     jsi::Array array(runtime, 0);
     if (vector.empty()) {
       return array;
@@ -55,7 +53,9 @@ struct JSIConverter<std::vector<ElementType>> final {
     return array;
   }
 
-  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value)
+    requires JSITypeCheckable<ElementType>
+  {
     if (!value.isObject()) {
       return false;
     }
@@ -77,7 +77,9 @@ struct JSIConverter<std::vector<ElementType>> final {
   }
 
 private:
-  static inline void pushItems(jsi::Runtime& runtime, jsi::Array& array, const std::vector<ElementType>& vector, jsi::Value* values) {
+  static inline void pushItems(jsi::Runtime& runtime, jsi::Array& array, const std::vector<ElementType>& vector, jsi::Value* values)
+    requires JSIEncodable<const std::vector<ElementType>&>
+  {
     for (size_t i = 0; i < vector.size(); i++) {
       values[i] = JSIConverter<ElementType>::toJSI(runtime, vector[i]);
     }

@@ -4,15 +4,7 @@
 
 #pragma once
 
-// Forward declare a few of the common types that might have cyclic includes.
-namespace margelo::nitro {
-template <typename T>
-struct JSIConverter;
-} // namespace margelo::nitro
-
 #include <NitroModulesCxx/JSIConverter.hpp>
-
-#include <NitroModulesCxx/AnyMap.hpp>
 #include <NitroModulesCxx/JSIHelpers.hpp>
 #include <NitroModulesCxx/PropNameIDCache.hpp>
 #include <jsi/jsi.h>
@@ -25,7 +17,9 @@ using namespace facebook;
 // std::unordered_map<std::string, T> <> Record<string, T>
 template <typename ValueType>
 struct JSIConverter<std::unordered_map<std::string, ValueType>> final {
-  static inline std::unordered_map<std::string, ValueType> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
+  static inline std::unordered_map<std::string, ValueType> fromJSI(jsi::Runtime& runtime, const jsi::Value& arg)
+    requires(JSIDecodable<ValueType> && std::constructible_from<ValueType, ValueType>)
+  {
     jsi::Object object = arg.asObject(runtime);
     jsi::Array propertyNames = object.getPropertyNames(runtime);
     size_t length = propertyNames.size(runtime);
@@ -39,16 +33,20 @@ struct JSIConverter<std::unordered_map<std::string, ValueType>> final {
     }
     return map;
   }
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::unordered_map<std::string, ValueType>& map) {
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::unordered_map<std::string, ValueType>& map)
+    requires JSIEncodable<const ValueType&>
+  {
     jsi::Object object(runtime);
     for (const auto& [key, value] : map) {
-      jsi::Value jsValue = JSIConverter<ValueType>::toJSI(runtime, value);
+      jsi::Value jsValue = JSIConverter<std::remove_cvref_t<ValueType>>::toJSI(runtime, value);
       object.setProperty(runtime, PropNameIDCache::get(runtime, key), std::move(jsValue));
     }
     return object;
   }
 
-  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
+  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value)
+    requires JSITypeCheckable<ValueType>
+  {
     if (!value.isObject()) {
       return false;
     }

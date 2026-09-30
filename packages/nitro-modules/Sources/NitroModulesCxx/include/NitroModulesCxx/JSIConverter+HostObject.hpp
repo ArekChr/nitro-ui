@@ -5,6 +5,7 @@
 #pragma once
 
 #include <NitroModulesCxx/IsSharedPtrTo.hpp>
+#include <NitroModulesCxx/JSIConverter.hpp>
 #include <NitroModulesCxx/NitroDefines.hpp>
 #include <NitroModulesCxx/NitroTypeInfo.hpp>
 #include <jsi/jsi.h>

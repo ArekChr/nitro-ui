@@ -4,18 +4,7 @@
 
 #pragma once
 
-// Forward declare a few of the common types that might have cyclic includes.
-namespace margelo::nitro {
-struct AnyValue;
-class AnyMap;
-
-template <typename T>
-struct JSIConverter;
-} // namespace margelo::nitro
-
-#include <NitroModulesCxx/JSIConverter+Variant.hpp>
 #include <NitroModulesCxx/JSIConverter.hpp>
-
 #include <NitroModulesCxx/AnyMap.hpp>
 #include <NitroModulesCxx/JSIHelpers.hpp>
 #include <NitroModulesCxx/PropNameIDCache.hpp>
@@ -29,15 +18,9 @@ using namespace facebook;
 // AnyValue <> Record<K, V>
 template <>
 struct JSIConverter<AnyValue> final {
-  static inline AnyValue fromJSI(jsi::Runtime& runtime, const jsi::Value& arg) {
-    return JSIConverter<AnyValue::variant>::fromJSI(runtime, arg);
-  }
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, const AnyValue& value) {
-    return JSIConverter<AnyValue::variant>::toJSI(runtime, value);
-  }
-  static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
-    return JSIConverter<AnyValue::variant>::canConvert(runtime, value);
-  }
+  static AnyValue fromJSI(jsi::Runtime& runtime, const jsi::Value& arg);
+  static jsi::Value toJSI(jsi::Runtime& runtime, const AnyValue& value);
+  static bool canConvert(jsi::Runtime& runtime, const jsi::Value& value);
 };
 
 // AnyMap <> Record<K, V>

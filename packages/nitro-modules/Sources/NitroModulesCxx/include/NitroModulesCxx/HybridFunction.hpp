@@ -84,6 +84,7 @@ public:
    * The object's `this` needs to be a `NativeState`.
    */
   template <typename THybrid, typename ReturnType, typename... Args>
+    requires((JSIDecodable<std::decay_t<Args>> && ...) && (std::is_void_v<ReturnType> || JSIEncodable<ReturnType>))
   static inline HybridFunction createHybridFunction(/* The name of the method */ const std::string& name,
                                                     /* The method on THybrid */ InstanceMethod<THybrid, ReturnType, Args...> method,
                                                     /* The type of the method */ FunctionKind kind) {
@@ -177,7 +178,7 @@ private:
     } else {
       // It's returning some C++ type, we need to convert that to a JSI value now.
       ReturnType result = (obj->*method)(JSIConverter<std::decay_t<Args>>::fromJSI(runtime, Is < argsSize ? args[Is] : defaultValue)...);
-      return JSIConverter<ReturnType>::toJSI(runtime, std::forward<ReturnType>(result));
+      return JSIConverter<std::remove_cvref_t<ReturnType>>::toJSI(runtime, std::forward<ReturnType>(result));
     }
   }
 
