@@ -53,6 +53,7 @@ Values roundTrip = SwiftConverter<Values>::fromSwift(swiftValues);
 
 | C++ type `T` | `SwiftConverter<T>::SwiftType` |
 | --- | --- |
+| `double`, `bool`, and other types with Swift interop metadata | `T` (unchanged) |
 | `std::string` | `swift::String` |
 | `std::optional<T>` | `swift::Optional<SwiftConverter<T>::SwiftType>` |
 | `std::vector<T>` | `swift::Array<SwiftConverter<T>::SwiftType>` |
@@ -61,10 +62,15 @@ Arrays and optionals convert their elements recursively, preserving empty
 containers and nested optional states such as `.some(.none)`. Strings use Swift's
 built-in C++ interop conversions, with a counted UTF-8 fallback for embedded nulls
 that Swift's C-string-based constructor would truncate. Invalid UTF-8 is repaired
-to U+FFFD when converting to Swift. Primitives and imported C++ types pass through unchanged. Specialize
-`SwiftConverter<T>` with a `SwiftType` alias and `fromSwift`/`toSwift` methods for
-custom representations. Imported C++ elements of Swift arrays and optionals need
-the Swift metadata provided by the consuming module's generated header.
+to U+FFFD when converting to Swift. The automatic pass-through converter requires
+`swift::isUsableInGenericContext<T>`, which Swift's generated header enables for
+supported primitives, exported Swift types, and imported C++ types with emitted
+metadata. This check is stricter than whether Swift can import a C++ declaration;
+for example, typed pointers do not automatically qualify. Types without this
+metadata or a custom converter fail at compile time with instructions to include
+the consuming module's generated header or specialize `SwiftConverter<T>` with a
+`SwiftType` alias and `fromSwift`/`toSwift` methods. Arrays and optionals apply this
+check recursively to their elements.
 
 Build from this directory with Xcode's Swift 6.4 toolchain:
 
