@@ -11,8 +11,8 @@ public final class StringUtils {
   private init() {}
 
   /// Decodes counted UTF-8, preserving embedded nulls and replacing invalid sequences with U+FFFD.
-  /// The pointer must cover `count` bytes and may be nil only when `count` is zero.
-  public static func fromUTF8(_ bytes: UnsafePointer<UInt8>?, _ count: Int) -> String {
+  /// The pointer must cover `count` bytes.
+  public static func fromUTF8(_ bytes: UnsafePointer<UInt8>, _ count: Int) -> String {
     String(decoding: UnsafeBufferPointer(start: bytes, count: count), as: UTF8.self)
   }
 
