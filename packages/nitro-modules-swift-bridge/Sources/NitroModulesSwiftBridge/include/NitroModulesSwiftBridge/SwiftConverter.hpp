@@ -10,6 +10,8 @@
 #error Include your generated -Swift.h header before SwiftConverter.hpp.
 #endif
 
+#include <concepts>
+
 namespace margelo::nitro {
 
 /**
@@ -20,10 +22,6 @@ namespace margelo::nitro {
 template <typename T>
 struct SwiftConverter final {
   SwiftConverter() = delete;
-
-  static_assert(swift::isUsableInGenericContext<T>,
-                "No Swift bridge is available for this type. Include the consuming module's generated -Swift.h header "
-                "to provide Swift interop metadata, or specialize SwiftConverter<T> with SwiftType, fromSwift, and toSwift.");
 };
 
 // Swift's generated header supplies metadata for types that can pass through unchanged.
@@ -41,6 +39,17 @@ struct SwiftConverter<T> final {
   static inline SwiftType toSwift(const T& value) {
     return value;
   }
+};
+
+/**
+ * Requires a bidirectional converter whose SwiftType can be used in Swift generics.
+ * Unsupported types evaluate to false, including unsupported elements in arrays and optionals.
+ */
+template <typename T>
+concept SwiftConvertible = requires(const T& cppValue, const typename SwiftConverter<T>::SwiftType& swiftValue) {
+  requires swift::isUsableInGenericContext<typename SwiftConverter<T>::SwiftType>;
+  { SwiftConverter<T>::fromSwift(swiftValue) } -> std::same_as<T>;
+  { SwiftConverter<T>::toSwift(cppValue) } -> std::same_as<typename SwiftConverter<T>::SwiftType>;
 };
 
 } // namespace margelo::nitro

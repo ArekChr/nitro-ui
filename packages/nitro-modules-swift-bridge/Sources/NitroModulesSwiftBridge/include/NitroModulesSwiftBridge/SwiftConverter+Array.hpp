@@ -11,7 +11,7 @@
 namespace margelo::nitro {
 
 // std::vector<T> <> swift::Array<SwiftConverter<T>::SwiftType>
-template <typename ElementType>
+template <SwiftConvertible ElementType>
 struct SwiftConverter<std::vector<ElementType>> final {
   using SwiftType = swift::Array<typename SwiftConverter<ElementType>::SwiftType>;
 

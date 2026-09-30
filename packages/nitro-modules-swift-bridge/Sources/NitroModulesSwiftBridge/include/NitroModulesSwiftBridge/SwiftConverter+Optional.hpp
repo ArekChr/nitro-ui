@@ -11,7 +11,7 @@
 namespace margelo::nitro {
 
 // std::optional<T> <> swift::Optional<SwiftConverter<T>::SwiftType>
-template <typename TInner>
+template <SwiftConvertible TInner>
 struct SwiftConverter<std::optional<TInner>> final {
   using SwiftType = swift::Optional<typename SwiftConverter<TInner>::SwiftType>;
 

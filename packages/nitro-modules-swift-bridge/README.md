@@ -67,10 +67,22 @@ to U+FFFD when converting to Swift. The automatic pass-through converter require
 supported primitives, exported Swift types, and imported C++ types with emitted
 metadata. This check is stricter than whether Swift can import a C++ declaration;
 for example, typed pointers do not automatically qualify. Types without this
-metadata or a custom converter fail at compile time with instructions to include
-the consuming module's generated header or specialize `SwiftConverter<T>` with a
-`SwiftType` alias and `fromSwift`/`toSwift` methods. Arrays and optionals apply this
-check recursively to their elements.
+metadata need a custom `SwiftConverter<T>` specialization with a `SwiftType` alias
+and `fromSwift`/`toSwift` methods.
+
+The C++20 concept `SwiftConvertible<T>` checks both conversion methods and the
+Swift interop metadata of the resulting `SwiftType`. Use it to constrain generic
+C++ APIs that consume Swift converters:
+
+```cpp
+template <SwiftConvertible T>
+void useConverter(const T& value);
+```
+
+Arrays and optionals require `SwiftConvertible` elements recursively. Unsupported
+types evaluate to `false` when checking the concept, including unsupported elements
+inside nested containers; directly calling an unsupported converter fails at
+compile time.
 
 Build from this directory with Xcode's Swift 6.4 toolchain:
 
