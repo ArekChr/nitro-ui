@@ -19,8 +19,8 @@ let package = Package(
         .package(path: "../react-nitro-hermes"),
         .package(
             url: "https://github.com/margelo/simdutf-swift.git",
-            from: "1.0.0",
-            traits: ["UTF8", "UTF16"]
+            from: "1.0.1",
+            traits: ["UTF8", "UTF16", "ASCII"]
         ),
     ],
     targets: [
