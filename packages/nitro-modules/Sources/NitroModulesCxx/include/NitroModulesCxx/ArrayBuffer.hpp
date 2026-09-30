@@ -8,7 +8,7 @@
 #pragma once
 
 namespace margelo::nitro {
-template <typename T, typename Enable>
+template <typename T>
 struct JSIConverter;
 } // namespace margelo::nitro
 
@@ -41,7 +41,7 @@ class ArrayBuffer;
  * If the JS ArrayBuffer (or its JS Runtime) have already been deleted, `data()` returns `nullptr`.
  */
 class JSArrayBuffer final {
-  friend JSIConverter<ArrayBuffer, void>;
+  friend JSIConverter<ArrayBuffer>;
 public:
   explicit JSArrayBuffer(jsi::Runtime& runtime, BorrowingReference<jsi::ArrayBuffer>&& jsReference);
   JSArrayBuffer(const JSArrayBuffer&) = default;
@@ -80,7 +80,7 @@ private:
  * to retain the native backing storage, or copy the bytes if that is not possible.
  */
 class ArrayBuffer final {
-  friend JSIConverter<ArrayBuffer, void>;
+  friend JSIConverter<ArrayBuffer>;
 public:
   ArrayBuffer() = delete;
   ArrayBuffer(const ArrayBuffer&) = default;
