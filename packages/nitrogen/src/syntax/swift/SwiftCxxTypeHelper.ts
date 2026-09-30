@@ -2,7 +2,7 @@ import { escapeCppName, toReferenceType } from '../helpers.js'
 import type { SourceImport } from '../SourceFile.js'
 import { VariantType } from '../types/VariantType.js'
 import { ArrayType } from '../types/ArrayType.js'
-import { FunctionType } from '../types/FunctionType.js'
+import { CallbackType } from '../types/CallbackType.js'
 import { getTypeAs } from '../types/getTypeAs.js'
 import { OptionalType } from '../types/OptionalType.js'
 import { RecordType } from '../types/RecordType.js'
@@ -45,8 +45,8 @@ export function createSwiftCxxHelpers(type: Type): SwiftCxxHelper | undefined {
       return createCxxVectorSwiftHelper(getTypeAs(type, ArrayType))
     case 'record':
       return createCxxUnorderedMapSwiftHelper(getTypeAs(type, RecordType))
-    case 'function':
-      return createCxxFunctionSwiftHelper(getTypeAs(type, FunctionType))
+    case 'callback':
+      return createCxxCallbackSwiftHelper(getTypeAs(type, CallbackType))
     case 'variant':
       return createCxxVariantSwiftHelper(getTypeAs(type, VariantType))
     case 'tuple':
@@ -358,7 +358,7 @@ inline void emplace_${name}(${name}& map, const ${keyType}& key, const ${valueTy
 /**
  * Creates a C++ `Callback_XXXXX` specialization that can be used from Swift.
  */
-function createCxxFunctionSwiftHelper(type: FunctionType): SwiftCxxHelper {
+function createCxxCallbackSwiftHelper(type: CallbackType): SwiftCxxHelper {
   const actualType = type.getCode('c++')
   const bridgedType = new SwiftCxxBridgedType(type)
   const name = type.specializationName
@@ -370,7 +370,7 @@ function createCxxFunctionSwiftHelper(type: FunctionType): SwiftCxxHelper {
   }) as const)
   const paramsDeclaration = [`const ${name}& callback`, ...bridgedParameters.map((p) => `${p.bridged.getTypeCode('c++')} ${p.escapedName}`)]
   const paramsForward = bridgedParameters.map((p) => p.bridged.parseFromSwiftToCpp(p.escapedName, 'c++'))
-  const bridgedCppFunctionType = `${bridgedReturn.getTypeCode('c++')}(${bridgedParameters.map((p) => p.bridged.getTypeCode('c++')).join(', ')})`
+  const bridgedCppCallbackType = `${bridgedReturn.getTypeCode('c++')}(${bridgedParameters.map((p) => p.bridged.getTypeCode('c++')).join(', ')})`
 
   const promiseReturn = new PromiseType(type.returnType)
 
@@ -397,7 +397,7 @@ return ${bridgedReturn.parseFromCppToSwift('__result', 'c++')};
  */
 using ${name} = ${actualType};
 
-${name} create_${name}(std::function<${bridgedCppFunctionType}> closure);
+${name} create_${name}(std::function<${bridgedCppCallbackType}> closure);
 ${bridgedReturn.getTypeCode('c++')} callSync_${name}(${paramsDeclaration.join(', ')});
 ${promiseReturn.getCode('c++')} callAsync_${name}(${paramsDeclaration.join(', ')});
 void callAndForget_${name}(${paramsDeclaration.join(', ')});
@@ -423,7 +423,7 @@ void callAndForget_${name}(${paramsDeclaration.join(', ')});
     },
     cxxImplementation: {
       code: `
-${name} create_${name}(std::function<${bridgedCppFunctionType}> closure) {
+${name} create_${name}(std::function<${bridgedCppCallbackType}> closure) {
   return ${name}::make(std::move(closure));
 }
 ${bridgedReturn.getTypeCode('c++')} callSync_${name}(${paramsDeclaration.join(', ')}) {

@@ -21,7 +21,7 @@ export class OptionalType implements Type {
   }
   get needsBraces(): boolean {
     switch (this.wrappingType.kind) {
-      case 'function':
+      case 'callback':
         return true
       default:
         return false

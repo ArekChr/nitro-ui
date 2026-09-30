@@ -21,13 +21,13 @@ ${comment}
 `.trim()
 }
 
-export function isFunction(type: Type): boolean {
+export function isCallback(type: Type): boolean {
   switch (type.kind) {
-    case 'function':
+    case 'callback':
       return true
     case 'optional': {
       const optional = getTypeAs(type, OptionalType)
-      return isFunction(optional.wrappingType)
+      return isCallback(optional.wrappingType)
     }
     default:
       return false
@@ -85,7 +85,7 @@ function getTypeLooselyness(type: Type): number {
     case 'optional':
       // We have `isUndefined()`
       return 0
-    case 'function':
+    case 'callback':
       // We have `.isFunction()`
       return 0
     case 'string':

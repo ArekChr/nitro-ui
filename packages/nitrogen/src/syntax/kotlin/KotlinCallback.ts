@@ -3,24 +3,24 @@ import { indent } from '../../utils.js'
 import { includeHeader } from '../c++/includeNitroHeader.js'
 import { createFileMetadataString, isNotDuplicate } from '../helpers.js'
 import type { SourceFile } from '../SourceFile.js'
-import type { FunctionType } from '../types/FunctionType.js'
+import type { CallbackType } from '../types/CallbackType.js'
 import { addJNINativeRegistration } from './JNINativeRegistrations.js'
 import { KotlinCxxBridgedType } from './KotlinCxxBridgedType.js'
 
-export function createKotlinFunction(functionType: FunctionType): SourceFile[] {
-  const name = functionType.specializationName
+export function createKotlinCallback(callbackType: CallbackType): SourceFile[] {
+  const name = callbackType.specializationName
   const packageName = NitroConfig.current.getAndroidPackage('java/kotlin')
-  const kotlinReturnType = functionType.returnType.getCode('kotlin')
-  const kotlinParams = functionType.parameters.map(
+  const kotlinReturnType = callbackType.returnType.getCode('kotlin')
+  const kotlinParams = callbackType.parameters.map(
     (p) => `${p.escapedName}: ${p.getCode('kotlin')}`
   )
-  const kotlinParamTypes = functionType.parameters.map((p) =>
+  const kotlinParamTypes = callbackType.parameters.map((p) =>
     p.getCode('kotlin')
   )
-  const kotlinParamsForward = functionType.parameters.map((p) => p.escapedName)
+  const kotlinParamsForward = callbackType.parameters.map((p) => p.escapedName)
   const lambdaSignature = `(${kotlinParamTypes.join(', ')}) -> ${kotlinReturnType}`
 
-  const extraImports = functionType
+  const extraImports = callbackType
     .getRequiredImports('kotlin')
     .map((i) => `import ${i.name}`)
     .filter(isNotDuplicate)
@@ -36,7 +36,7 @@ import com.facebook.proguard.annotations.DoNotStrip
 ${extraImports.join('\n')}
 
 /**
- * Represents the JavaScript callback \`${functionType.jsName}\`.
+ * Represents the JavaScript callback \`${callbackType.jsName}\`.
  * This can be either implemented in C++ (in which case it might be a callback coming from JS),
  * or in Kotlin/Java (in which case it is a native callback).
  */
@@ -54,8 +54,8 @@ fun interface ${name}: ${lambdaSignature} {
 }
 
 /**
- * Represents the JavaScript callback \`${functionType.jsName}\`.
- * This is implemented in C++, via a \`std::function<...>\`.
+ * Represents the JavaScript callback \`${callbackType.jsName}\`.
+ * This is implemented in C++, via a \`Callback<...>\`.
  * The callback might be coming from JS.
  */
 @DoNotStrip
@@ -85,18 +85,18 @@ class ${name}_cxx: ${name} {
 }
 
 /**
- * Represents the JavaScript callback \`${functionType.jsName}\`.
+ * Represents the JavaScript callback \`${callbackType.jsName}\`.
  * This is implemented in Java/Kotlin, via a \`${lambdaSignature}\`.
  * The callback is always coming from native.
  */
 @DoNotStrip
 @Keep
 @Suppress("ClassName", "RedundantUnitReturnType", "unused")
-class ${name}_java(private val function: ${lambdaSignature}): ${name} {
+class ${name}_java(private val callback: ${lambdaSignature}): ${name} {
   @DoNotStrip
   @Keep
   override fun invoke(${kotlinParams.join(', ')}): ${kotlinReturnType} {
-    return this.function(${kotlinParamsForward.join(', ')})
+    return this.callback(${kotlinParamsForward.join(', ')})
   }
 }
   `.trim()
@@ -109,23 +109,23 @@ class ${name}_java(private val function: ${lambdaSignature}): ${name} {
     'c++/jni',
     `${name}_cxx`
   )
-  const bridgedReturn = new KotlinCxxBridgedType(functionType.returnType)
+  const bridgedReturn = new KotlinCxxBridgedType(callbackType.returnType)
   const cxxNamespace = NitroConfig.current.getCxxNamespace('c++')
-  const typename = functionType.getCode('c++')
+  const typename = callbackType.getCode('c++')
 
   // call() Java -> C++
-  const cppParams = functionType.parameters.map((p) => {
+  const cppParams = callbackType.parameters.map((p) => {
     const bridge = new KotlinCxxBridgedType(p)
     const type = bridge.asJniReferenceType('alias')
     return `${type} ${p.escapedName}`
   })
-  const paramsForward = functionType.parameters.map((p) => {
+  const paramsForward = callbackType.parameters.map((p) => {
     const bridge = new KotlinCxxBridgedType(p)
     return bridge.parseFromKotlinToCpp(p.escapedName, 'c++', false)
   })
 
   // call() C++ -> Java
-  const jniParams = functionType.parameters.map((p) => {
+  const jniParams = callbackType.parameters.map((p) => {
     if (p.canBePassedByReference) {
       return `const ${p.getCode('c++')}& ${p.escapedName}`
     } else {
@@ -134,14 +134,14 @@ class ${name}_java(private val function: ${lambdaSignature}): ${name} {
   })
   const jniParamsForward = [
     'self()',
-    ...functionType.parameters.map((p) => {
+    ...callbackType.parameters.map((p) => {
       const bridge = new KotlinCxxBridgedType(p)
       return bridge.parseFromCppToKotlin(p.escapedName, 'c++', false)
     }),
   ]
   // `invoke` overrides `FunctionN.invoke`, so primitive returns need boxing.
   // Its parameters can remain primitive, and `Unit` returns remain `void`.
-  const jniSignature = `${bridgedReturn.asJniReferenceType('local', true)}(${functionType.parameters
+  const jniSignature = `${bridgedReturn.asJniReferenceType('local', true)}(${callbackType.parameters
     .map((p) => {
       const bridge = new KotlinCxxBridgedType(p)
       return `${bridge.asJniReferenceType('alias')} /* ${p.escapedName} */`
@@ -150,9 +150,9 @@ class ${name}_java(private val function: ${lambdaSignature}): ${name} {
 
   let cppCallBody: string
   let jniCallBody: string
-  if (functionType.returnType.kind === 'void') {
+  if (callbackType.returnType.kind === 'void') {
     // It returns void
-    cppCallBody = `_func(${paramsForward.join(', ')});`
+    cppCallBody = `_callback(${paramsForward.join(', ')});`
     jniCallBody = `
 static const auto method = javaClassStatic()->getMethod<${jniSignature}>("invoke");
 method(${jniParamsForward.join(', ')});
@@ -160,7 +160,7 @@ method(${jniParamsForward.join(', ')});
   } else {
     // It returns a type!
     cppCallBody = `
-${functionType.returnType.getCode('c++')} __result = _func(${paramsForward.join(', ')});
+${callbackType.returnType.getCode('c++')} __result = _callback(${paramsForward.join(', ')});
 return ${bridgedReturn.parseFromCppToKotlin('__result', 'c++')};
 `.trim()
     jniCallBody = `
@@ -171,11 +171,11 @@ return ${bridgedReturn.parseFromKotlinToCpp('__result', 'c++', true)};
   }
 
   const fbjniReturnType =
-    functionType.returnType.kind === 'hybrid-object'
+    callbackType.returnType.kind === 'hybrid-object'
       ? bridgedReturn.asJniReferenceType('global')
       : bridgedReturn.asJniReferenceType('local')
 
-  const bridged = new KotlinCxxBridgedType(functionType)
+  const bridged = new KotlinCxxBridgedType(callbackType)
   const imports = bridged
     .getRequiredImports('c++')
     .filter((i) => i.name !== `J${name}.hpp`)
@@ -196,7 +196,7 @@ namespace ${cxxNamespace} {
   using namespace facebook;
 
   /**
-   * Represents the Java/Kotlin callback \`${functionType.getCode('kotlin')}\`.
+   * Represents the Java/Kotlin callback \`${callbackType.getCode('kotlin')}\`.
    * This can be passed around between C++ and Java/Kotlin.
    */
   struct J${name}: public jni::JavaClass<J${name}> {
@@ -205,25 +205,25 @@ namespace ${cxxNamespace} {
 
   public:
     /**
-     * Invokes the function this \`J${name}\` instance holds through JNI.
+     * Invokes the callback this \`J${name}\` instance holds through JNI.
      */
-    ${functionType.returnType.getCode('c++')} invoke(${jniParams.join(', ')}) const {
+    ${callbackType.returnType.getCode('c++')} invoke(${jniParams.join(', ')}) const {
       ${indent(jniCallBody, '      ')}
     }
   };
 
   /**
-   * An implementation of ${name} that is backed by a C++ implementation (using \`std::function<...>\`)
+   * An implementation of ${name} that is backed by a C++ implementation (using \`Callback<...>\`)
    */
   class J${name}_cxx final: public jni::HybridClass<J${name}_cxx, J${name}> {
   public:
-    static jni::local_ref<J${name}::javaobject> fromCpp(const ${typename}& func) {
-      return J${name}_cxx::newObjectCxxArgs(func);
+    static jni::local_ref<J${name}::javaobject> fromCpp(const ${typename}& callback) {
+      return J${name}_cxx::newObjectCxxArgs(callback);
     }
 
   public:
     /**
-     * Invokes the C++ \`std::function<...>\` this \`J${name}_cxx\` instance holds.
+     * Invokes the C++ \`Callback<...>\` this \`J${name}_cxx\` instance holds.
      */
     ${fbjniReturnType} invoke_cxx(${cppParams.join(', ')}) {
       ${indent(cppCallBody, '      ')}
@@ -231,8 +231,8 @@ namespace ${cxxNamespace} {
 
   public:
     [[nodiscard]]
-    inline const ${typename}& getFunction() const {
-      return _func;
+    inline const ${typename}& getCallback() const {
+      return _callback;
     }
 
   public:
@@ -242,11 +242,11 @@ namespace ${cxxNamespace} {
     }
 
   private:
-    explicit J${name}_cxx(const ${typename}& func): _func(func) { }
+    explicit J${name}_cxx(const ${typename}& callback): _callback(callback) { }
 
   private:
     friend HybridBase;
-    ${typename} _func;
+    ${typename} _callback;
   };
 
 } // namespace ${cxxNamespace}

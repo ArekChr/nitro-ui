@@ -10,7 +10,7 @@ export type TypeKind =
   | 'custom-type'
   | 'enum'
   | 'error'
-  | 'function'
+  | 'callback'
   | 'hybrid-object'
   | 'hybrid-object-base'
   | 'map'

@@ -6,7 +6,7 @@ import { getReferencedTypes } from '../getReferencedTypes.js'
 import type { SourceFile, SourceImport } from '../SourceFile.js'
 import { ArrayType } from '../types/ArrayType.js'
 import { EnumType } from '../types/EnumType.js'
-import { FunctionType } from '../types/FunctionType.js'
+import { CallbackType } from '../types/CallbackType.js'
 import { getTypeAs } from '../types/getTypeAs.js'
 import { HybridObjectType } from '../types/HybridObjectType.js'
 import { OptionalType } from '../types/OptionalType.js'
@@ -17,7 +17,7 @@ import type { Type } from '../types/Type.js'
 import { VariantType } from '../types/VariantType.js'
 import { getKotlinBoxedPrimitiveType } from './KotlinBoxedPrimitive.js'
 import { createKotlinEnum } from './KotlinEnum.js'
-import { createKotlinFunction } from './KotlinFunction.js'
+import { createKotlinCallback } from './KotlinCallback.js'
 import { createKotlinStruct } from './KotlinStruct.js'
 import { createKotlinVariant } from './KotlinVariant.js'
 
@@ -38,8 +38,8 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
 
   get needsSpecialHandling(): boolean {
     switch (this.type.kind) {
-      case 'function':
-        // Function needs to be converted from JFunc_... to Lambda
+      case 'callback':
+        // Callback needs to be converted from JCallback_... to Lambda
         return true
       case 'optional':
         // Optionals need special handling if the wrapped type needs special handling
@@ -94,11 +94,11 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
             space: 'user',
           })
           break
-        case 'function':
-          const functionType = getTypeAs(this.type, FunctionType)
+        case 'callback':
+          const callbackType = getTypeAs(this.type, CallbackType)
           imports.push({
             language: 'c++',
-            name: `J${functionType.specializationName}.hpp`,
+            name: `J${callbackType.specializationName}.hpp`,
             space: 'user',
           })
           imports.push({
@@ -214,10 +214,10 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
         const variantFiles = createKotlinVariant(variantType)
         files.push(...variantFiles)
         break
-      case 'function':
-        const functionType = getTypeAs(this.type, FunctionType)
-        const funcFiles = createKotlinFunction(functionType)
-        files.push(...funcFiles)
+      case 'callback':
+        const callbackType = getTypeAs(this.type, CallbackType)
+        const callbackFiles = createKotlinCallback(callbackType)
+        files.push(...callbackFiles)
         break
     }
 
@@ -351,13 +351,13 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
           default:
             return this.type.getCode(language)
         }
-      case 'function':
-        const functionType = getTypeAs(this.type, FunctionType)
+      case 'callback':
+        const callbackType = getTypeAs(this.type, CallbackType)
         switch (language) {
           case 'c++':
-            return `J${functionType.specializationName}::javaobject`
+            return `J${callbackType.specializationName}::javaobject`
           case 'kotlin':
-            return functionType.specializationName
+            return callbackType.specializationName
           default:
             return this.type.getCode(language)
         }
@@ -481,7 +481,7 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
       }
       // any jni::HybridClass needs to be dereferenced to jobject with .get()
       case 'array-buffer':
-      case 'function':
+      case 'callback':
       case 'hybrid-object-base':
       case 'map':
       case 'promise':
@@ -573,11 +573,11 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
             return parameterName
         }
       }
-      case 'function': {
+      case 'callback': {
         switch (language) {
           case 'c++':
-            const func = getTypeAs(this.type, FunctionType)
-            return `J${func.specializationName}_cxx::fromCpp(${parameterName})`
+            const callback = getTypeAs(this.type, CallbackType)
+            return `J${callback.specializationName}_cxx::fromCpp(${parameterName})`
           case 'kotlin':
             return parameterName
           default:
@@ -894,29 +894,29 @@ export class KotlinCxxBridgedType implements BridgedType<'kotlin', 'c++'> {
             return parameterName
         }
       }
-      case 'function': {
-        const functionType = getTypeAs(this.type, FunctionType)
+      case 'callback': {
+        const callbackType = getTypeAs(this.type, CallbackType)
         switch (language) {
           case 'c++': {
-            const returnType = functionType.returnType.getCode('c++')
-            const paramTypes = functionType.parameters.map((p) =>
+            const returnType = callbackType.returnType.getCode('c++')
+            const paramTypes = callbackType.parameters.map((p) =>
               p.getCode('c++')
             )
-            const jniType = `J${functionType.specializationName}_cxx`
+            const jniType = `J${callbackType.specializationName}_cxx`
             return `
-[&]() -> ${functionType.getCode('c++')} {
+[&]() -> ${callbackType.getCode('c++')} {
   if (${parameterName}->isInstanceOf(${jniType}::javaClassStatic())) [[likely]] {
     auto downcast = jni::static_ref_cast<${jniType}::javaobject>(${parameterName});
-    return downcast->cthis()->getFunction();
+    return downcast->cthis()->getCallback();
   } else {
     auto ${parameterName}Ref = jni::make_global(${parameterName});
-    return JNICallable<J${functionType.specializationName}, ${returnType}(${paramTypes.join(', ')})>(std::move(${parameterName}Ref));
+    return JNICallable<J${callbackType.specializationName}, ${returnType}(${paramTypes.join(', ')})>(std::move(${parameterName}Ref));
   }
 }()
             `.trim()
           }
           case 'kotlin': {
-            return `${functionType.specializationName}_java(${parameterName})`
+            return `${callbackType.specializationName}_java(${parameterName})`
           }
           default:
             return parameterName

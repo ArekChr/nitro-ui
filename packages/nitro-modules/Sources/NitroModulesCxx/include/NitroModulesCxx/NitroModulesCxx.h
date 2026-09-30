@@ -21,6 +21,7 @@
 #include <NitroModulesCxx/JSICache.hpp>
 #include <NitroModulesCxx/JSIConverter+AnyMap.hpp>
 #include <NitroModulesCxx/JSIConverter+ArrayBuffer.hpp>
+#include <NitroModulesCxx/JSIConverter+Callback.hpp>
 #include <NitroModulesCxx/JSIConverter+Date.hpp>
 #include <NitroModulesCxx/JSIConverter+Exception.hpp>
 #include <NitroModulesCxx/JSIConverter+Function.hpp>

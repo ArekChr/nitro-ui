@@ -8,7 +8,7 @@ import {
 import type { SourceFile, SourceImport } from '../SourceFile.js'
 import { ArrayType } from '../types/ArrayType.js'
 import { EnumType } from '../types/EnumType.js'
-import { FunctionType } from '../types/FunctionType.js'
+import { CallbackType } from '../types/CallbackType.js'
 import { getTypeAs } from '../types/getTypeAs.js'
 import { HybridObjectType } from '../types/HybridObjectType.js'
 import { OptionalType } from '../types/OptionalType.js'
@@ -26,7 +26,7 @@ import {
 import { createSwiftEnumBridge } from './SwiftEnum.js'
 import { createSwiftStructBridge } from './SwiftStruct.js'
 import { createSwiftVariant } from './SwiftVariant.js'
-import { createSwiftFunctionBridge } from './SwiftFunction.js'
+import { createSwiftCallbackBridge } from './SwiftCallback.js'
 import type { Language } from '../../getPlatformSpecs.js'
 import { createSwiftPromiseBridge } from './SwiftPromise.js'
 
@@ -84,8 +84,8 @@ export class SwiftCxxBridgedType implements BridgedType<'swift', 'c++'> {
       case 'tuple':
         // (A, B) <> std::tuple<A, B>
         return true
-      case 'function':
-        // (@ecaping () -> Void) <> std::function<...>
+      case 'callback':
+        // Swift Callback <> C++ Callback<...>
         // TODO: Change this to only return `true` if any of the parameters or return values need special handling, otherwise no
         return true
       case 'array-buffer':
@@ -163,9 +163,9 @@ export class SwiftCxxBridgedType implements BridgedType<'swift', 'c++'> {
         files.push(extensionFile)
         break
       }
-      case 'function': {
-        const functionType = getTypeAs(this.type, FunctionType)
-        const extensionFile = createSwiftFunctionBridge(functionType)
+      case 'callback': {
+        const callbackType = getTypeAs(this.type, CallbackType)
+        const extensionFile = createSwiftCallbackBridge(callbackType)
         files.push(extensionFile)
         extensionFile.referencedTypes.forEach((t) => {
           const bridge = new SwiftCxxBridgedType(t)
@@ -226,7 +226,7 @@ export class SwiftCxxBridgedType implements BridgedType<'swift', 'c++'> {
       case 'hybrid-object':
       case 'optional':
       case 'array':
-      case 'function':
+      case 'callback':
       case 'variant':
       case 'tuple':
       case 'record':
@@ -505,7 +505,7 @@ case ${i}:
             return cppParameterName
         }
       }
-      case 'function': {
+      case 'callback': {
         switch (language) {
           case 'swift':
             return cppParameterName
@@ -722,7 +722,7 @@ case .${label}(let __value):
             return swiftParameterName
         }
       }
-      case 'function': {
+      case 'callback': {
         switch (language) {
           case 'swift':
             return `${swiftParameterName}.toCpp()`

@@ -6,7 +6,7 @@ import { StringType } from './types/StringType.js'
 import { Int64Type } from './types/Int64Type.js'
 import { VoidType } from './types/VoidType.js'
 import { ArrayType } from './types/ArrayType.js'
-import { FunctionType } from './types/FunctionType.js'
+import { CallbackType } from './types/CallbackType.js'
 import { PromiseType } from './types/PromiseType.js'
 import { RecordType } from './types/RecordType.js'
 import { ArrayBufferType } from './types/ArrayBufferType.js'
@@ -57,12 +57,12 @@ function getHybridObjectName(type: TSMorphType): string {
   return symbol.getEscapedName()
 }
 
-function getFunctionCallSignature(func: TSMorphType): Signature {
-  const callSignatures = func.getCallSignatures()
+function getCallbackCallSignature(callback: TSMorphType): Signature {
+  const callSignatures = callback.getCallSignatures()
   const callSignature = callSignatures[0]
   if (callSignatures.length !== 1 || callSignature == null) {
     throw new Error(
-      `Function overloads are not supported in Nitrogen! (in ${func.getText()})`
+      `Callback overloads are not supported in Nitrogen! (in ${callback.getText()})`
     )
   }
   return callSignature
@@ -290,13 +290,13 @@ export function createType(
         .map((t) => createType(language, t, t.isNullable()))
       return new TupleType(itemTypes)
     } else if (type.getCallSignatures().length > 0) {
-      // It's a function!
-      const callSignature = getFunctionCallSignature(type)
-      const funcReturnType = callSignature.getReturnType()
+      // It's a callback!
+      const callSignature = getCallbackCallSignature(type)
+      const callbackReturnType = callSignature.getReturnType()
       const returnType = createType(
         language,
-        funcReturnType,
-        isOptionalType(funcReturnType)
+        callbackReturnType,
+        isOptionalType(callbackReturnType)
       )
       const parameters = callSignature.getParameters().map((p) => {
         const declaration = p.getValueDeclarationOrThrow()
@@ -304,7 +304,7 @@ export function createType(
         const isNullable = parameterType.isNullable() || p.isOptional()
         return createNamedType(language, p.getName(), parameterType, isNullable)
       })
-      return new FunctionType(returnType, parameters)
+      return new CallbackType(returnType, parameters)
     } else if (isPromise(type)) {
       // It's a Promise!
       const [promiseResolvingType] = getArguments(type, 'Promise', 1)

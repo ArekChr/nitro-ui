@@ -4,7 +4,7 @@ import { createFileMetadataString, isNotDuplicate } from '../helpers.js'
 import type { NamedType } from '../types/Type.js'
 import { includeHeader, includeNitroHeader } from './includeNitroHeader.js'
 import { NitroConfig } from '../../config/NitroConfig.js'
-import type { GetFunctionCodeOptions } from '../types/FunctionType.js'
+import type { GetCallbackCodeOptions } from '../types/CallbackType.js'
 
 export function createCppStruct(
   typename: string,
@@ -26,7 +26,7 @@ export function createCppStruct(
     .map((p) => `${p.escapedName}(${p.escapedName})`)
     .join(', ')
   // Get C++ code for converting each member from a jsi::Value
-  const codeOptions: GetFunctionCodeOptions = {
+  const codeOptions: GetCallbackCodeOptions = {
     fullyQualified: true,
     includeNameInfo: false,
   }

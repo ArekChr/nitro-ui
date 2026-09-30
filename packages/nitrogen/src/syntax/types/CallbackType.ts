@@ -3,11 +3,11 @@ import { escapeCppName, toReferenceType } from '../helpers.js'
 import { type SourceFile, type SourceImport } from '../SourceFile.js'
 import type { GetCodeOptions, NamedType, Type, TypeKind } from './Type.js'
 
-export interface GetFunctionCodeOptions extends GetCodeOptions {
+export interface GetCallbackCodeOptions extends GetCodeOptions {
   includeNameInfo?: boolean
 }
 
-export class FunctionType implements Type {
+export class CallbackType implements Type {
   readonly returnType: Type
   readonly parameters: NamedType[]
 
@@ -39,13 +39,13 @@ export class FunctionType implements Type {
   }
 
   get kind(): TypeKind {
-    return 'function'
+    return 'callback'
   }
   get isEquatable(): boolean {
     return false
   }
 
-  getCode(language: Language, options: GetFunctionCodeOptions = {}): string {
+  getCode(language: Language, options: GetCallbackCodeOptions = {}): string {
     const includeNameInfo = options.includeNameInfo ?? true
     switch (language) {
       case 'c++': {
@@ -84,7 +84,7 @@ export class FunctionType implements Type {
       }
       default:
         throw new Error(
-          `Language ${language} is not yet supported for FunctionType!`
+          `Language ${language} is not yet supported for CallbackType!`
         )
     }
   }
