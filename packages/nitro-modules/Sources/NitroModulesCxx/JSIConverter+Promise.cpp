@@ -12,9 +12,9 @@ namespace margelo::nitro {
     // Create new Promise and prepare onResolved / onRejected callbacks
     auto promise = Promise<void>::pending();
     // JS promise handlers receive one value even when the native promise discards it.
-    auto thenCallback = JSIConverter<std::function<void(std::monostate)>>::toJSI(runtime, [promise](std::monostate) { promise.resolve(); });
+    auto thenCallback = JSIConverter<std::function<void(std::monostate)>>::toJSI(runtime, [promise](std::monostate) { promise.resolve(); }, "then");
     auto catchCallback = JSIConverter<std::function<void(std::exception_ptr)>>::toJSI(
-        runtime, [promise](std::exception_ptr error) { promise.reject(std::move(error)); });
+        runtime, [promise](std::exception_ptr error) { promise.reject(std::move(error)); }, "catch");
 
     // Chain .then listeners on JS Promise (onResolved and onRejected)
     jsi::Object jsPromise = value.asObject(runtime);

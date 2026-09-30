@@ -21,6 +21,7 @@ class Callback;
 #include <NitroModulesCxx/PropNameIDCache.hpp>
 #include <functional>
 #include <jsi/jsi.h>
+#include <string>
 #include <type_traits>
 #include <utility>
 
@@ -173,7 +174,8 @@ struct JSIConverter<std::function<R(Args...)>> final {
     };
   }
 
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, std::function<R(Args...)>&& function)
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, std::function<R(Args...)>&& function,
+                                 const std::string& functionName = "hostFunction")
     requires((JSIDecodable<std::decay_t<Args>> && ...) && (std::is_void_v<R> || JSIEncodable<R>))
   {
     jsi::HostFunctionType jsFunction = [function = std::move(function)](jsi::Runtime& runtime, const jsi::Value&, const jsi::Value* args,
@@ -184,15 +186,16 @@ struct JSIConverter<std::function<R(Args...)>> final {
       }
       return callFunction(runtime, function, args, std::index_sequence_for<Args...>{});
     };
-    return jsi::Function::createFromHostFunction(runtime, PropNameIDCache::get(runtime, "hostFunction"), sizeof...(Args),
+    return jsi::Function::createFromHostFunction(runtime, PropNameIDCache::get(runtime, functionName), sizeof...(Args),
                                                  std::move(jsFunction));
   }
 
-  static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::function<R(Args...)>& function)
+  static inline jsi::Value toJSI(jsi::Runtime& runtime, const std::function<R(Args...)>& function,
+                                 const std::string& functionName = "hostFunction")
     requires((JSIDecodable<std::decay_t<Args>> && ...) && (std::is_void_v<R> || JSIEncodable<R>))
   {
     std::function<R(Args...)> copy = function;
-    return toJSI(runtime, std::move(copy));
+    return toJSI(runtime, std::move(copy), functionName);
   }
 
   static inline bool canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
