@@ -13,14 +13,14 @@ public final class StringUtils {
 
   /// Decodes counted UTF-8, preserving embedded nulls and replacing invalid sequences with U+FFFD.
   /// The pointer must cover `count` bytes.
-  public static func fromUTF8(_ bytes: UnsafePointer<UInt8>, _ count: Int) -> String {
+  public static func fromUTF8(bytes: UnsafePointer<UInt8>, count: Int) -> String {
     String(decoding: UnsafeBufferPointer(start: bytes, count: count), as: UTF8.self)
   }
 
   /// Appends counted ASCII, preserving embedded nulls.
   /// The pointer must cover `count` bytes and may be nil only when `count` is zero.
   public static func appendASCII(
-    _ result: inout String, _ bytes: UnsafePointer<UInt8>?, _ count: Int
+    to result: inout String, bytes: UnsafePointer<UInt8>?, count: Int
   ) {
     result.append(uncheckedASCII: UnsafeBufferPointer(start: bytes, count: count))
   }
@@ -28,7 +28,7 @@ public final class StringUtils {
   /// Appends counted UTF-16, replacing unpaired surrogates with U+FFFD.
   /// The pointer must cover `count` units and may be nil only when `count` is zero.
   public static func appendUTF16(
-    _ result: inout String, _ units: UnsafePointer<UInt16>?, _ count: Int
+    to result: inout String, units: UnsafePointer<UInt16>?, count: Int
   ) {
     result.append(decodingUTF16: UnsafeBufferPointer(start: units, count: count))
   }
@@ -36,7 +36,7 @@ public final class StringUtils {
   /// Calls the consumer exactly once with borrowed ASCII, UTF-8, or UTF-16.
   /// The consumer must finish using the buffer before its call returns.
   public static func withJSIStringData(
-    _ value: String, _ consumer: margelo.nitro.StringBufferConsumer
+    value: String, consumer: margelo.nitro.StringBufferConsumer
   ) {
     if value.isEmpty {
       consumer.call(nil, 0, .ascii)
@@ -47,7 +47,7 @@ public final class StringUtils {
       let count = CFStringGetLength(foreign)
       if let units = CFStringGetCharactersPtr(foreign) {
         withExtendedLifetime(foreign) {
-          sendUTF16(units, count, consumer)
+          sendUTF16(units: units, count: count, to: consumer)
         }
       } else {
         // Opaque NSString subclasses require a copy. Repair this owned buffer in place.
@@ -57,7 +57,7 @@ public final class StringUtils {
             simdutf_swift_repair_utf16(output.baseAddress, count, output.baseAddress)
             consumer.call(output.baseAddress, count, .utf16)
           } else {
-            sendUTF16(output.baseAddress!, count, consumer)
+            sendUTF16(units: output.baseAddress!, count: count, to: consumer)
           }
         }
       }
@@ -105,7 +105,7 @@ public final class StringUtils {
   }
 
   private static func sendUTF16(
-    _ units: UnsafePointer<UInt16>, _ count: Int, _ consumer: margelo.nitro.StringBufferConsumer
+    units: UnsafePointer<UInt16>, count: Int, to consumer: margelo.nitro.StringBufferConsumer
   ) {
     guard consumer.canCreateUTF16Directly() else {
       var native = String(decodingUTF16: UnsafeBufferPointer(start: units, count: count))
