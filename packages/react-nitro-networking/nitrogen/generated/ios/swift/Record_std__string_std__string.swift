@@ -7,6 +7,7 @@
 
 
 
+@_expose(Cxx)
 public struct Record_std__string_std__string {
   private var storage: [String: String]
   public var dictionary: [String: String] { storage }

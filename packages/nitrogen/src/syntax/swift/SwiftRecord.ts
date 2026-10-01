@@ -19,6 +19,7 @@ ${createFileMetadataString(`${record.specializationName}.swift`)}
 
 ${imports.join('\n')}
 
+@_expose(Cxx)
 public struct ${record.specializationName} {
   private var storage: [${keyType}: ${valueType}]
   public var dictionary: [${keyType}: ${valueType}] { storage }
