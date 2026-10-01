@@ -23,7 +23,6 @@ ${imports.join('\n')}
 public struct ${record.specializationName} {
   private var storage: [${keyType}: ${valueType}]
   public var dictionary: [${keyType}: ${valueType}] { storage }
-  public var count: Int { storage.count }
 
   public init(_ dictionary: [${keyType}: ${valueType}]) {
     self.storage = dictionary
@@ -34,10 +33,6 @@ public struct ${record.specializationName} {
 
   public mutating func set(key: ${keyType}, value: ${valueType}) {
     storage[key] = value
-  }
-
-  public func get(key: ${keyType}) -> ${valueType}? {
-    return storage[key]
   }
 
   public func makeCursor() -> Cursor {

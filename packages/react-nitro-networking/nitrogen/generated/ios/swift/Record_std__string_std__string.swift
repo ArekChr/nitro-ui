@@ -11,7 +11,6 @@
 public struct Record_std__string_std__string {
   private var storage: [String: String]
   public var dictionary: [String: String] { storage }
-  public var count: Int { storage.count }
 
   public init(_ dictionary: [String: String]) {
     self.storage = dictionary
@@ -22,10 +21,6 @@ public struct Record_std__string_std__string {
 
   public mutating func set(key: String, value: String) {
     storage[key] = value
-  }
-
-  public func get(key: String) -> String? {
-    return storage[key]
   }
 
   public func makeCursor() -> Cursor {
