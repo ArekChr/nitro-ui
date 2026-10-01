@@ -13,6 +13,7 @@
 #include <NitroModulesSwiftBridge/JSIConverter+SwiftArray.hpp>
 #include <NitroModulesSwiftBridge/JSIConverter+SwiftOptional.hpp>
 #include <NitroModulesSwiftBridge/JSIConverter+SwiftString.hpp>
+#include <utility>
 
 
 namespace margelo::nitro {
@@ -41,7 +42,7 @@ namespace margelo::nitro {
       swift::String value = cursor.getValue();
       jsi::Value jsKey = JSIConverter<swift::String>::toJSI(runtime, key);
       jsi::Value jsValue = JSIConverter<swift::String>::toJSI(runtime, value);
-      object.setProperty(runtime, jsKey, jsValue);
+      object.setProperty(runtime, jsKey, std::move(jsValue));
     }
     return object;
   }
