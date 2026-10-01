@@ -68,7 +68,7 @@ open class HybridLabelSpec_cxx : HybridViewSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridLabelSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public override class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridLabelSpec_cxx {
+  public override class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridLabelSpec_cxx {
     return Unmanaged<HybridLabelSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 

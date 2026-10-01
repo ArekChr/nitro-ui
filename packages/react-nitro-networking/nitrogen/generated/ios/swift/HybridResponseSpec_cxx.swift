@@ -68,7 +68,7 @@ open class HybridResponseSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridResponseSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridResponseSpec_cxx {
+  public class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridResponseSpec_cxx {
     return Unmanaged<HybridResponseSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 

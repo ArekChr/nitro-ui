@@ -68,7 +68,7 @@ open class HybridViewSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridViewSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridViewSpec_cxx {
+  public class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridViewSpec_cxx {
     return Unmanaged<HybridViewSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 
@@ -184,7 +184,7 @@ open class HybridViewSpec_cxx {
     do {
       try self.__implementation.appendChild(child: { () -> any HybridViewSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridViewSpec_(child)
-        let __instance = HybridViewSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridViewSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridViewSpec()
       }())
       return bridge.create_Result_void_()
@@ -199,11 +199,11 @@ open class HybridViewSpec_cxx {
     do {
       try self.__implementation.insertBefore(child: { () -> any HybridViewSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridViewSpec_(child)
-        let __instance = HybridViewSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridViewSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridViewSpec()
       }(), beforeChild: { () -> any HybridViewSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridViewSpec_(beforeChild)
-        let __instance = HybridViewSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridViewSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridViewSpec()
       }())
       return bridge.create_Result_void_()
@@ -218,7 +218,7 @@ open class HybridViewSpec_cxx {
     do {
       try self.__implementation.removeChild(child: { () -> any HybridViewSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridViewSpec_(child)
-        let __instance = HybridViewSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridViewSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridViewSpec()
       }())
       return bridge.create_Result_void_()

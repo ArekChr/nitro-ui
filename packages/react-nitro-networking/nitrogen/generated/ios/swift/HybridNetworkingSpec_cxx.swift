@@ -68,7 +68,7 @@ open class HybridNetworkingSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridNetworkingSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridNetworkingSpec_cxx {
+  public class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridNetworkingSpec_cxx {
     return Unmanaged<HybridNetworkingSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 

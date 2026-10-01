@@ -68,7 +68,7 @@ open class HybridWindowSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridWindowSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridWindowSpec_cxx {
+  public class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridWindowSpec_cxx {
     return Unmanaged<HybridWindowSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 

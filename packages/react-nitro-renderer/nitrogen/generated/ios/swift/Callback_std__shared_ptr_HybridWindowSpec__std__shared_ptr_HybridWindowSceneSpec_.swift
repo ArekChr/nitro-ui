@@ -21,7 +21,7 @@ extension Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindo
     }())
     return { () -> any HybridWindowSpec in
       let __unsafePointer = bridge.get_std__shared_ptr_HybridWindowSpec_(__result)
-      let __instance = HybridWindowSpec_cxx.fromUnsafe(__unsafePointer)
+      let __instance = HybridWindowSpec_cxx.fromUnsafe(pointer: __unsafePointer)
       return __instance.getHybridWindowSpec()
     }()
   }
@@ -45,7 +45,7 @@ extension Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindo
     self = bridge.create_Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_(.init({ [closure = consume closure] (scene: bridge.std__shared_ptr_HybridWindowSceneSpec_) -> bridge.std__shared_ptr_HybridWindowSpec_ in
       let __result = closure({ () -> any HybridWindowSceneSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridWindowSceneSpec_(scene)
-        let __instance = HybridWindowSceneSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridWindowSceneSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridWindowSceneSpec()
       }())
       return { () -> bridge.std__shared_ptr_HybridWindowSpec_ in
@@ -66,7 +66,7 @@ extension Callback<((any HybridWindowSceneSpec)), (any HybridWindowSpec)> {
       return bridge.create_Callback_std__shared_ptr_HybridWindowSpec__std__shared_ptr_HybridWindowSceneSpec_(.init({ (scene: bridge.std__shared_ptr_HybridWindowSceneSpec_) -> bridge.std__shared_ptr_HybridWindowSpec_ in
         let __result = self.callSync({ () -> any HybridWindowSceneSpec in
           let __unsafePointer = bridge.get_std__shared_ptr_HybridWindowSceneSpec_(scene)
-          let __instance = HybridWindowSceneSpec_cxx.fromUnsafe(__unsafePointer)
+          let __instance = HybridWindowSceneSpec_cxx.fromUnsafe(pointer: __unsafePointer)
           return __instance.getHybridWindowSceneSpec()
         }())
         return { () -> bridge.std__shared_ptr_HybridWindowSpec_ in

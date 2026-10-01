@@ -68,7 +68,7 @@ open class HybridUIManagerSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridUIManagerSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridUIManagerSpec_cxx {
+  public class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridUIManagerSpec_cxx {
     return Unmanaged<HybridUIManagerSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 

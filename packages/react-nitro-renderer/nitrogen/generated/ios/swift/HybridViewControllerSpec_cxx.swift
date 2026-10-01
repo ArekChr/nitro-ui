@@ -68,7 +68,7 @@ open class HybridViewControllerSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridViewControllerSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridViewControllerSpec_cxx {
+  public class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridViewControllerSpec_cxx {
     return Unmanaged<HybridViewControllerSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 
@@ -140,7 +140,7 @@ open class HybridViewControllerSpec_cxx {
     do {
       try self.__implementation.present(other: { () -> any HybridViewControllerSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridViewControllerSpec_(other)
-        let __instance = HybridViewControllerSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridViewControllerSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridViewControllerSpec()
       }(), animated: animated, completion: completion)
       return bridge.create_Result_void_()

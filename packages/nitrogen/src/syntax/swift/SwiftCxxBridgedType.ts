@@ -344,7 +344,7 @@ export class SwiftCxxBridgedType implements BridgedType<'swift', 'c++'> {
             return `
 { () -> any ${name.HybridTSpec} in
   let __unsafePointer = ${getFunc}(${cppParameterName})
-  let __instance = ${name.HybridTSpecCxx}.fromUnsafe(__unsafePointer)
+  let __instance = ${name.HybridTSpecCxx}.fromUnsafe(pointer: __unsafePointer)
   return __instance.get${name.HybridTSpec}()
 }()`.trim()
           default:

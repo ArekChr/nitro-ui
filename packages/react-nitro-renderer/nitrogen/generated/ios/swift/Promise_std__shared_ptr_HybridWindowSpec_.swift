@@ -29,7 +29,7 @@ extension Promise_std__shared_ptr_HybridWindowSpec_: Promise<(any HybridWindowSp
     self.addOnResolvedListener(.init { result in
       listener({ () -> any HybridWindowSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridWindowSpec_(result)
-        let __instance = HybridWindowSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridWindowSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridWindowSpec()
       }())
     })

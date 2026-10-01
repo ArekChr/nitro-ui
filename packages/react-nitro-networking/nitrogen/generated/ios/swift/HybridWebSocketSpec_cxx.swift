@@ -68,7 +68,7 @@ open class HybridWebSocketSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridWebSocketSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridWebSocketSpec_cxx {
+  public class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridWebSocketSpec_cxx {
     return Unmanaged<HybridWebSocketSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 

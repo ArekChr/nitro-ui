@@ -68,7 +68,7 @@ open class HybridLoggerSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridLoggerSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridLoggerSpec_cxx {
+  public class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridLoggerSpec_cxx {
     return Unmanaged<HybridLoggerSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 

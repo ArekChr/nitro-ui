@@ -29,7 +29,7 @@ extension Promise_std__shared_ptr_HybridResponseSpec_: Promise<(any HybridRespon
     self.addOnResolvedListener(.init { result in
       listener({ () -> any HybridResponseSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridResponseSpec_(result)
-        let __instance = HybridResponseSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridResponseSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridResponseSpec()
       }())
     })

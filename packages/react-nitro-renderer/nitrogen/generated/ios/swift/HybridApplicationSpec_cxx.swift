@@ -68,7 +68,7 @@ open class HybridApplicationSpec_cxx {
    * The pointer has to be a retained opaque `Unmanaged<HybridApplicationSpec_cxx>`.
    * This removes one strong reference from the object!
    */
-  public class func fromUnsafe(_ pointer: UnsafeMutableRawPointer) -> HybridApplicationSpec_cxx {
+  public class func fromUnsafe(pointer: UnsafeMutableRawPointer) -> HybridApplicationSpec_cxx {
     return Unmanaged<HybridApplicationSpec_cxx>.fromOpaque(pointer).takeRetainedValue()
   }
 
@@ -147,11 +147,11 @@ open class HybridApplicationSpec_cxx {
     do {
       let __result = try self.__implementation.createWindow(scene: { () -> any HybridWindowSceneSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridWindowSceneSpec_(scene)
-        let __instance = HybridWindowSceneSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridWindowSceneSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridWindowSceneSpec()
       }(), viewController: { () -> any HybridViewControllerSpec in
         let __unsafePointer = bridge.get_std__shared_ptr_HybridViewControllerSpec_(viewController)
-        let __instance = HybridViewControllerSpec_cxx.fromUnsafe(__unsafePointer)
+        let __instance = HybridViewControllerSpec_cxx.fromUnsafe(pointer: __unsafePointer)
         return __instance.getHybridViewControllerSpec()
       }())
       let __resultCpp = { () -> bridge.std__shared_ptr_HybridWindowSpec_ in
