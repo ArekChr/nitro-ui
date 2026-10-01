@@ -29,19 +29,18 @@ public struct Record_std__string_std__string {
 
   public struct Cursor {
     private var iterator: Dictionary<String, String>.Iterator
-    private var current: Dictionary<String, String>.Element?
 
     fileprivate init(_ dictionary: [String: String]) {
       self.iterator = dictionary.makeIterator()
     }
 
-    public mutating func advance() -> Bool {
-      current = iterator.next()
-      return current != nil
+    public mutating func next(key: inout String, value: inout String) -> Bool {
+      guard let entry = iterator.next() else {
+        return false
+      }
+      key = entry.key
+      value = entry.value
+      return true
     }
-
-    // Access key and value only after advance() returns true.
-    public var key: String { current!.key }
-    public var value: String { current!.value }
   }
 }

@@ -37,9 +37,9 @@ namespace margelo::nitro {
   jsi::Value JSIConverter<ReactNitroNetworking::Record_std__string_std__string>::toJSI(jsi::Runtime& runtime, const ReactNitroNetworking::Record_std__string_std__string& record) {
     jsi::Object object(runtime);
     ReactNitroNetworking::Record_std__string_std__string::Cursor cursor = record.makeCursor();
-    while (cursor.advance()) {
-      swift::String key = cursor.getKey();
-      swift::String value = cursor.getValue();
+    swift::String key = swift::String::init();
+    swift::String value = swift::String::init();
+    while (cursor.next(key, value)) {
       jsi::Value jsKey = JSIConverter<swift::String>::toJSI(runtime, key);
       jsi::Value jsValue = JSIConverter<swift::String>::toJSI(runtime, value);
       object.setProperty(runtime, jsKey, std::move(jsValue));

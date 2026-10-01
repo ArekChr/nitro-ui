@@ -41,20 +41,19 @@ public struct ${record.specializationName} {
 
   public struct Cursor {
     private var iterator: Dictionary<${keyType}, ${valueType}>.Iterator
-    private var current: Dictionary<${keyType}, ${valueType}>.Element?
 
     fileprivate init(_ dictionary: [${keyType}: ${valueType}]) {
       self.iterator = dictionary.makeIterator()
     }
 
-    public mutating func advance() -> Bool {
-      current = iterator.next()
-      return current != nil
+    public mutating func next(key: inout ${keyType}, value: inout ${valueType}) -> Bool {
+      guard let entry = iterator.next() else {
+        return false
+      }
+      key = entry.key
+      value = entry.value
+      return true
     }
-
-    // Access key and value only after advance() returns true.
-    public var key: ${keyType} { current!.key }
-    public var value: ${valueType} { current!.value }
   }
 }
   `.trim()
@@ -119,9 +118,9 @@ namespace margelo::nitro {
   jsi::Value JSIConverter<${iosModuleName}::${record.specializationName}>::toJSI(jsi::Runtime& runtime, const ${iosModuleName}::${record.specializationName}& record) {
     jsi::Object object(runtime);
     ${iosModuleName}::${record.specializationName}::Cursor cursor = record.makeCursor();
-    while (cursor.advance()) {
-      swift::String key = cursor.getKey();
-      swift::String value = cursor.getValue();
+    swift::String key = swift::String::init();
+    swift::String value = swift::String::init();
+    while (cursor.next(key, value)) {
       jsi::Value jsKey = JSIConverter<swift::String>::toJSI(runtime, key);
       jsi::Value jsValue = JSIConverter<swift::String>::toJSI(runtime, value);
       object.setProperty(runtime, jsKey, std::move(jsValue));
