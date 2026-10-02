@@ -15,7 +15,6 @@ The public header forward-declares `swift::String`. Callers that construct or
 inspect Swift strings also need the generated Swift header, after its C++ types:
 
 ```cpp
-#include <NitroModulesAppleCxx/AnyMapUtils.hpp>
 #include <NitroModulesAppleCxx/StringBufferConsumer.hpp>
 #include "NitroModulesAppleSwift-Swift.h"
 ```
@@ -38,7 +37,6 @@ To convert between C++ and Swift values without a JavaScript runtime, use
 Swift header first, then the converter:
 
 ```cpp
-#include <NitroModulesAppleCxx/AnyMapUtils.hpp>
 #include <NitroModulesAppleCxx/StringBufferConsumer.hpp>
 #include "NitroModulesAppleSwift-Swift.h"
 #include <NitroModulesSwiftBridge/SwiftConverter.hpp>
@@ -55,6 +53,7 @@ Values roundTrip = SwiftConverter<Values>::fromSwift(swiftValues);
 | --- | --- |
 | `double`, `bool`, and other types with Swift interop metadata | `T` (unchanged) |
 | `std::string` | `swift::String` |
+| `margelo::nitro::AnyJSON` | `NitroModulesAppleSwift::AnyJSON` |
 | `std::optional<T>` | `swift::Optional<SwiftConverter<T>::SwiftType>` |
 | `std::vector<T>` | `swift::Array<SwiftConverter<T>::SwiftType>` |
 
