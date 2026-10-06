@@ -8,19 +8,19 @@ import { createSwiftJSIConverter } from './SwiftJSIConverter.js'
 export function createSwiftEnumBridge(type: SwiftEnumType): SourceFile[] {
   const enumType = type.type
   const enumCases = enumType.enumMembers.map(
-    (m) => `case \`${toLowerCamelCase(m.name)}\` = ${m.value}`
+    (m) => `case \`${toLowerCamelCase(m.name)}\` = ${m.value}`,
   )
   const initializeCases = enumType.enumMembers.map((m) =>
     `
 case "${m.stringValue}":
   self = .${toLowerCamelCase(m.name)}
-`.trim()
+`.trim(),
   )
   const toStringCases = enumType.enumMembers.map((m) =>
     `
 case .${toLowerCamelCase(m.name)}:
   return "${m.stringValue}"
-`.trim()
+`.trim(),
   )
 
   const swiftCode = `
@@ -73,23 +73,113 @@ public extension ${enumType.enumName} {
   }
 
   const cppEnumType = type.getCode('c++')
-  const cppBackingEnumType = enumType.getCode('c++', { fullyQualified: true })
-  const fromJSIBody = `
-if (!JSIConverter<${cppBackingEnumType}>::canConvert(runtime, value)) {
-  throw std::invalid_argument("Invalid value for ${enumType.enumName}");
+  const invalidValue = `throw std::invalid_argument("Invalid value for ${enumType.enumName}");`
+  let fromJSIBody: string
+  let toJSIBody: string
+  let canConvertBody: string
+  if (enumType.jsType === 'union') {
+    const matchCases = (result: (value: number) => string) =>
+      enumType.enumMembers
+        .map(
+          (member) =>
+            `case hashString("${member.stringValue}"): ${result(member.value)}`,
+        )
+        .join('\n')
+    fromJSIBody = `
+if (!value.isString()) { ${invalidValue} }
+const auto string = value.getString(runtime).utf8(runtime);
+switch (hashString(string)) {
+  ${indent(
+    matchCases((raw) => `return ${cppEnumType}::fromRawValue(${raw});`),
+    '  ',
+  )}
+  default: [[unlikely]]
+    ${invalidValue}
 }
-return ${cppEnumType}::fromRawValue(static_cast<int32_t>(JSIConverter<${cppBackingEnumType}>::fromJSI(runtime, value)));
 `.trim()
+    canConvertBody = `
+if (!value.isString()) return false;
+const auto string = value.getString(runtime).utf8(runtime);
+switch (hashString(string)) {
+  ${indent(
+    matchCases(() => 'return true;'),
+    '  ',
+  )}
+  default: return false;
+}
+`.trim()
+    toJSIBody = `
+switch (value.getRawValue()) {
+  ${indent(
+    enumType.enumMembers
+      .map(
+        (member) =>
+          `case ${member.value}: return createJSIString<"${member.stringValue}">(runtime);`,
+      )
+      .join('\n'),
+    '  ',
+  )}
+  default: [[unlikely]]
+    throw std::invalid_argument("Cannot convert ${enumType.enumName} to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
+}
+`.trim()
+  } else {
+    const values = [
+      ...new Set(enumType.enumMembers.map((member) => member.value)),
+    ]
+    const minimum = Math.min(...values)
+    const maximum = Math.max(...values)
+    // Reject NaN, infinities, and out-of-range values before the integer cast.
+    const readInteger = (onInvalid: string) =>
+      `
+if (!value.isNumber()) { ${onInvalid} }
+const double number = value.getNumber();
+if (!(number >= ${minimum} && number <= ${maximum})) { ${onInvalid} }
+const auto integer = static_cast<int32_t>(number);
+if (number != integer) { ${onInvalid} }
+`.trim()
+    fromJSIBody = `
+${readInteger(invalidValue)}
+switch (integer) {
+  ${indent(values.map((raw) => `case ${raw}: return ${cppEnumType}::fromRawValue(${raw});`).join('\n'), '  ')}
+  default: ${invalidValue}
+}
+`.trim()
+    toJSIBody = 'return jsi::Value(value.getRawValue());'
+    const isContiguous = maximum - minimum + 1 === values.length
+    canConvertBody = `
+${readInteger('return false;')}
+${
+  isContiguous
+    ? 'return true;'
+    : `switch (integer) {
+  ${indent(values.map((raw) => `case ${raw}: return true;`).join('\n'), '  ')}
+  default: return false;
+}`
+}
+`.trim()
+  }
   return [
     swiftFile,
     ...createSwiftJSIConverter({
       name: type.name,
       cppType: cppEnumType,
       forwardDeclaration: type.forwardDeclaration,
-      imports: [],
+      imports: [
+        {
+          name: 'NitroModulesCxx/NitroHash.hpp',
+          language: 'c++',
+          space: 'system',
+        },
+        {
+          name: 'NitroModulesCxx/JSIString.hpp',
+          language: 'c++',
+          space: 'system',
+        },
+      ],
       fromJSI: fromJSIBody,
-      toJSI: `return JSIConverter<${cppBackingEnumType}>::toJSI(runtime, static_cast<${cppBackingEnumType}>(value.getRawValue()));`,
-      canConvert: `return JSIConverter<${cppBackingEnumType}>::canConvert(runtime, value);`,
+      toJSI: toJSIBody,
+      canConvert: canConvertBody,
     }),
   ]
 }

@@ -7,23 +7,51 @@
 
 #include "JSIConverter+ResponseType.hpp"
 #include "ReactNitroNetworking-Swift-Cxx-Umbrella.hpp"
-
+#include <NitroModulesCxx/NitroHash.hpp>
+#include <NitroModulesCxx/JSIString.hpp>
 
 namespace margelo::nitro {
 
   ReactNitroNetworking::ResponseType JSIConverter<ReactNitroNetworking::ResponseType>::fromJSI(jsi::Runtime& runtime, const jsi::Value& value) {
-    if (!JSIConverter<margelo::nitro::networking::ResponseType>::canConvert(runtime, value)) {
-      throw std::invalid_argument("Invalid value for ResponseType");
+    if (!value.isString()) { throw std::invalid_argument("Invalid value for ResponseType"); }
+    const auto string = value.getString(runtime).utf8(runtime);
+    switch (hashString(string)) {
+      case hashString("basic"): return ReactNitroNetworking::ResponseType::fromRawValue(0);
+      case hashString("cors"): return ReactNitroNetworking::ResponseType::fromRawValue(1);
+      case hashString("default"): return ReactNitroNetworking::ResponseType::fromRawValue(2);
+      case hashString("error"): return ReactNitroNetworking::ResponseType::fromRawValue(3);
+      case hashString("opaque"): return ReactNitroNetworking::ResponseType::fromRawValue(4);
+      case hashString("opaqueredirect"): return ReactNitroNetworking::ResponseType::fromRawValue(5);
+      default: [[unlikely]]
+        throw std::invalid_argument("Invalid value for ResponseType");
     }
-    return ReactNitroNetworking::ResponseType::fromRawValue(static_cast<int32_t>(JSIConverter<margelo::nitro::networking::ResponseType>::fromJSI(runtime, value)));
   }
 
   jsi::Value JSIConverter<ReactNitroNetworking::ResponseType>::toJSI(jsi::Runtime& runtime, const ReactNitroNetworking::ResponseType& value) {
-    return JSIConverter<margelo::nitro::networking::ResponseType>::toJSI(runtime, static_cast<margelo::nitro::networking::ResponseType>(value.getRawValue()));
+    switch (value.getRawValue()) {
+      case 0: return createJSIString<"basic">(runtime);
+      case 1: return createJSIString<"cors">(runtime);
+      case 2: return createJSIString<"default">(runtime);
+      case 3: return createJSIString<"error">(runtime);
+      case 4: return createJSIString<"opaque">(runtime);
+      case 5: return createJSIString<"opaqueredirect">(runtime);
+      default: [[unlikely]]
+        throw std::invalid_argument("Cannot convert ResponseType to JS - invalid value: " + std::to_string(value.getRawValue()) + "!");
+    }
   }
 
   bool JSIConverter<ReactNitroNetworking::ResponseType>::canConvert(jsi::Runtime& runtime, const jsi::Value& value) {
-    return JSIConverter<margelo::nitro::networking::ResponseType>::canConvert(runtime, value);
+    if (!value.isString()) return false;
+    const auto string = value.getString(runtime).utf8(runtime);
+    switch (hashString(string)) {
+      case hashString("basic"): return true;
+      case hashString("cors"): return true;
+      case hashString("default"): return true;
+      case hashString("error"): return true;
+      case hashString("opaque"): return true;
+      case hashString("opaqueredirect"): return true;
+      default: return false;
+    }
   }
 
 } // namespace margelo::nitro
