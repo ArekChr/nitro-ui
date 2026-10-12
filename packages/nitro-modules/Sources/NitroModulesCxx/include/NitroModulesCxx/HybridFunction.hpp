@@ -24,6 +24,8 @@ struct JSIConverter;
 #include <memory>
 #include <string>
 #include <type_traits>
+#include <typeinfo>
+#include <utility>
 
 namespace margelo::nitro {
 
@@ -230,14 +232,27 @@ private:
 #endif
 
     // 4. Try casting it to our desired target type.
-    std::shared_ptr<THybrid> hybridInstance = std::dynamic_pointer_cast<THybrid>(nativeState);
+    if constexpr (std::is_final_v<THybrid>) {
+      // A final receiver must be the complete object. Validate its exact type, then recover
+      // its address without searching the inheritance hierarchy, even through virtual bases.
+      jsi::NativeState* nativePointer = nativeState.get();
+      if (nativePointer == nullptr || typeid(*nativePointer) != typeid(THybrid)) [[unlikely]] {
+        throw jsi::JSError(runtime, "Cannot " + getHybridFuncDebugInfo<THybrid>(funcKind, funcName) +
+                                        " - `this` has a NativeState, but it's the wrong type!");
+      }
+      auto* pointer = static_cast<THybrid*>(dynamic_cast<void*>(nativePointer));
+      return std::shared_ptr<THybrid>(std::move(nativeState), pointer);
+    } else {
+      // Abstract specs and other extensible receivers still need to accept derived objects.
+      std::shared_ptr<THybrid> hybridInstance = std::dynamic_pointer_cast<THybrid>(nativeState);
 #ifdef NITRO_DEBUG
-    if (hybridInstance == nullptr) [[unlikely]] {
-      throw jsi::JSError(runtime, "Cannot " + getHybridFuncDebugInfo<THybrid>(funcKind, funcName) +
-                                      " - `this` has a NativeState, but it's the wrong type!");
-    }
+      if (hybridInstance == nullptr) [[unlikely]] {
+        throw jsi::JSError(runtime, "Cannot " + getHybridFuncDebugInfo<THybrid>(funcKind, funcName) +
+                                        " - `this` has a NativeState, but it's the wrong type!");
+      }
 #endif
-    return hybridInstance;
+      return hybridInstance;
+    }
   }
 
 private:
