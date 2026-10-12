@@ -14,6 +14,8 @@ import { wrapSwiftType } from '../wrapSwiftType.js'
 import type { SwiftType } from './SwiftType.js'
 import { SwiftNamedType } from './SwiftNamedType.js'
 import { SwiftPromiseType } from './SwiftPromiseType.js'
+import { SwiftResultType } from './SwiftResultType.js'
+import { SwiftVoidType } from './SwiftVoidType.js'
 
 export class SwiftCallbackType extends CallbackType implements SwiftType {
   override readonly returnType: SwiftType
@@ -76,7 +78,8 @@ export class SwiftCallbackType extends CallbackType implements SwiftType {
           if (p.canBePassedByReference) return `const ${cppParameterType}&`
           return cppParameterType
         })
-        return `Callback<${this.returnType.getCode('c++')}(${parameters.join(', ')})>`
+        const returnType = this.returnType.getCode('c++')
+        return `Callback<${returnType}(${parameters.join(', ')})>`
       }
       case 'swift':
         return `${NitroConfig.current.getSwiftBridgeNamespace('swift')}.${this.specializationName}`
@@ -97,6 +100,7 @@ export class SwiftCallbackType extends CallbackType implements SwiftType {
     return [
       ...this.parameters.flatMap((p) => p.requiredCppHelpers),
       ...this.asyncResult.requiredCppHelpers,
+      ...this.syncResult.requiredCppHelpers,
       ...this.createCppHelpers(),
     ]
   }
@@ -132,6 +136,13 @@ export class SwiftCallbackType extends CallbackType implements SwiftType {
     }
     return imports
   }
+  get syncResult(): SwiftResultType {
+    if (this.needsResultPointer) {
+      return new SwiftResultType(new SwiftVoidType())
+    }
+    return new SwiftResultType(this.returnType)
+  }
+
   get needsResultPointer(): boolean {
     return !this.returnType.canImportFromCpp
   }
@@ -144,108 +155,217 @@ export class SwiftCallbackType extends CallbackType implements SwiftType {
 
   private createCppHelpers(): CppHelper[] {
     const alias = this.specializationName
+    const callbackType = this.getCode('c++')
+    const callbackAliasCode = `
+using ${alias} = ${callbackType};
+`.trim()
     const helpers: CppHelper[] = [
       {
         header: {
-          code: `using ${alias} = ${this.getCode('c++')};`,
+          code: callbackAliasCode,
           requiredImports: this.getRequiredImports('c++', 'declaration'),
         },
       },
     ]
-    if (!this.needsAdapter) return helpers
 
     const returnType = this.returnType.getCode('c++')
     const parameters = this.parameters.map((p) => {
       const type = p.getCode('c++')
-      return `${p.canBePassedByReference ? `const ${type}&` : type} ${p.escapedName}`
+      if (p.canBePassedByReference) {
+        return `const ${type}& ${p.escapedName}`
+      }
+      return `${type} ${p.escapedName}`
     })
-    const adapterParameters = this.parameters.map((p, i) =>
-      p.canImportFromCpp
-        ? parameters[i]!
-        : `const void* NON_NULL ${p.escapedName}`
-    )
+    const adapterParameters = this.parameters.map((p, i) => {
+      if (p.canImportFromCpp) return parameters[i]!
+      return `const void* NON_NULL ${p.escapedName}`
+    })
     // Swift storage and its exported C++ wrapper have different layouts.
-    const argumentsCpp = this.parameters.map((p) =>
-      p.canImportFromCpp
-        ? p.escapedName
-        : `NitroModulesAppleSwift::copySwiftValue<${p.getCode('c++')}>(${p.escapedName})`
-    )
+    const argumentsCpp = this.parameters.map((p) => {
+      if (p.canImportFromCpp) return p.escapedName
+      const type = p.getCode('c++')
+      return `NitroModulesAppleSwift::copySwiftValue<${type}>(${p.escapedName})`
+    })
     const callParameters = [`const ${alias}& callback`, ...adapterParameters]
     const invocation = `callback.callSync(${argumentsCpp.join(', ')})`
     const imports = this.getRequiredImports('c++', 'implementation')
-    let syncSignature: string
-    let syncBody: string
-    if (this.needsResultPointer) {
-      syncSignature = `void callSync_${alias}(${[...callParameters, 'void* NON_NULL result'].join(', ')})`
-      syncBody = `NitroModulesAppleSwift::initializeSwiftValue(result, ${invocation});`
-    } else {
-      syncSignature = `${returnType} callSync_${alias}(${callParameters.join(', ')})`
-      syncBody = `return ${invocation};`
-    }
-    const asyncSignature = `Promise<${returnType}> callAsync_${alias}(${callParameters.join(', ')})`
-    const forgetSignature = `void callAndForget_${alias}(${callParameters.join(', ')})`
-    helpers.push(
-      {
-        header: { code: `${syncSignature};`, requiredImports: [] },
-        implementation: {
-          code: `${syncSignature} {\n  ${syncBody}\n}`,
-          requiredImports: imports,
-        },
-      },
-      {
-        header: { code: `${asyncSignature};`, requiredImports: [] },
-        implementation: {
-          code: `${asyncSignature} {\n  return callback.callAsync(${argumentsCpp.join(', ')});\n}`,
-          requiredImports: imports,
-        },
-      },
-      {
-        header: { code: `${forgetSignature};`, requiredImports: [] },
-        implementation: {
-          code: `${forgetSignature} {\n  callback.callAndForget(${argumentsCpp.join(', ')});\n}`,
-          requiredImports: imports,
-        },
-      }
-    )
-
-    const closureParameters = this.needsResultPointer
-      ? ['void* NON_NULL', ...adapterParameters]
-      : adapterParameters
-    const closureArguments = this.needsResultPointer
-      ? ['result', ...this.parameters.map((p) => p.escapedName)]
-      : this.parameters.map((p) => p.escapedName)
-    const closureReturnType = this.needsResultPointer ? 'void' : returnType
-    const closureInvocation = `closure(${closureArguments.join(', ')})`
+    // TODO: Replace this callSync Result bridge with SWIFT_THROWS once
+    // https://github.com/swiftlang/swift/pull/92569 and its dependencies are
+    // merged, available in our minimum Swift toolchain, and support our reference
+    // and aggregate callback signatures. Native Swift callbacks still need the
+    // reverse error bridge below.
+    const syncResultType = this.syncResult.getCode('c++')
+    const syncParameters = [...callParameters]
+    if (this.needsResultPointer) syncParameters.push('void* NON_NULL result')
+    const syncSignature = `${syncResultType} callSync_${alias}(${syncParameters.join(', ')}) noexcept`
     const isVoid = this.returnType.kind === 'void'
-    let body =
-      !isVoid && !this.needsResultPointer
-        ? `result.emplace(${closureInvocation});`
-        : `${closureInvocation};`
-    for (const p of this.parameters.toReversed()) {
-      if (p.canImportFromCpp) continue
-      body = `NitroModulesAppleSwift::withSwiftValue(${p.escapedName}, [&](const void* ${p.escapedName}) {\n  ${indent(body, '  ')}\n});`
+    let swiftToCppSyncBody: string
+    if (isVoid) {
+      swiftToCppSyncBody = `
+${invocation};
+return ${syncResultType}::withValue();
+`.trim()
+    } else {
+      if (this.needsResultPointer) {
+        swiftToCppSyncBody = `
+NitroModulesAppleSwift::initializeSwiftValue(result, ${invocation});
+return ${syncResultType}::withValue();
+`.trim()
+      } else {
+        swiftToCppSyncBody = `
+return ${syncResultType}::withValue(${invocation});
+`.trim()
+      }
+    }
+    const swiftToCppSyncDeclarationCode = `
+${syncSignature};
+`.trim()
+    const swiftToCppSyncImplementationCode = `
+${syncSignature} {
+  try {
+    ${indent(swiftToCppSyncBody, '    ')}
+  } catch (...) {
+    return ${syncResultType}::withError(std::current_exception());
+  }
+}
+`.trim()
+    helpers.push({
+      header: { code: swiftToCppSyncDeclarationCode, requiredImports: [] },
+      implementation: {
+        code: swiftToCppSyncImplementationCode,
+        requiredImports: imports,
+      },
+    })
+    if (this.needsAdapter) {
+      const asyncSignature = `Promise<${returnType}> callAsync_${alias}(${callParameters.join(', ')})`
+      const forgetSignature = `void callAndForget_${alias}(${callParameters.join(', ')})`
+      const swiftToCppAsyncDeclarationCode = `
+${asyncSignature};
+`.trim()
+      const swiftToCppAsyncImplementationCode = `
+${asyncSignature} {
+  return callback.callAsync(${argumentsCpp.join(', ')});
+}
+`.trim()
+      const swiftToCppForgetDeclarationCode = `
+${forgetSignature};
+`.trim()
+      const swiftToCppForgetImplementationCode = `
+${forgetSignature} {
+  callback.callAndForget(${argumentsCpp.join(', ')});
+}
+`.trim()
+      helpers.push(
+        {
+          header: { code: swiftToCppAsyncDeclarationCode, requiredImports: [] },
+          implementation: {
+            code: swiftToCppAsyncImplementationCode,
+            requiredImports: imports,
+          },
+        },
+        {
+          header: {
+            code: swiftToCppForgetDeclarationCode,
+            requiredImports: [],
+          },
+          implementation: {
+            code: swiftToCppForgetImplementationCode,
+            requiredImports: imports,
+          },
+        }
+      )
+    }
+
+    const closureParameters = [...adapterParameters]
+    const closureArguments = this.parameters.map((p) => p.escapedName)
+    if (this.needsResultPointer) {
+      closureParameters.unshift('void* NON_NULL')
+      closureArguments.unshift('result')
+    }
+    let closureInvocation = `closure(${closureArguments.join(', ')})`
+    if (this.needsResultPointer) {
+      closureInvocation = `
+withSwiftResult<${returnType}>([&](void* result) {
+  return ${closureInvocation};
+})
+`.trim()
+    }
+    const resultType = `Result<${returnType}>`
+    const pointerParameters = this.parameters.filter((p) => !p.canImportFromCpp)
+    const needsParameterPointers = pointerParameters.length > 0
+    let resultAccess: string
+    let cppToSwiftBody: string
+    if (needsParameterPointers) {
+      resultAccess = '__result->'
+      cppToSwiftBody = `
+__result.emplace(${closureInvocation});
+`.trim()
+      for (const p of pointerParameters.toReversed()) {
+        // Keep exceptions inside the borrowed Swift pointer scopes until they return.
+        cppToSwiftBody = `
+NitroModulesAppleSwift::withSwiftValue(${p.escapedName}, [&](const void* ${p.escapedName}) {
+  try {
+    ${indent(cppToSwiftBody, '    ')}
+  } catch (...) {
+    __result.emplace(${resultType}::withError(std::current_exception()));
+  }
+});
+`.trim()
+      }
+      cppToSwiftBody = `
+std::optional<${resultType}> __result;
+${cppToSwiftBody}
+`.trim()
+    } else {
+      resultAccess = '__result.'
+      cppToSwiftBody = `
+auto __result = ${closureInvocation};
+`.trim()
+    }
+    cppToSwiftBody = `
+${cppToSwiftBody}
+if (${resultAccess}hasError()) [[unlikely]] {
+  std::rethrow_exception(${resultAccess}error());
+}
+`.trim()
+    if (!isVoid) {
+      cppToSwiftBody = `
+${cppToSwiftBody}
+return std::move(${resultAccess}value());
+`.trim()
+    }
+    const signature = `${alias} create_${alias}(std::function<${syncResultType}(${closureParameters.join(', ')})> closure)`
+    const cppToSwiftDeclarationCode = `
+${signature};
+`.trim()
+    const cppToSwiftImplementationCode = `
+${signature} {
+  return ${alias}::make([closure = std::move(closure)](${parameters.join(', ')}) -> ${returnType} {
+    ${indent(cppToSwiftBody, '    ')}
+  });
+}
+`.trim()
+    const cppToSwiftImports = [...imports]
+    if (needsParameterPointers) {
+      cppToSwiftImports.push({
+        language: 'c++',
+        declaration: { name: 'optional', space: 'system' },
+      })
     }
     if (this.needsResultPointer) {
-      body = `return NitroModulesAppleSwift::makeSwiftValue<${returnType}>([&](void* result) {\n  ${indent(body, '  ')}\n});`
-    } else if (!isVoid) {
-      body = `std::optional<${returnType}> result;\n${body}\nreturn std::move(result).value();`
+      cppToSwiftImports.push({
+        language: 'c++',
+        declaration: {
+          name: 'NitroModulesSwiftBridge/SwiftResult.hpp',
+          space: 'system',
+        },
+      })
     }
-    const signature = `${alias} create_${alias}(std::function<${closureReturnType}(${closureParameters.join(', ')})> closure)`
     helpers.push({
-      header: { code: `${signature};`, requiredImports: [] },
+      header: { code: cppToSwiftDeclarationCode, requiredImports: [] },
       implementation: {
-        code: `${signature} {
-  return ${alias}::make([closure = std::move(closure)](${parameters.join(', ')}) -> ${returnType} {
-    ${indent(body, '    ')}
-  });
-}`,
-        requiredImports: [
-          ...imports,
-          {
-            language: 'c++',
-            declaration: { name: 'optional', space: 'system' },
-          },
-        ],
+        code: cppToSwiftImplementationCode,
+        requiredImports: cppToSwiftImports,
       },
     })
     return helpers

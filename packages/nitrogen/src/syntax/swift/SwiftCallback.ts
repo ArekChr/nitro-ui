@@ -4,12 +4,11 @@ import { createFileMetadataString } from '../helpers.js'
 import type { SourceFile } from '../SourceFile.js'
 import type { SwiftCallbackType } from './types/SwiftCallbackType.js'
 import { getImportsCode } from '../getImportCode.js'
+import { getSwiftImports } from './getSwiftImports.js'
 
 export function createSwiftCallbackBridge(
   type: SwiftCallbackType
 ): SourceFile[] {
-  // Passing self through an imported C++ adapter inside a pointer closure
-  // consumes it in Swift's ownership model. Direct C++ calls can borrow self.
   const swiftClassName = type.specializationName
   const bridgeNamespace = NitroConfig.current.getSwiftBridgeNamespace('swift')
   const swiftParameterTypes = type.type.parameters.map((parameter) =>
@@ -17,6 +16,8 @@ export function createSwiftCallbackBridge(
   )
   const swiftReturnType = type.type.returnType.getCode('swift')
   const swiftBridgedReturnType = type.returnType.getCode('swift')
+  const swiftAsyncResultType = type.asyncResult.getCode('swift')
+  const swiftResultType = `bridge.${type.syncResult.specializationName}`
   const isVoid = type.returnType.kind === 'void'
   const needsResultPointer = type.needsResultPointer
   const needsAdapter = type.needsAdapter
@@ -25,134 +26,161 @@ export function createSwiftCallbackBridge(
     if (type.parameters.length === 1) argument = 'arguments'
     return { parameter, argument: parameter.fromSwift(argument) }
   })
-  let callSyncBody: string
-  let callAsyncBody: string
-  let callAndForgetBody: string
-  let initializerBody: string
-  if (!needsAdapter) {
-    // Swift can call the C++ specialization directly.
-    const swiftCallArguments = swiftArguments
-      .map(({ argument }) => argument)
-      .join(', ')
-    const callSync = `__callSync(${swiftCallArguments})`
-    callSyncBody = `return ${type.returnType.toSwift(callSync)}`
-    callAsyncBody = `return __callAsync(${swiftCallArguments})`
-    callAndForgetBody = `__callAndForget(${swiftCallArguments})`
-
-    const closureParameterDeclarations = type.parameters.map(
-      (parameter) => `${parameter.escapedName}: ${parameter.getCode('swift')}`
-    )
-    const closureArguments = type.parameters.map((parameter) =>
-      parameter.toSwift(`${parameter.escapedName}`)
-    )
-    const closureInvocation = `closure(${closureArguments.join(', ')})`
-    let closureBody = type.returnType.fromSwift(closureInvocation)
-    if (!isVoid) closureBody = `return ${closureBody}`
-    initializerBody = `
-self = Self.make(.init { (${closureParameterDeclarations.join(', ')}) -> ${swiftBridgedReturnType} in
-  ${indent(closureBody, '  ')}
-})
+  const swiftAdapterParameterArguments = swiftArguments.map(
+    ({ parameter, argument }) => {
+      if (parameter.canImportFromCpp) return argument
+      return parameter.escapedName
+    }
+  )
+  const swiftAdapterArguments = ['self', ...swiftAdapterParameterArguments]
+  const cppToSwiftErrorCode = `
+if __result.hasError() {
+  throw RuntimeError.from(cppError: __result.error())
+}
+`.trim()
+  let swiftToCppCallSyncCode: string
+  if (needsResultPointer) {
+    const callSyncArguments = [...swiftAdapterArguments, 'result.baseAddress!']
+    const swiftResult = type.returnType.toSwift('value')
+    swiftToCppCallSyncCode = `
+return try withUnsafeTemporaryAllocation(of: ${swiftBridgedReturnType}.self, capacity: 1) { (result: UnsafeMutableBufferPointer<${swiftBridgedReturnType}>) -> Return in
+  let __result = bridge.callSync_${swiftClassName}(${callSyncArguments.join(', ')})
+  ${indent(cppToSwiftErrorCode, '  ')}
+  let value = result.baseAddress!.move()
+  return ${swiftResult}
+}
 `.trim()
   } else {
-    // Swift-native values cross the C++ adapter signatures through borrowed pointers.
-    const swiftAdapterArguments = [
-      'self',
-      ...swiftArguments.map(({ parameter, argument }) => {
-        if (parameter.canImportFromCpp) return argument
-        return `${parameter.escapedName}`
-      }),
-    ]
-
-    if (needsResultPointer) {
-      const callSyncArguments = [
-        ...swiftAdapterArguments,
-        'result.baseAddress!',
-      ]
-      callSyncBody = `
-return withUnsafeTemporaryAllocation(of: ${swiftBridgedReturnType}.self, capacity: 1) { (result: UnsafeMutableBufferPointer<${swiftBridgedReturnType}>) -> Return in
-  bridge.callSync_${swiftClassName}(${callSyncArguments.join(', ')})
-  let value = result.baseAddress!.move()
-  return ${type.returnType.toSwift('value')}
-}
-`.trim()
-    } else {
-      const callSync = `bridge.callSync_${swiftClassName}(${swiftAdapterArguments.join(', ')})`
-      callSyncBody = `return ${type.returnType.toSwift(callSync)}`
-    }
-
-    callAsyncBody = `return bridge.callAsync_${swiftClassName}(${swiftAdapterArguments.join(', ')})`
-    callAndForgetBody = `bridge.callAndForget_${swiftClassName}(${swiftAdapterArguments.join(', ')})`
-
-    // Each pointer borrows its argument for this invocation only.
-    for (const { parameter, argument } of swiftArguments.toReversed()) {
-      if (parameter.canImportFromCpp) continue
-      callSyncBody = `
-return withUnsafePointer(to: ${argument}) { (${parameter.escapedName}: UnsafePointer<${parameter.getCode('swift')}>) -> Return in
-  ${indent(callSyncBody, '  ')}
-}
-`.trim()
-      callAsyncBody = `
-return withUnsafePointer(to: ${argument}) { (${parameter.escapedName}: UnsafePointer<${parameter.getCode('swift')}>) -> AsyncResult in
-  ${indent(callAsyncBody, '  ')}
-}
-`.trim()
-      callAndForgetBody = `
-return withUnsafePointer(to: ${argument}) { (${parameter.escapedName}: UnsafePointer<${parameter.getCode('swift')}>) -> Void in
-  ${indent(callAndForgetBody, '  ')}
-}
+    let cppToSwiftReturnCode = ''
+    if (!isVoid) {
+      const swiftResult = type.returnType.toSwift('__result.copyValue()')
+      cppToSwiftReturnCode = `
+return ${swiftResult}
 `.trim()
     }
-
-    const swiftClosureArguments = type.parameters.map((p) =>
-      p.toSwift(
-        p.canImportFromCpp
-          ? p.escapedName
-          : `${p.escapedName}!.load(as: ${p.getCode('swift')}.self)`
-      )
-    )
-    const swiftClosureParameterDeclarations = type.parameters.map(
-      (p) =>
-        `${p.escapedName}: ${p.canImportFromCpp ? p.getCode('swift') : 'UnsafeRawPointer?'}`
-    )
-    const swiftClosureReturnType = needsResultPointer
-      ? 'Void'
-      : swiftBridgedReturnType
-    if (needsResultPointer)
-      swiftClosureParameterDeclarations.unshift(
-        'result: UnsafeMutableRawPointer?'
-      )
-    const swiftClosureInvocation = `closure(${swiftClosureArguments.join(', ')})`
-    let swiftClosureBody = type.returnType.fromSwift(swiftClosureInvocation)
-    if (needsResultPointer) {
-      swiftClosureBody = `
-let value = ${swiftClosureBody}
-result!.assumingMemoryBound(to: ${swiftBridgedReturnType}.self).initialize(to: value)
-`.trim()
-    } else if (!isVoid) {
-      swiftClosureBody = `return ${swiftClosureBody}`
-    }
-    initializerBody = `
-self = bridge.create_${swiftClassName}(.init { (${swiftClosureParameterDeclarations.join(', ')}) -> ${swiftClosureReturnType} in
-  ${indent(swiftClosureBody, '  ')}
-})
+    swiftToCppCallSyncCode = `
+let __result = bridge.callSync_${swiftClassName}(${swiftAdapterArguments.join(', ')})
+${cppToSwiftErrorCode}
+${cppToSwiftReturnCode}
 `.trim()
   }
 
+  let swiftToCppCallAsyncCode: string
+  let swiftToCppCallAndForgetCode: string
+  let callingConvention: string
+  if (needsAdapter) {
+    // Capturing self in pointer closures around C++ adapters consumes it in
+    // Swift's ownership model.
+    callingConvention = ''
+    swiftToCppCallAsyncCode = `
+return bridge.callAsync_${swiftClassName}(${swiftAdapterArguments.join(', ')})
+`.trim()
+    swiftToCppCallAndForgetCode = `
+bridge.callAndForget_${swiftClassName}(${swiftAdapterArguments.join(', ')})
+`.trim()
+  } else {
+    callingConvention = 'borrowing '
+    const swiftCallArguments = swiftArguments.map(({ argument }) => argument)
+    swiftToCppCallAsyncCode = `
+return __callAsync(${swiftCallArguments.join(', ')})
+`.trim()
+    swiftToCppCallAndForgetCode = `
+__callAndForget(${swiftCallArguments.join(', ')})
+`.trim()
+  }
+
+  // Each pointer borrows its argument for this invocation only.
+  const reversedSwiftArguments = swiftArguments.toReversed()
+  for (const { parameter, argument } of reversedSwiftArguments) {
+    if (parameter.canImportFromCpp) continue
+    const swiftParameterType = parameter.getCode('swift')
+    swiftToCppCallSyncCode = `
+return try withUnsafePointer(to: ${argument}) { (${parameter.escapedName}: UnsafePointer<${swiftParameterType}>) -> Return in
+  ${indent(swiftToCppCallSyncCode, '  ')}
+}
+`.trim()
+    swiftToCppCallAsyncCode = `
+return withUnsafePointer(to: ${argument}) { (${parameter.escapedName}: UnsafePointer<${swiftParameterType}>) -> AsyncResult in
+  ${indent(swiftToCppCallAsyncCode, '  ')}
+}
+`.trim()
+    swiftToCppCallAndForgetCode = `
+return withUnsafePointer(to: ${argument}) { (${parameter.escapedName}: UnsafePointer<${swiftParameterType}>) -> Void in
+  ${indent(swiftToCppCallAndForgetCode, '  ')}
+}
+`.trim()
+  }
+
+  const swiftClosureArguments = type.parameters.map((parameter) => {
+    let argument = parameter.escapedName
+    if (!parameter.canImportFromCpp) {
+      const swiftParameterType = parameter.getCode('swift')
+      argument = `${parameter.escapedName}!.load(as: ${swiftParameterType}.self)`
+    }
+    return parameter.toSwift(argument)
+  })
+  const closureParameterDeclarations = type.parameters.map((parameter) => {
+    let swiftParameterType = parameter.getCode('swift')
+    if (!parameter.canImportFromCpp) {
+      swiftParameterType = 'UnsafeRawPointer?'
+    }
+    return `${parameter.escapedName}: ${swiftParameterType}`
+  })
+  if (needsResultPointer) {
+    closureParameterDeclarations.unshift('result: UnsafeMutableRawPointer?')
+  }
+  const closureInvocation = `try closure(${swiftClosureArguments.join(', ')})`
+  let cppToSwiftClosureCode: string
+  if (isVoid) {
+    cppToSwiftClosureCode = `
+${closureInvocation}
+return ${swiftResultType}.withValue()
+`.trim()
+  } else {
+    const convertedValue = type.returnType.fromSwift('value')
+    if (needsResultPointer) {
+      cppToSwiftClosureCode = `
+let value = ${closureInvocation}
+result!.assumingMemoryBound(to: ${swiftBridgedReturnType}.self).initialize(to: ${convertedValue})
+return ${swiftResultType}.withValue()
+`.trim()
+    } else {
+      cppToSwiftClosureCode = `
+let value = ${closureInvocation}
+return ${swiftResultType}.withValue(${convertedValue})
+`.trim()
+    }
+  }
+  const swiftToCppInitializerCode = `
+self = bridge.create_${swiftClassName}(.init { (${closureParameterDeclarations.join(', ')}) -> ${swiftResultType} in
+  do {
+    ${indent(cppToSwiftClosureCode, '    ')}
+  } catch {
+    return ${swiftResultType}.withError(error.toCpp())
+  }
+})
+`.trim()
+
   const swiftClosureParameterNames = type.parameters.map(
-    (parameter) => `${parameter.escapedName}`
+    (parameter) => parameter.escapedName
   )
   const swiftClosureParameterDeclarations = type.type.parameters.map(
-    (parameter, index) => `param${index}: ${parameter.getCode('swift')}`
+    (parameter, index) => {
+      const swiftParameterType = parameter.getCode('swift')
+      return `param${index}: ${swiftParameterType}`
+    }
   )
+  const publicSwiftTypes = [type.type, type, type.asyncResult]
+  const wrappedSwiftTypes = [
+    type.returnType,
+    ...type.parameters,
+    type.syncResult,
+  ]
   const swiftImports = getImportsCode([
     { language: 'swift', name: 'NitroModulesAppleSwift', access: 'public' },
     { language: 'swift', name: 'CxxStdlib', access: 'internal' },
-    {
-      language: 'swift',
-      name: `${NitroConfig.current.getIosModuleName()}AppleCxx`,
-      access: 'public',
-    },
-    ...type.type.getRequiredImports('swift'),
+    ...getSwiftImports(publicSwiftTypes, 'public'),
+    ...getSwiftImports(wrappedSwiftTypes, 'internal'),
   ])
   const swiftCode = `
 ${createFileMetadataString(`${swiftClassName}.swift`)}
@@ -164,26 +192,26 @@ public typealias ${swiftClassName} = ${bridgeNamespace}.${swiftClassName}
 extension ${swiftClassName}: Callback {
   public typealias Arguments = (${swiftParameterTypes.join(', ')})
   public typealias Return = ${swiftReturnType}
-  public typealias AsyncResult = ${type.asyncResult.getCode('swift')}
+  public typealias AsyncResult = ${swiftAsyncResultType}
   private typealias bridge = ${bridgeNamespace}
 
-  public ${needsAdapter ? '' : 'borrowing '}func callSync(_ arguments: Arguments) -> Return {
-    ${indent(callSyncBody, '    ')}
+  public ${callingConvention}func callSync(_ arguments: Arguments) throws -> Return {
+    ${indent(swiftToCppCallSyncCode, '    ')}
   }
-  public ${needsAdapter ? '' : 'borrowing '}func callAsync(_ arguments: Arguments) -> AsyncResult {
-    ${indent(callAsyncBody, '    ')}
+  public ${callingConvention}func callAsync(_ arguments: Arguments) -> AsyncResult {
+    ${indent(swiftToCppCallAsyncCode, '    ')}
   }
-  public ${needsAdapter ? '' : 'borrowing '}func callAndForget(_ arguments: Arguments) {
-    ${indent(callAndForgetBody, '    ')}
+  public ${callingConvention}func callAndForget(_ arguments: Arguments) {
+    ${indent(swiftToCppCallAndForgetCode, '    ')}
   }
-  public init(_ closure: @escaping (${swiftParameterTypes.join(', ')}) -> Return) {
-    ${indent(initializerBody, '    ')}
+  public init(_ closure: @escaping (${swiftParameterTypes.join(', ')}) throws -> Return) {
+    ${indent(swiftToCppInitializerCode, '    ')}
   }
 }
 
 extension Callback<(${swiftParameterTypes.join(', ')}), ${swiftReturnType}> where Self == ${swiftClassName} {
   /// Creates a native callback from an escaping Swift closure.
-  public static func native(_ closure: @escaping (${swiftParameterTypes.join(', ')}) -> ${swiftReturnType}) -> Self {
+  public static func native(_ closure: @escaping (${swiftParameterTypes.join(', ')}) throws -> ${swiftReturnType}) -> Self {
     return Self(closure)
   }
 }
@@ -194,7 +222,7 @@ extension Callback<(${swiftParameterTypes.join(', ')}), ${swiftReturnType}> {
       return value
     }
     return ${swiftClassName} { (${swiftClosureParameterDeclarations.join(', ')}) -> ${swiftReturnType} in
-      self.callSync((${swiftClosureParameterNames.join(', ')}))
+      try self.callSync((${swiftClosureParameterNames.join(', ')}))
     }
   }
 }
