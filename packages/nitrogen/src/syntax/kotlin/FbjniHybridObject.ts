@@ -3,11 +3,13 @@ import { getAllTypes } from '../getAllTypes.js'
 import { getHybridObjectName } from '../getHybridObjectName.js'
 import { createFileMetadataString, isNotDuplicate } from '../helpers.js'
 import type { HybridObjectSpec } from '../HybridObjectSpec.js'
-import { InstanceMethod } from '../InstanceMethod.js'
-import type { Property } from '../Property.js'
 import type { SourceFile, SourceImport } from '../SourceFile.js'
 import type { Type } from '../types/Type.js'
 import { addJNINativeRegistration } from './JNINativeRegistrations.js'
+import {
+  getKotlinPropertyAccessors,
+  KotlinInstanceMethod,
+} from './KotlinInstanceMethod.js'
 import { wrapKotlinType } from './wrapKotlinType.js'
 import { getImportCode } from '../getImportCode.js'
 
@@ -26,18 +28,19 @@ export function createFbjniHybridObject(spec: HybridObjectSpec): SourceFile[] {
     ...spec.methods,
     ...spec.baseTypes.flatMap((base) => base.methods),
   ]
-  const methods = nativeMethods.map(
+  const propertyDefinitions = properties
+    .flatMap(getKotlinPropertyAccessors)
+    .flatMap((accessor) => accessor.createBridge().cppMethods)
+  const methodDefinitions = nativeMethods.flatMap(
     (method) =>
-      new InstanceMethod(method.name, method.returnType, method.parameters, {
-        override: true,
-      })
+      new KotlinInstanceMethod({ method: method }).createBridge().cppMethods
   )
 
-  const propertiesDecl = properties
-    .map((p) => p.getCode('c++', { override: true }))
+  const propertiesDecl = propertyDefinitions
+    .map(({ method }) => method.getDeclaration('c++'))
     .join('\n')
-  const methodsDecl = methods
-    .map((method) => method.getDeclaration('c++'))
+  const methodsDecl = methodDefinitions
+    .map(({ method }) => method.getDeclaration('c++'))
     .join('\n')
   const jniClassDescriptor = spec.config.getAndroidPackage(
     'c++/jni',
@@ -152,11 +155,23 @@ namespace ${cxxNamespace} {
     },
   })
 
-  const propertiesImpl = properties
-    .map((m) => getFbjniPropertyForwardImplementation(spec, m))
+  const propertiesImpl = propertyDefinitions
+    .map(({ method, body }) =>
+      method.getDefinition('c++', {
+        placement: 'out-of-class',
+        className: name.JHybridTSpec,
+        body: body,
+      })
+    )
     .join('\n')
-  const methodsImpl = methods
-    .map((m) => getFbjniMethodForwardImplementation(spec, m, m.name))
+  const methodsImpl = methodDefinitions
+    .map(({ method, body }) =>
+      method.getDefinition('c++', {
+        placement: 'out-of-class',
+        className: name.JHybridTSpec,
+        body: body,
+      })
+    )
     .join('\n')
   const allTypes = getAllTypes(spec)
   allTypes.push(...getAllBaseTypes(spec)) // <-- remember, we copy all base methods & properties over too
@@ -227,92 +242,6 @@ namespace ${cxxNamespace} {
     platform: 'android',
   })
   return files
-}
-
-function getFbjniMethodForwardImplementation(
-  spec: HybridObjectSpec,
-  method: InstanceMethod,
-  jniMethodName: string
-): string {
-  const name = getHybridObjectName(spec.name)
-
-  const returnJNI = wrapKotlinType(method.returnType)
-  const parameters = method.parameters.map((p) => ({
-    name: p.name,
-    type: wrapKotlinType(p.type),
-  }))
-  const requiresBridge =
-    returnJNI.needsKotlinConversion ||
-    parameters.some((p) => p.type.needsKotlinConversion)
-  const methodName = requiresBridge ? `${jniMethodName}_cxx` : jniMethodName
-
-  const returnType = returnJNI.getCode('c++', { context: 'return' })
-  const paramsTypes = parameters
-    .map((p) => {
-      const type = p.type.getCode('c++', { context: 'parameter' })
-      return `${type} /* ${p.name} */`
-    })
-    .join(', ')
-  const cxxSignature = `${returnType}(${paramsTypes})`
-
-  const paramsForward = parameters.map((p) =>
-    p.type.convert(p.name, { from: 'c++', to: 'kotlin', in: 'c++' })
-  )
-  paramsForward.unshift('_javaPart') // <-- first param is always Java `this`
-
-  let body: string
-  if (returnJNI.kind !== 'void') {
-    const cppResult = returnJNI.convert('__result', {
-      from: 'kotlin',
-      to: 'c++',
-      in: 'c++',
-    })
-    // return something - we need to parse it
-    body = `
-static const auto method = _javaPart->javaClassStatic()->getMethod<${cxxSignature}>("${methodName}");
-auto __result = method(${paramsForward.join(', ')});
-return ${cppResult};
-    `
-  } else {
-    // void method. no return
-    body = `
-static const auto method = _javaPart->javaClassStatic()->getMethod<${cxxSignature}>("${methodName}");
-method(${paramsForward.join(', ')});
-   `
-  }
-  const code = method.getDefinition('c++', {
-    placement: 'out-of-class',
-    className: name.JHybridTSpec,
-    body: body.trim(),
-  })
-  return code
-}
-
-function getFbjniPropertyForwardImplementation(
-  spec: HybridObjectSpec,
-  property: Property
-): string {
-  const methods: string[] = []
-
-  // getter
-  const getter = getFbjniMethodForwardImplementation(
-    spec,
-    property.cppGetter,
-    property.getGetterName('jvm')
-  )
-  methods.push(getter)
-
-  if (property.cppSetter != null) {
-    // setter
-    const setter = getFbjniMethodForwardImplementation(
-      spec,
-      property.cppSetter,
-      property.getSetterName('jvm')
-    )
-    methods.push(setter)
-  }
-
-  return methods.join('\n')
 }
 
 function getAllBaseTypes(spec: HybridObjectSpec): Type[] {
