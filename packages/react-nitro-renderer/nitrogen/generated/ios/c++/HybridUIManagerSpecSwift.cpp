@@ -46,13 +46,15 @@ namespace margelo::nitro::renderer {
     return ReactNitroRenderer::HybridLabelSpec_cxx::fromUnsafe(__result.value());
   }
 
-  void HybridUIManagerSpecSwift::loadHybridMethods() {
-
-    HybridUIManagerSpec::loadHybridMethods();
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridMethod("createView", &HybridUIManagerSpecSwift::createView_Swift);
-      prototype.registerHybridMethod("createLabel", &HybridUIManagerSpecSwift::createLabel_Swift);
-    });
+  const std::shared_ptr<const Prototype>& HybridUIManagerSpecSwift::HybridPrototype::get() {
+    static const auto prototype = Prototype::create<HybridUIManagerSpecSwift>(
+      HybridObject::HybridPrototype::get(),
+      [](Prototype& prototype) {
+        prototype.registerHybridMethod("createView", &HybridUIManagerSpecSwift::createView_Swift);
+        prototype.registerHybridMethod("createLabel", &HybridUIManagerSpecSwift::createLabel_Swift);
+      }
+    );
+    return prototype;
   }
 
 } // namespace margelo::nitro::renderer

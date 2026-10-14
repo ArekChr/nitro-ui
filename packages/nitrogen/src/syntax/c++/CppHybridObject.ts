@@ -7,6 +7,21 @@ import { HybridObjectType } from '../types/HybridObjectType.js'
 import { getImportCode } from '../getImportCode.js'
 
 export function createCppHybridObject(spec: HybridObjectSpec): SourceFile[] {
+  if (spec.baseTypes.length > 1) {
+    throw new Error(`${spec.name} cannot extend multiple HybridObjects. Use a single base class.`)
+  }
+  const baseSpec = spec.baseTypes.at(0)
+  let prototypeBase: string
+  if (baseSpec != null) {
+    const baseName = getHybridObjectName(baseSpec.name).HybridTSpec
+    if (baseSpec.config.isExternalConfig) {
+      prototypeBase = baseSpec.config.getCxxNamespace('c++', baseName)
+    } else {
+      prototypeBase = baseName
+    }
+  } else {
+    prototypeBase = 'HybridObject'
+  }
   // Extra includes
   const extraFiles = [
     ...spec.properties.flatMap((p) => p.getExtraFiles()),
@@ -21,6 +36,13 @@ export function createCppHybridObject(spec: HybridObjectSpec): SourceFile[] {
       language: 'c++',
       declaration: {
         name: 'NitroModulesCxx/HybridObject.hpp',
+        space: 'system',
+      },
+    },
+    {
+      language: 'c++',
+      declaration: {
+        name: 'NitroModulesCxx/Prototype.hpp',
         space: 'system',
       },
     },
@@ -72,14 +94,19 @@ namespace ${cxxNamespace} {
    * You must explicitly call \`HybridObject\`'s constructor yourself, because it is virtual.
    * @example
    * \`\`\`cpp
-   * class ${name.HybridT}: public ${name.HybridTSpec} {
+   * class ${name.HybridT} : public ${name.HybridTSpec} {
    * public:
    *   ${name.HybridT}(...): HybridObject(TAG) { ... }
    *   // ...
    * };
    * \`\`\`
    */
-  class ${name.HybridTSpec}: ${bases.join(', ')} {
+  class ${name.HybridTSpec} : ${bases.join(', ')} {
+    public:
+      struct HybridPrototype : ${prototypeBase}::HybridPrototype {
+        static const std::shared_ptr<const Prototype>& get();
+      };
+
     public:
       // Constructor
       explicit ${name.HybridTSpec}(): HybridObject(TAG) { }
@@ -97,7 +124,9 @@ namespace ${cxxNamespace} {
 
     protected:
       // Hybrid Setup
-      void loadHybridMethods() override;
+      const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+        return HybridPrototype::get();
+      }
 
     protected:
       // Tag for logging
@@ -130,14 +159,6 @@ namespace ${cxxNamespace} {
     )
   }
 
-  const basePrototypeRegistrations = ['HybridObject::loadHybridMethods();']
-  for (const base of spec.baseTypes) {
-    const hybridObjectName = getHybridObjectName(base.name)
-    basePrototypeRegistrations.push(
-      `${hybridObjectName.HybridTSpec}::loadHybridMethods();`
-    )
-  }
-
   const cppBodyCode = `
 ${createFileMetadataString(`${name.HybridTSpec}.cpp`)}
 
@@ -145,13 +166,14 @@ ${cppImplementationIncludes.join('\n')}
 
 namespace ${cxxNamespace} {
 
-  void ${name.HybridTSpec}::loadHybridMethods() {
-    // load base methods/properties
-    ${indent(basePrototypeRegistrations.join('\n'), '    ')}
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      ${indent(registrations.join('\n'), '      ')}
-    });
+  const std::shared_ptr<const Prototype>& ${name.HybridTSpec}::HybridPrototype::get() {
+    static const auto prototype = Prototype::create<${name.HybridTSpec}>(
+      ${prototypeBase}::HybridPrototype::get(),
+      [](Prototype& prototype) {
+        ${indent(registrations.join('\n'), '        ')}
+      }
+    );
+    return prototype;
   }
 
 } // namespace ${cxxNamespace}

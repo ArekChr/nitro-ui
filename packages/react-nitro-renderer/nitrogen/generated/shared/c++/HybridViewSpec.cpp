@@ -12,20 +12,21 @@
 
 namespace margelo::nitro::renderer {
 
-  void HybridViewSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridGetter("yogaNodePtr", &HybridViewSpec::getYogaNodePtr);
-      prototype.registerHybridGetter("backgroundColor", &HybridViewSpec::getBackgroundColor);
-      prototype.registerHybridMethod("getFrame", &HybridViewSpec::getFrame);
-      prototype.registerHybridMethod("setFrame", &HybridViewSpec::setFrame);
-      prototype.registerHybridMethod("setBackgroundColor", &HybridViewSpec::setBackgroundColor);
-      prototype.registerHybridMethod("appendChild", &HybridViewSpec::appendChild);
-      prototype.registerHybridMethod("insertBefore", &HybridViewSpec::insertBefore);
-      prototype.registerHybridMethod("removeChild", &HybridViewSpec::removeChild);
-    });
+  const std::shared_ptr<const Prototype>& HybridViewSpec::HybridPrototype::get() {
+    static const auto prototype = Prototype::create<HybridViewSpec>(
+      HybridObject::HybridPrototype::get(),
+      [](Prototype& prototype) {
+        prototype.registerHybridGetter("yogaNodePtr", &HybridViewSpec::getYogaNodePtr);
+        prototype.registerHybridGetter("backgroundColor", &HybridViewSpec::getBackgroundColor);
+        prototype.registerHybridMethod("getFrame", &HybridViewSpec::getFrame);
+        prototype.registerHybridMethod("setFrame", &HybridViewSpec::setFrame);
+        prototype.registerHybridMethod("setBackgroundColor", &HybridViewSpec::setBackgroundColor);
+        prototype.registerHybridMethod("appendChild", &HybridViewSpec::appendChild);
+        prototype.registerHybridMethod("insertBefore", &HybridViewSpec::insertBefore);
+        prototype.registerHybridMethod("removeChild", &HybridViewSpec::removeChild);
+      }
+    );
+    return prototype;
   }
 
 } // namespace margelo::nitro::renderer

@@ -11,15 +11,15 @@
 
 namespace margelo::nitro::renderer {
 
-  void HybridLabelSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    HybridViewSpec::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridGetter("text", &HybridLabelSpec::getText);
-      prototype.registerHybridSetter("text", &HybridLabelSpec::setText);
-    });
+  const std::shared_ptr<const Prototype>& HybridLabelSpec::HybridPrototype::get() {
+    static const auto prototype = Prototype::create<HybridLabelSpec>(
+      HybridViewSpec::HybridPrototype::get(),
+      [](Prototype& prototype) {
+        prototype.registerHybridGetter("text", &HybridLabelSpec::getText);
+        prototype.registerHybridSetter("text", &HybridLabelSpec::setText);
+      }
+    );
+    return prototype;
   }
 
 } // namespace margelo::nitro::renderer

@@ -24,7 +24,14 @@ export function createSwiftHybridObjectCxxBridge(
     name: getHybridObjectName(base.hybridObjectName),
     type: base,
   }))
+  const baseHybridObject = baseHybridObjects.at(0)
   const hasBase = baseHybridObjects.length > 0
+  let prototypeBase: string
+  if (baseHybridObject != null) {
+    prototypeBase = baseHybridObject.name.HybridTSpecSwift
+  } else {
+    prototypeBase = 'HybridObject'
+  }
   const cppHeaderDeclarations: string[] = []
   const cppMethodImplementations: string[] = []
   const swiftMethodImplementations: string[] = []
@@ -220,7 +227,12 @@ open class ${hybridObjectNames.HybridTSpecCxx}${hasBase ? `: ${baseHybridObjects
  * Once Swift can inherit from C++ classes, the Swift implementation could
  * inherit ${hybridObjectNames.HybridTSpec} directly to simplify this structure.
  */
-class ${hybridObjectNames.HybridTSpecSwift}: ${cppBaseClasses.join(', ')} {
+class ${hybridObjectNames.HybridTSpecSwift} : ${cppBaseClasses.join(', ')} {
+public:
+  struct HybridPrototype : ${prototypeBase}::HybridPrototype {
+    static const std::shared_ptr<const Prototype>& get();
+  };
+
 public:
   // Constructor from a Swift instance
   explicit ${hybridObjectNames.HybridTSpecSwift}(const ${swiftModuleName}::${hybridObjectNames.HybridTSpecCxx}& swiftPart):
@@ -248,17 +260,29 @@ public:
   ${indent(cppHeaderDeclarations.join('\n'), '  ')}
 
 protected:
-  void loadHybridMethods() override;
+  const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+    return HybridPrototype::get();
+  }
 
 private:
   ${swiftModuleName}::${hybridObjectNames.HybridTSpecCxx} _swiftPart;
 };
 `.trim()
+  const cppPrototypeInclude = getImportsCode([
+    {
+      language: 'c++',
+      declaration: {
+        name: 'NitroModulesCxx/Prototype.hpp',
+        space: 'system',
+      },
+    },
+  ])
   const cppHeaderCode = `
 ${createFileMetadataString(`${hybridObjectNames.HybridTSpecSwift}.hpp`)}
 
 #pragma once
 
+${cppPrototypeInclude}
 #include "${hybridObjectNames.HybridTSpec}.hpp"
 ${baseHybridObjects.map((b) => `#include "${b.name.HybridTSpecSwift}.hpp"`).join('\n')}
 
@@ -278,13 +302,16 @@ std::string ${hybridObjectNames.HybridTSpecSwift}::toString() {
 
 ${cppMethodImplementations.join('\n\n')}
 
-void ${hybridObjectNames.HybridTSpecSwift}::loadHybridMethods() {
-  ${baseHybridObjects.map((b) => `${b.name.HybridTSpecSwift}::loadHybridMethods();`).join('\n  ')}
-  ${hybridObjectNames.HybridTSpec}::loadHybridMethods();
-  registerHybrids(this, [](Prototype& prototype) {
-    ${indent(cppMethodRegistrations.join('\n'), '    ')}
-  });
+const std::shared_ptr<const Prototype>& ${hybridObjectNames.HybridTSpecSwift}::HybridPrototype::get() {
+  static const auto prototype = Prototype::create<${hybridObjectNames.HybridTSpecSwift}>(
+    ${prototypeBase}::HybridPrototype::get(),
+    [](Prototype& prototype) {
+      ${indent(cppMethodRegistrations.join('\n'), '      ')}
+    }
+  );
+  return prototype;
 }
+
 `.trim()
   const cppImplementationCode = `
 ${createFileMetadataString(`${hybridObjectNames.HybridTSpecSwift}.cpp`)}

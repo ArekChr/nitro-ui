@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <NitroModulesCxx/Prototype.hpp>
 #include "HybridWindowSceneSpec.hpp"
 
 
@@ -24,7 +25,12 @@ namespace margelo::nitro::renderer {
    * Once Swift can inherit from C++ classes, the Swift implementation could
    * inherit HybridWindowSceneSpec directly to simplify this structure.
    */
-  class HybridWindowSceneSpecSwift: public virtual HybridWindowSceneSpec {
+  class HybridWindowSceneSpecSwift : public virtual HybridWindowSceneSpec {
+  public:
+    struct HybridPrototype : HybridObject::HybridPrototype {
+      static const std::shared_ptr<const Prototype>& get();
+    };
+
   public:
     // Constructor from a Swift instance
     explicit HybridWindowSceneSpecSwift(const ReactNitroRenderer::HybridWindowSceneSpec_cxx& swiftPart):
@@ -56,7 +62,9 @@ namespace margelo::nitro::renderer {
     // Methods
 
   protected:
-    void loadHybridMethods() override;
+    const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+      return HybridPrototype::get();
+    }
 
   private:
     ReactNitroRenderer::HybridWindowSceneSpec_cxx _swiftPart;

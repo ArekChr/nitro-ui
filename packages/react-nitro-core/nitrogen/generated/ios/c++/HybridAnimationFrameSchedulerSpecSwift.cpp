@@ -44,13 +44,15 @@ namespace margelo::nitro::core {
     }
   }
 
-  void HybridAnimationFrameSchedulerSpecSwift::loadHybridMethods() {
-
-    HybridAnimationFrameSchedulerSpec::loadHybridMethods();
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridMethod("requestAnimationFrame", &HybridAnimationFrameSchedulerSpecSwift::requestAnimationFrame_Swift);
-      prototype.registerHybridMethod("cancelAnimationFrame", &HybridAnimationFrameSchedulerSpecSwift::cancelAnimationFrame_Swift);
-    });
+  const std::shared_ptr<const Prototype>& HybridAnimationFrameSchedulerSpecSwift::HybridPrototype::get() {
+    static const auto prototype = Prototype::create<HybridAnimationFrameSchedulerSpecSwift>(
+      HybridObject::HybridPrototype::get(),
+      [](Prototype& prototype) {
+        prototype.registerHybridMethod("requestAnimationFrame", &HybridAnimationFrameSchedulerSpecSwift::requestAnimationFrame_Swift);
+        prototype.registerHybridMethod("cancelAnimationFrame", &HybridAnimationFrameSchedulerSpecSwift::cancelAnimationFrame_Swift);
+      }
+    );
+    return prototype;
   }
 
 } // namespace margelo::nitro::core

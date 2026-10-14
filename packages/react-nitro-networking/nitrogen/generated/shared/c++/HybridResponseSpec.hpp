@@ -8,6 +8,7 @@
 #pragma once
 
 #include <NitroModulesCxx/HybridObject.hpp>
+#include <NitroModulesCxx/Prototype.hpp>
 #include <string>
 #include <unordered_map>
 #include "ResponseType.hpp"
@@ -24,14 +25,19 @@ namespace margelo::nitro::networking {
    * You must explicitly call `HybridObject`'s constructor yourself, because it is virtual.
    * @example
    * ```cpp
-   * class HybridResponse: public HybridResponseSpec {
+   * class HybridResponse : public HybridResponseSpec {
    * public:
    *   HybridResponse(...): HybridObject(TAG) { ... }
    *   // ...
    * };
    * ```
    */
-  class HybridResponseSpec: public virtual HybridObject {
+  class HybridResponseSpec : public virtual HybridObject {
+    public:
+      struct HybridPrototype : HybridObject::HybridPrototype {
+        static const std::shared_ptr<const Prototype>& get();
+      };
+
     public:
       // Constructor
       explicit HybridResponseSpec(): HybridObject(TAG) { }
@@ -58,7 +64,9 @@ namespace margelo::nitro::networking {
 
     protected:
       // Hybrid Setup
-      void loadHybridMethods() override;
+      const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+        return HybridPrototype::get();
+      }
 
     protected:
       // Tag for logging

@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <NitroModulesCxx/Prototype.hpp>
 #include "HybridViewControllerSpec.hpp"
 
 
@@ -24,7 +25,12 @@ namespace margelo::nitro::renderer {
    * Once Swift can inherit from C++ classes, the Swift implementation could
    * inherit HybridViewControllerSpec directly to simplify this structure.
    */
-  class HybridViewControllerSpecSwift: public virtual HybridViewControllerSpec {
+  class HybridViewControllerSpecSwift : public virtual HybridViewControllerSpec {
+  public:
+    struct HybridPrototype : HybridObject::HybridPrototype {
+      static const std::shared_ptr<const Prototype>& get();
+    };
+
   public:
     // Constructor from a Swift instance
     explicit HybridViewControllerSpecSwift(const ReactNitroRenderer::HybridViewControllerSpec_cxx& swiftPart):
@@ -64,7 +70,9 @@ namespace margelo::nitro::renderer {
     ReactNitroRenderer::ListenerSubscription addOnKeyPressedListener_Swift(const swift::String& key, const swift::Array<ReactNitroRenderer::ModifierKey>& modifiers, const Callback<void()>& onPress);
 
   protected:
-    void loadHybridMethods() override;
+    const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+      return HybridPrototype::get();
+    }
 
   private:
     ReactNitroRenderer::HybridViewControllerSpec_cxx _swiftPart;

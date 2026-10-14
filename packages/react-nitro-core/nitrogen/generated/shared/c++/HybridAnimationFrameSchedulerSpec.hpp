@@ -8,6 +8,7 @@
 #pragma once
 
 #include <NitroModulesCxx/HybridObject.hpp>
+#include <NitroModulesCxx/Prototype.hpp>
 #include <NitroModulesCxx/Callback.hpp>
 #include <NitroModulesCxx/InlineCallback.hpp>
 #include <functional>
@@ -22,14 +23,19 @@ namespace margelo::nitro::core {
    * You must explicitly call `HybridObject`'s constructor yourself, because it is virtual.
    * @example
    * ```cpp
-   * class HybridAnimationFrameScheduler: public HybridAnimationFrameSchedulerSpec {
+   * class HybridAnimationFrameScheduler : public HybridAnimationFrameSchedulerSpec {
    * public:
    *   HybridAnimationFrameScheduler(...): HybridObject(TAG) { ... }
    *   // ...
    * };
    * ```
    */
-  class HybridAnimationFrameSchedulerSpec: public virtual HybridObject {
+  class HybridAnimationFrameSchedulerSpec : public virtual HybridObject {
+    public:
+      struct HybridPrototype : HybridObject::HybridPrototype {
+        static const std::shared_ptr<const Prototype>& get();
+      };
+
     public:
       // Constructor
       explicit HybridAnimationFrameSchedulerSpec(): HybridObject(TAG) { }
@@ -48,7 +54,9 @@ namespace margelo::nitro::core {
 
     protected:
       // Hybrid Setup
-      void loadHybridMethods() override;
+      const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+        return HybridPrototype::get();
+      }
 
     protected:
       // Tag for logging

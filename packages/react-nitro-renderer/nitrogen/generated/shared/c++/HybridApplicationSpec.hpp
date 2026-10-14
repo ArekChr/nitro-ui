@@ -8,6 +8,7 @@
 #pragma once
 
 #include <NitroModulesCxx/HybridObject.hpp>
+#include <NitroModulesCxx/Prototype.hpp>
 #include <memory>
 // Forward declaration of `HybridViewControllerSpec` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridViewControllerSpec; }
@@ -29,14 +30,19 @@ namespace margelo::nitro::renderer {
    * You must explicitly call `HybridObject`'s constructor yourself, because it is virtual.
    * @example
    * ```cpp
-   * class HybridApplication: public HybridApplicationSpec {
+   * class HybridApplication : public HybridApplicationSpec {
    * public:
    *   HybridApplication(...): HybridObject(TAG) { ... }
    *   // ...
    * };
    * ```
    */
-  class HybridApplicationSpec: public virtual HybridObject {
+  class HybridApplicationSpec : public virtual HybridObject {
+    public:
+      struct HybridPrototype : HybridObject::HybridPrototype {
+        static const std::shared_ptr<const Prototype>& get();
+      };
+
     public:
       // Constructor
       explicit HybridApplicationSpec(): HybridObject(TAG) { }
@@ -57,7 +63,9 @@ namespace margelo::nitro::renderer {
 
     protected:
       // Hybrid Setup
-      void loadHybridMethods() override;
+      const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+        return HybridPrototype::get();
+      }
 
     protected:
       // Tag for logging

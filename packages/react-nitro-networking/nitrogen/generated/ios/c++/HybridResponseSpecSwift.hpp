@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <NitroModulesCxx/Prototype.hpp>
 #include "HybridResponseSpec.hpp"
 
 
@@ -24,7 +25,12 @@ namespace margelo::nitro::networking {
    * Once Swift can inherit from C++ classes, the Swift implementation could
    * inherit HybridResponseSpec directly to simplify this structure.
    */
-  class HybridResponseSpecSwift: public virtual HybridResponseSpec {
+  class HybridResponseSpecSwift : public virtual HybridResponseSpec {
+  public:
+    struct HybridPrototype : HybridObject::HybridPrototype {
+      static const std::shared_ptr<const Prototype>& get();
+    };
+
   public:
     // Constructor from a Swift instance
     explicit HybridResponseSpecSwift(const ReactNitroNetworking::HybridResponseSpec_cxx& swiftPart):
@@ -76,7 +82,9 @@ namespace margelo::nitro::networking {
     Promise<swift::String> text_Swift();
 
   protected:
-    void loadHybridMethods() override;
+    const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+      return HybridPrototype::get();
+    }
 
   private:
     ReactNitroNetworking::HybridResponseSpec_cxx _swiftPart;

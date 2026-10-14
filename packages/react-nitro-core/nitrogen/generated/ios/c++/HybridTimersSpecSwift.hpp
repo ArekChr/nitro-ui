@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <NitroModulesCxx/Prototype.hpp>
 #include "HybridTimersSpec.hpp"
 
 
@@ -24,7 +25,12 @@ namespace margelo::nitro::core {
    * Once Swift can inherit from C++ classes, the Swift implementation could
    * inherit HybridTimersSpec directly to simplify this structure.
    */
-  class HybridTimersSpecSwift: public virtual HybridTimersSpec {
+  class HybridTimersSpecSwift : public virtual HybridTimersSpec {
+  public:
+    struct HybridPrototype : HybridObject::HybridPrototype {
+      static const std::shared_ptr<const Prototype>& get();
+    };
+
   public:
     // Constructor from a Swift instance
     explicit HybridTimersSpecSwift(const ReactNitroCore::HybridTimersSpec_cxx& swiftPart):
@@ -62,7 +68,9 @@ namespace margelo::nitro::core {
     void clearInterval_Swift(double id);
 
   protected:
-    void loadHybridMethods() override;
+    const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+      return HybridPrototype::get();
+    }
 
   private:
     ReactNitroCore::HybridTimersSpec_cxx _swiftPart;

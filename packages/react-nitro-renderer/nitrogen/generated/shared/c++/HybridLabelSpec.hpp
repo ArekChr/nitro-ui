@@ -8,6 +8,7 @@
 #pragma once
 
 #include <NitroModulesCxx/HybridObject.hpp>
+#include <NitroModulesCxx/Prototype.hpp>
 #include <string>
 #include <optional>
 #include "HybridViewSpec.hpp"
@@ -22,14 +23,19 @@ namespace margelo::nitro::renderer {
    * You must explicitly call `HybridObject`'s constructor yourself, because it is virtual.
    * @example
    * ```cpp
-   * class HybridLabel: public HybridLabelSpec {
+   * class HybridLabel : public HybridLabelSpec {
    * public:
    *   HybridLabel(...): HybridObject(TAG) { ... }
    *   // ...
    * };
    * ```
    */
-  class HybridLabelSpec: public virtual HybridObject, public virtual HybridViewSpec {
+  class HybridLabelSpec : public virtual HybridObject, public virtual HybridViewSpec {
+    public:
+      struct HybridPrototype : HybridViewSpec::HybridPrototype {
+        static const std::shared_ptr<const Prototype>& get();
+      };
+
     public:
       // Constructor
       explicit HybridLabelSpec(): HybridObject(TAG) { }
@@ -48,7 +54,9 @@ namespace margelo::nitro::renderer {
 
     protected:
       // Hybrid Setup
-      void loadHybridMethods() override;
+      const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+        return HybridPrototype::get();
+      }
 
     protected:
       // Tag for logging

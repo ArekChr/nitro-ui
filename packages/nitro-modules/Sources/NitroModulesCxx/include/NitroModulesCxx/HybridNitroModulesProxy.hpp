@@ -9,6 +9,7 @@
 
 #include <NitroModulesCxx/BoxedHybridObject.hpp>
 #include <NitroModulesCxx/HybridObject.hpp>
+#include <NitroModulesCxx/Prototype.hpp>
 #include <memory>
 #include <string>
 
@@ -27,7 +28,9 @@ public:
   explicit HybridNitroModulesProxy() : HybridObject(TAG) {}
 
 public:
-  void loadHybridMethods() override;
+  struct HybridPrototype : HybridObject::HybridPrototype {
+    static const std::shared_ptr<const Prototype>& get();
+  };
 
 public:
   // Hybrid Object Registry
@@ -50,6 +53,11 @@ public:
   double debug_getTotalAllocatedHybridObjects();
   static void debug_notifyHybridObjectAllocated();
   static void debug_notifyHybridObjectDeallocated();
+
+protected:
+  const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+    return HybridPrototype::get();
+  }
 
 private:
   static constexpr auto TAG = "NitroModulesProxy";

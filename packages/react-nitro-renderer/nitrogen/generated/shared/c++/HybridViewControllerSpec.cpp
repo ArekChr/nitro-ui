@@ -18,17 +18,18 @@
 
 namespace margelo::nitro::renderer {
 
-  void HybridViewControllerSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridGetter("view", &HybridViewControllerSpec::getView);
-      prototype.registerHybridMethod("present", &HybridViewControllerSpec::present);
-      prototype.registerHybridMethod("dismiss", &HybridViewControllerSpec::dismiss);
-      prototype.registerHybridMethod("removeAllChildren", &HybridViewControllerSpec::removeAllChildren);
-      prototype.registerHybridMethod("addOnKeyPressedListener", &HybridViewControllerSpec::addOnKeyPressedListener);
-    });
+  const std::shared_ptr<const Prototype>& HybridViewControllerSpec::HybridPrototype::get() {
+    static const auto prototype = Prototype::create<HybridViewControllerSpec>(
+      HybridObject::HybridPrototype::get(),
+      [](Prototype& prototype) {
+        prototype.registerHybridGetter("view", &HybridViewControllerSpec::getView);
+        prototype.registerHybridMethod("present", &HybridViewControllerSpec::present);
+        prototype.registerHybridMethod("dismiss", &HybridViewControllerSpec::dismiss);
+        prototype.registerHybridMethod("removeAllChildren", &HybridViewControllerSpec::removeAllChildren);
+        prototype.registerHybridMethod("addOnKeyPressedListener", &HybridViewControllerSpec::addOnKeyPressedListener);
+      }
+    );
+    return prototype;
   }
 
 } // namespace margelo::nitro::renderer

@@ -12,14 +12,15 @@
 
 namespace margelo::nitro::core {
 
-  void HybridAnimationFrameSchedulerSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridMethod("requestAnimationFrame", &HybridAnimationFrameSchedulerSpec::requestAnimationFrame);
-      prototype.registerHybridMethod("cancelAnimationFrame", &HybridAnimationFrameSchedulerSpec::cancelAnimationFrame);
-    });
+  const std::shared_ptr<const Prototype>& HybridAnimationFrameSchedulerSpec::HybridPrototype::get() {
+    static const auto prototype = Prototype::create<HybridAnimationFrameSchedulerSpec>(
+      HybridObject::HybridPrototype::get(),
+      [](Prototype& prototype) {
+        prototype.registerHybridMethod("requestAnimationFrame", &HybridAnimationFrameSchedulerSpec::requestAnimationFrame);
+        prototype.registerHybridMethod("cancelAnimationFrame", &HybridAnimationFrameSchedulerSpec::cancelAnimationFrame);
+      }
+    );
+    return prototype;
   }
 
 } // namespace margelo::nitro::core

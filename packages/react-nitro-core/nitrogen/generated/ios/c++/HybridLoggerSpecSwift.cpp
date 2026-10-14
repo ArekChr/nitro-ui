@@ -64,15 +64,17 @@ namespace margelo::nitro::core {
     }
   }
 
-  void HybridLoggerSpecSwift::loadHybridMethods() {
-
-    HybridLoggerSpec::loadHybridMethods();
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridMethod("debug", &HybridLoggerSpecSwift::debug_Swift);
-      prototype.registerHybridMethod("info", &HybridLoggerSpecSwift::info_Swift);
-      prototype.registerHybridMethod("warn", &HybridLoggerSpecSwift::warn_Swift);
-      prototype.registerHybridMethod("error", &HybridLoggerSpecSwift::error_Swift);
-    });
+  const std::shared_ptr<const Prototype>& HybridLoggerSpecSwift::HybridPrototype::get() {
+    static const auto prototype = Prototype::create<HybridLoggerSpecSwift>(
+      HybridObject::HybridPrototype::get(),
+      [](Prototype& prototype) {
+        prototype.registerHybridMethod("debug", &HybridLoggerSpecSwift::debug_Swift);
+        prototype.registerHybridMethod("info", &HybridLoggerSpecSwift::info_Swift);
+        prototype.registerHybridMethod("warn", &HybridLoggerSpecSwift::warn_Swift);
+        prototype.registerHybridMethod("error", &HybridLoggerSpecSwift::error_Swift);
+      }
+    );
+    return prototype;
   }
 
 } // namespace margelo::nitro::core

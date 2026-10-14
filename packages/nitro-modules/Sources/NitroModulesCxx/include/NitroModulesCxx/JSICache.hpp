@@ -15,6 +15,7 @@
 #include <mutex>
 #include <unordered_map>
 #include <vector>
+#include <typeindex>
 
 namespace margelo::nitro {
 
@@ -65,6 +66,10 @@ private:
   std::vector<WeakReference<jsi::WeakObject>> _weakObjectCache;
   std::vector<WeakReference<jsi::PropNameID>> _propNameIDCache;
   std::vector<WeakReference<jsi::ArrayBuffer>> _arrayBufferCache;
+  // Own one prototype per native type in this Runtime, independently of class lookups.
+  // Keeping the map here releases its entries with the Runtime, while makeShared()
+  // registers each handle in _objectCache so teardown also invalidates external borrowers.
+  std::unordered_map<std::type_index, BorrowingReference<jsi::Object>> _prototypeCache;
 
 private:
   static inline std::unordered_map<jsi::Runtime*, std::weak_ptr<JSICache>> _globalCache;
@@ -84,6 +89,17 @@ public:
   }
 
 public:
+  BorrowingReference<jsi::Object> getPrototype(const std::type_index& type) const {
+    auto entry = _strongCache->_prototypeCache.find(type);
+    return entry == _strongCache->_prototypeCache.end() ? BorrowingReference<jsi::Object>() : entry->second;
+  }
+
+  void setPrototype(const std::type_index& type, jsi::Object&& prototype) {
+    _strongCache->_prototypeCache.insert_or_assign(type, makeShared(std::move(prototype)));
+  }
+
+
+
   BorrowingReference<jsi::Value> makeShared(jsi::Value&& value) {
     BorrowingReference<jsi::Value> owning(new jsi::Value(std::move(value)));
     addToCache(_strongCache->_valueCache, owning);

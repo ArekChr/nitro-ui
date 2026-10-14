@@ -12,16 +12,17 @@
 
 namespace margelo::nitro::core {
 
-  void HybridTimersSpec::loadHybridMethods() {
-    // load base methods/properties
-    HybridObject::loadHybridMethods();
-    // load custom methods/properties
-    registerHybrids(this, [](Prototype& prototype) {
-      prototype.registerHybridMethod("setTimeout", &HybridTimersSpec::setTimeout);
-      prototype.registerHybridMethod("clearTimeout", &HybridTimersSpec::clearTimeout);
-      prototype.registerHybridMethod("setInterval", &HybridTimersSpec::setInterval);
-      prototype.registerHybridMethod("clearInterval", &HybridTimersSpec::clearInterval);
-    });
+  const std::shared_ptr<const Prototype>& HybridTimersSpec::HybridPrototype::get() {
+    static const auto prototype = Prototype::create<HybridTimersSpec>(
+      HybridObject::HybridPrototype::get(),
+      [](Prototype& prototype) {
+        prototype.registerHybridMethod("setTimeout", &HybridTimersSpec::setTimeout);
+        prototype.registerHybridMethod("clearTimeout", &HybridTimersSpec::clearTimeout);
+        prototype.registerHybridMethod("setInterval", &HybridTimersSpec::setInterval);
+        prototype.registerHybridMethod("clearInterval", &HybridTimersSpec::clearInterval);
+      }
+    );
+    return prototype;
   }
 
 } // namespace margelo::nitro::core

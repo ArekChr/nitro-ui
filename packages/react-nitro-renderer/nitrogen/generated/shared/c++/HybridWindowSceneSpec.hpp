@@ -8,6 +8,7 @@
 #pragma once
 
 #include <NitroModulesCxx/HybridObject.hpp>
+#include <NitroModulesCxx/Prototype.hpp>
 #include <memory>
 // Forward declaration of `HybridWindowSpec` to properly resolve imports.
 namespace margelo::nitro::renderer { class HybridWindowSpec; }
@@ -23,14 +24,19 @@ namespace margelo::nitro::renderer {
    * You must explicitly call `HybridObject`'s constructor yourself, because it is virtual.
    * @example
    * ```cpp
-   * class HybridWindowScene: public HybridWindowSceneSpec {
+   * class HybridWindowScene : public HybridWindowSceneSpec {
    * public:
    *   HybridWindowScene(...): HybridObject(TAG) { ... }
    *   // ...
    * };
    * ```
    */
-  class HybridWindowSceneSpec: public virtual HybridObject {
+  class HybridWindowSceneSpec : public virtual HybridObject {
+    public:
+      struct HybridPrototype : HybridObject::HybridPrototype {
+        static const std::shared_ptr<const Prototype>& get();
+      };
+
     public:
       // Constructor
       explicit HybridWindowSceneSpec(): HybridObject(TAG) { }
@@ -48,7 +54,9 @@ namespace margelo::nitro::renderer {
 
     protected:
       // Hybrid Setup
-      void loadHybridMethods() override;
+      const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+        return HybridPrototype::get();
+      }
 
     protected:
       // Tag for logging

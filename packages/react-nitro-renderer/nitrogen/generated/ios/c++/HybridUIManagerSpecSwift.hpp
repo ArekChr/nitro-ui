@@ -7,6 +7,7 @@
 
 #pragma once
 
+#include <NitroModulesCxx/Prototype.hpp>
 #include "HybridUIManagerSpec.hpp"
 
 
@@ -24,7 +25,12 @@ namespace margelo::nitro::renderer {
    * Once Swift can inherit from C++ classes, the Swift implementation could
    * inherit HybridUIManagerSpec directly to simplify this structure.
    */
-  class HybridUIManagerSpecSwift: public virtual HybridUIManagerSpec {
+  class HybridUIManagerSpecSwift : public virtual HybridUIManagerSpec {
+  public:
+    struct HybridPrototype : HybridObject::HybridPrototype {
+      static const std::shared_ptr<const Prototype>& get();
+    };
+
   public:
     // Constructor from a Swift instance
     explicit HybridUIManagerSpecSwift(const ReactNitroRenderer::HybridUIManagerSpec_cxx& swiftPart):
@@ -58,7 +64,9 @@ namespace margelo::nitro::renderer {
     ReactNitroRenderer::HybridLabelSpec_cxx createLabel_Swift();
 
   protected:
-    void loadHybridMethods() override;
+    const std::shared_ptr<const Prototype>& getHybridPrototype() override {
+      return HybridPrototype::get();
+    }
 
   private:
     ReactNitroRenderer::HybridUIManagerSpec_cxx _swiftPart;
