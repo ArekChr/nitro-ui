@@ -34,14 +34,13 @@ globalThis.cancelAnimationFrame = (handle) => {
   return animationFrameScheduler.cancelAnimationFrame(handle)
 }
 
-const logger = new Logger()
 globalThis.console = {
   ...globalThis.console,
-  log: (...data) => logger.info(formatConsoleArguments(data)),
-  debug: (...data) => logger.debug(formatConsoleArguments(data)),
-  info: (...data) => logger.info(formatConsoleArguments(data)),
-  warn: (...data) => logger.warn(formatConsoleArguments(data)),
-  error: (...data) => logger.error(formatConsoleArguments(data)),
+  log: (...data) => Logger.info(formatConsoleArguments(data)),
+  debug: (...data) => Logger.debug(formatConsoleArguments(data)),
+  info: (...data) => Logger.info(formatConsoleArguments(data)),
+  warn: (...data) => Logger.warn(formatConsoleArguments(data)),
+  error: (...data) => Logger.error(formatConsoleArguments(data)),
 }
 
 globalThis.queueMicrotask = HermesInternal.enqueueJob
