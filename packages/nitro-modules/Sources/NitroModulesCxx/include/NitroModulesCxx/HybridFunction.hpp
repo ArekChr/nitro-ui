@@ -136,6 +136,29 @@ public:
     return HybridFunction(std::move(hostFunction), sizeof...(Args), name);
   }
 
+  /** Bind a static method or constructor factory with the same conversions as instance methods. */
+  template <typename ReturnType, typename... Args>
+    requires((JSIDecodable<std::decay_t<Args>> && ...) && (std::is_void_v<ReturnType> || JSIEncodable<ReturnType>))
+  static HybridFunction createStaticHybridFunction(const std::string& name, ReturnType (*NON_NULL function)(Args...)) {
+    jsi::HostFunctionType hostFunction = [name, function](jsi::Runtime& runtime, const jsi::Value&,
+                                                         const jsi::Value* args, size_t count) -> jsi::Value {
+      constexpr size_t maximum = sizeof...(Args);
+      constexpr size_t minimum = maximum - trailing_optionals_count_v<Args...>;
+      if (count < minimum || count > maximum) [[unlikely]] {
+        throw jsi::JSError(runtime, "`" + name + "` expected " + std::to_string(minimum) + " to " +
+                                       std::to_string(maximum) + " arguments, but received " + std::to_string(count) + "!");
+      }
+      try {
+        return callStaticFunction(function, runtime, args, count, std::index_sequence_for<Args...>{});
+      } catch (const std::exception& error) {
+        throw jsi::JSError(runtime, name + ": " + error.what());
+      } catch (...) {
+        throw jsi::JSError(runtime, "`" + name + "` threw an unknown " + TypeInfo::getCurrentExceptionName() + " error.");
+      }
+    };
+    return HybridFunction(std::move(hostFunction), sizeof...(Args), name);
+  }
+
   /**
    * Create a new `HybridFunction` that can be called from JS.
    * Unlike `createHybridFunction(...)`, this method does **not** perform any argument parsing or size checking.
@@ -161,6 +184,28 @@ public:
   }
 
 private:
+  template <typename T>
+  static inline T convertArgument(jsi::Runtime& runtime, const jsi::Value* NULLABLE args, size_t count, size_t index) {
+    if (index < count) [[likely]] {
+      return JSIConverter<T>::fromJSI(runtime, args[index]);
+    } else {
+      return JSIConverter<T>::fromJSI(runtime, jsi::Value::undefined());
+    }
+  }
+
+  template <typename ReturnType, typename... Args, size_t... Is>
+  static jsi::Value callStaticFunction(ReturnType (*NON_NULL function)(Args...), jsi::Runtime& runtime,
+                                        const jsi::Value* NULLABLE args, size_t count, std::index_sequence<Is...>) {
+    if constexpr (std::is_void_v<ReturnType>) {
+      function(convertArgument<std::decay_t<Args>>(runtime, args, count, Is)...);
+      return jsi::Value::undefined();
+    } else {
+      ReturnType result = function(convertArgument<std::decay_t<Args>>(runtime, args, count, Is)...);
+      return JSIConverter<std::remove_cvref_t<ReturnType>>::toJSI(runtime, std::forward<ReturnType>(result));
+    }
+  }
+
+private:
   /**
    * Calls the given method on the given instance with the given `jsi::Value` arguments by converting them to the desired target types.
    * The given method's return value will be converted to a `jsi::Value` again.
@@ -171,15 +216,13 @@ private:
                                       /* JS Runtime */ jsi::Runtime& runtime,
                                       /* JS Arguments */ const jsi::Value* NON_NULL args,
                                       /* JS Arguments count */ size_t argsSize, std::index_sequence<Is...>) {
-    static const jsi::Value defaultValue;
-
     if constexpr (std::is_void_v<ReturnType>) {
       // It's a void method.
-      (obj->*method)(JSIConverter<std::decay_t<Args>>::fromJSI(runtime, Is < argsSize ? args[Is] : defaultValue)...);
+      (obj->*method)(convertArgument<std::decay_t<Args>>(runtime, args, argsSize, Is)...);
       return jsi::Value::undefined();
     } else {
       // It's returning some C++ type, we need to convert that to a JSI value now.
-      ReturnType result = (obj->*method)(JSIConverter<std::decay_t<Args>>::fromJSI(runtime, Is < argsSize ? args[Is] : defaultValue)...);
+      ReturnType result = (obj->*method)(convertArgument<std::decay_t<Args>>(runtime, args, argsSize, Is)...);
       return JSIConverter<std::remove_cvref_t<ReturnType>>::toJSI(runtime, std::forward<ReturnType>(result));
     }
   }

@@ -9,7 +9,11 @@ import {
 } from './getPlatformSpecs.js'
 import type { HybridObjectSpec } from './syntax/HybridObjectSpec.js'
 import { Property } from './syntax/Property.js'
-import { Method } from './syntax/Method.js'
+import { InstanceMethod } from './syntax/InstanceMethod.js'
+import { HybridObjectType } from './syntax/types/HybridObjectType.js'
+import { getHybridObjectName } from './syntax/getHybridObjectName.js'
+import { StaticMethod } from './syntax/StaticMethod.js'
+import { Constructor } from './syntax/Constructor.js'
 import { createSwiftHybridObject } from './syntax/swift/SwiftHybridObject.js'
 import { createKotlinHybridObject } from './syntax/kotlin/KotlinHybridObject.js'
 import { createType } from './syntax/createType.js'
@@ -36,11 +40,11 @@ export function generatePlatformFiles(
 
   switch (spec.language) {
     case 'c++':
-      return { spec, files: generateCppFiles(spec) }
+      return { spec: spec, files: generateCppFiles(spec) }
     case 'swift':
-      return { spec, files: generateSwiftFiles(spec) }
+      return { spec: spec, files: generateSwiftFiles(spec) }
     case 'kotlin':
-      return { spec, files: generateKotlinFiles(spec) }
+      return { spec: spec, files: generateKotlinFiles(spec) }
     default:
       throw new Error(`Language "${language}" is not supported!`)
   }
@@ -62,7 +66,8 @@ function getHybridObjectSpec(
       `${name}: HybridObject declaration merging is not supported. Declare all native members in a single class.`
     )
   }
-  const declaration = typeDeclarations.at(0)
+  let constructorParameters: Parameter[] | undefined
+  const declaration = typeDeclarations[0]
   if (!Node.isClassDeclaration(declaration)) {
     throw new Error(`${name}: HybridObject specs must be declared as classes.`)
   }
@@ -83,19 +88,52 @@ function getHybridObjectSpec(
       `${name}: HybridObject classes must be named exports. ${expectedSyntax}`
     )
   }
-  if (declaration.getConstructors().length > 0) {
+  const constructors = declaration.getConstructors()
+  if (constructors.length > 1) {
     throw new Error(
-      `${name}: HybridObject constructors are not supported yet. Omit the constructor and create instances natively.`
+      `${name}: Constructor overloads are not supported. Declare a single public constructor to enable JavaScript construction, or omit the constructor for objects created natively.`
     )
   }
-  for (const member of declaration.getStaticMembers()) {
-    throw new Error(
-      `${name}.${member.getName()}: Static HybridObject members are not supported yet. Use an instance member for now.`
-    )
+  const constructorDeclaration = constructors[0]
+  if (constructorDeclaration?.getScope() === Scope.Public) {
+    if (options.implementation == null) {
+      throw new Error(
+        `${name}: A public constructor requires a concrete implementation on ${platform}. Add \`implementation: ...\` to the ${platform} platform options.`
+      )
+    }
+    if (declaration.isAbstract()) {
+      throw new Error(
+        `${name}: Abstract HybridObject classes cannot be constructed from JavaScript. Use a protected constructor.`
+      )
+    }
+    const parameters = constructorDeclaration
+      .getParameters()
+      .map((parameter) => new Parameter(parameter, language))
+    constructorParameters = parameters
   }
+  const staticMethods = declaration.getStaticMembers().map((member) => {
+    if (!Node.isMethodDeclaration(member)) {
+      throw new Error(
+        `${name}.${member.getName()}: Static properties and accessors are not supported. Declare a static method instead.`
+      )
+    }
+    const scope = member.getScope()
+    const isPrivate = Node.isPrivateIdentifier(member.getNameNode())
+    if (scope !== Scope.Public || isPrivate) {
+      throw new Error(
+        `${name}.${member.getName()}: HybridObject members must be public.`
+      )
+    }
+    if (options.implementation == null) {
+      throw new Error(
+        `${name}.${member.getName()}: Static methods require a concrete implementation on ${platform}. Add \`implementation: ...\` to the ${platform} platform options.`
+      )
+    }
+    return new StaticMethod(member, language)
+  })
 
   const properties: Property[] = []
-  const methods: Method[] = []
+  const methods: InstanceMethod[] = []
   for (const member of declaration.getInstanceMembers()) {
     const scope = member.getScope()
     const isPrivate = Node.isPrivateIdentifier(member.getNameNode())
@@ -106,11 +144,6 @@ function getHybridObjectSpec(
     }
     const memberSymbol = member.getSymbolOrThrow()
     const memberName = memberSymbol.getName()
-    if (memberSymbol.getDeclarations().length > 1) {
-      throw new Error(
-        `${name}: Function overloading is not supported, but ${memberName} is declared multiple times!`
-      )
-    }
     if (Node.isPropertyDeclaration(member)) {
       const memberType = member.getType()
       const isOptional =
@@ -122,26 +155,9 @@ function getHybridObjectSpec(
         isOptional,
         member.getTypeNode()
       )
-      properties.push(
-        new Property(memberName, propType, member.isReadonly())
-      )
+      properties.push(new Property(memberName, propType, member.isReadonly()))
     } else if (Node.isMethodDeclaration(member)) {
-      const returnType = member.getReturnType()
-      const isOptional = returnType
-        .getUnionTypes()
-        .some((type) => type.isUndefined())
-      const methodReturnType = createType(
-        language,
-        returnType,
-        isOptional,
-        member.getReturnTypeNode()
-      )
-      const parameters = member
-        .getParameters()
-        .map((parameter) => new Parameter(parameter, language))
-      methods.push(
-        new Method(memberName, methodReturnType, parameters)
-      )
+      methods.push(new InstanceMethod(member, language))
     } else {
       throw new Error(
         `${name}: Property "${memberName}" is neither a property, nor a method!`
@@ -172,14 +188,43 @@ function getHybridObjectSpec(
       return base
     })
 
+  let constructor: Constructor | undefined
+  if (constructorParameters != null) {
+    const constructedType = new HybridObjectType(
+      name,
+      language,
+      bases.map((base) => new HybridObjectType(base)),
+      config
+    )
+    constructor = new Constructor(
+      getHybridObjectName(name).HybridTSpec,
+      constructedType,
+      constructorParameters
+    )
+  }
+
   const spec: HybridObjectSpec = {
     ...options,
     isFinal: options.allowInheritance !== true,
     name: name,
     properties: properties,
     methods: methods,
+    constructor: constructor,
+    staticMethods: staticMethods,
     baseTypes: bases,
     config: config,
+  }
+
+  const accessorNames = new Set(getPropertyAccessorNames(spec))
+  for (const method of staticMethods) {
+    if (
+      type.getProperty(method.name) != null ||
+      accessorNames.has(method.name)
+    ) {
+      throw new Error(
+        `${name}.${method.name}: Static methods cannot share a name with an instance member or its generated accessor.`
+      )
+    }
   }
 
   for (const member of [...properties, ...methods]) {
@@ -197,6 +242,14 @@ function getHybridObjectSpec(
   }
 
   return spec
+}
+
+function getPropertyAccessorNames(spec: HybridObjectSpec): string[] {
+  const ownNames = spec.properties.flatMap((property) =>
+    property.getCppMethods().map((method) => method.name)
+  )
+  const inheritedNames = spec.baseTypes.flatMap(getPropertyAccessorNames)
+  return [...ownNames, ...inheritedNames]
 }
 
 function generateCppFiles(spec: HybridObjectSpec): SourceFile[] {

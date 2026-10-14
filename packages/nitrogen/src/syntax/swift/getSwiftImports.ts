@@ -9,5 +9,5 @@ export function getSwiftImports(
   return types
     .flatMap((type) => type.getRequiredImports('swift'))
     .filter((i) => i.language === 'swift')
-    .map((i) => ({ ...i, access }))
+    .map((i) => ({ ...i, access: access }))
 }

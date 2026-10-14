@@ -3,17 +3,18 @@ import { getUmbrellaHeaderName } from '../../autolinking/ios/createSwiftUmbrella
 import { getHybridObjectName } from '../getHybridObjectName.js'
 import { createFileMetadataString } from '../helpers.js'
 import type { HybridObjectSpec } from '../HybridObjectSpec.js'
-import type { Method } from '../Method.js'
 import { HybridObjectType } from '../types/HybridObjectType.js'
 import { getHybridObjectBridgeNames } from './SwiftHybridObjectHelpers.js'
 import type { SourceFile, SourceImport } from '../SourceFile.js'
 
-import { createSwiftHybridMethod } from './SwiftHybridMethod.js'
+import { SwiftInstanceMethod } from './SwiftInstanceMethod.js'
+import { SwiftStaticMethod } from './SwiftStaticMethod.js'
+import { SwiftConstructor } from './SwiftConstructor.js'
 import { getImportsCode } from '../getImportCode.js'
 import { getSwiftImports } from './getSwiftImports.js'
 
 export function createSwiftHybridObjectCxxBridge(
-  spec: HybridObjectSpec
+  spec: HybridObjectSpec<'swift'>
 ): SourceFile[] {
   const hybridObjectNames = getHybridObjectName(spec.name)
   const swiftModuleName = spec.config.getIosModuleName()
@@ -24,7 +25,7 @@ export function createSwiftHybridObjectCxxBridge(
     name: getHybridObjectName(base.hybridObjectName),
     type: base,
   }))
-  const baseHybridObject = baseHybridObjects.at(0)
+  const baseHybridObject = baseHybridObjects[0]
   const hasBase = baseHybridObjects.length > 0
   let prototypeBase: string
   if (baseHybridObject != null) {
@@ -37,38 +38,83 @@ export function createSwiftHybridObjectCxxBridge(
   const swiftMethodImplementations: string[] = []
   const swiftRequiredImports: SourceImport[] = []
   const cppMethodRegistrations: string[] = []
-  function addBridgedMethod(
-    method: Method,
-    memberName: string,
-    registrationKind: 'method' | 'getter' | 'setter',
-    isThrowing: boolean
-  ) {
-    const lowered = createSwiftHybridMethod(
-      spec,
-      method,
-      memberName,
-      registrationKind,
-      isThrowing
-    )
-    cppHeaderDeclarations.push(...lowered.cppHeaderDeclarations)
-    cppMethodImplementations.push(...lowered.cppMethodImplementations)
-    swiftMethodImplementations.push(...lowered.swiftMethodImplementations)
-    swiftRequiredImports.push(...lowered.swiftImports)
-    cppMethodRegistrations.push(...lowered.cppMethodRegistrations)
-  }
-  cppHeaderDeclarations.push('// Properties')
-  cppMethodImplementations.push('// Properties')
-  swiftMethodImplementations.push('// Properties')
+  const callableGroups: {
+    name: string
+    callables: (SwiftInstanceMethod | SwiftStaticMethod | SwiftConstructor)[]
+  }[] = []
+  const properties: SwiftInstanceMethod[] = []
   for (const property of spec.properties) {
-    addBridgedMethod(property.cppGetter, property.name, 'getter', false)
-    if (property.cppSetter)
-      addBridgedMethod(property.cppSetter, property.name, 'setter', false)
+    properties.push(
+      new SwiftInstanceMethod({
+        method: property.cppGetter,
+        accessor: { kind: 'getter', name: property.name },
+      })
+    )
+    if (property.cppSetter != null) {
+      properties.push(
+        new SwiftInstanceMethod({
+          method: property.cppSetter,
+          accessor: { kind: 'setter', name: property.name },
+        })
+      )
+    }
   }
-  cppHeaderDeclarations.push('// Methods')
-  cppMethodImplementations.push('// Methods')
-  swiftMethodImplementations.push('// Methods')
-  for (const method of spec.methods)
-    addBridgedMethod(method, method.name, 'method', true)
+  callableGroups.push({ name: 'Properties', callables: properties })
+  callableGroups.push({
+    name: 'Methods',
+    callables: spec.methods.map(
+      (method) => new SwiftInstanceMethod({ method: method })
+    ),
+  })
+  if (spec.constructor != null) {
+    callableGroups.push({
+      name: 'Constructor',
+      callables: [
+        new SwiftConstructor({ spec: spec, constructor: spec.constructor }),
+      ],
+    })
+  }
+  if (spec.staticMethods.length > 0) {
+    callableGroups.push({
+      name: 'Static methods',
+      callables: spec.staticMethods.map(
+        (method) => new SwiftStaticMethod({ spec: spec, method: method })
+      ),
+    })
+  }
+
+  for (const group of callableGroups) {
+    const comment = `// ${group.name}`
+    cppHeaderDeclarations.push(comment)
+    cppMethodImplementations.push(comment)
+    swiftMethodImplementations.push(comment)
+    const bridges = group.callables.map((callable) =>
+      callable.createBridge(hybridObjectNames.HybridTSpecSwift)
+    )
+    const cppMethods = bridges.flatMap((bridge) => bridge.cppMethods)
+    const swiftMethods = bridges.map((bridge) => bridge.swiftMethod)
+    for (const { method, body } of cppMethods) {
+      cppHeaderDeclarations.push(method.getDeclaration('c++'))
+      cppMethodImplementations.push(
+        method.getDefinition('c++', {
+          placement: 'out-of-class',
+          className: hybridObjectNames.HybridTSpecSwift,
+          body: body,
+        })
+      )
+    }
+    for (const { method, body } of swiftMethods) {
+      swiftMethodImplementations.push(
+        method.getDefinition('swift', { body: body })
+      )
+    }
+    swiftRequiredImports.push(
+      ...bridges.flatMap((bridge) => bridge.swiftImports)
+    )
+    cppMethodRegistrations.push(
+      ...bridges.flatMap((bridge) => bridge.cppRegistrations)
+    )
+  }
 
   const swiftBaseOverrides = baseHybridObjects.map((base) =>
     `
@@ -83,7 +129,11 @@ public override func getCxxPart() -> bridge.${getHybridObjectBridgeNames(base.ty
     { language: 'swift', name: 'CxxStdlib', access: 'internal' },
     { language: 'swift', name: `${swiftModuleName}AppleCxx`, access: 'public' },
     ...getSwiftImports(type.baseTypes, 'public'),
-    ...getSwiftImports([...spec.methods, ...spec.properties], 'internal'),
+    ...getSwiftImports(
+      [...spec.methods, ...spec.properties, ...spec.staticMethods],
+      'internal'
+    ),
+    ...(spec.constructor?.getRequiredImports('swift') ?? []),
     ...swiftRequiredImports,
   ])
   const swiftCode = `
@@ -268,21 +318,28 @@ private:
   ${swiftModuleName}::${hybridObjectNames.HybridTSpecCxx} _swiftPart;
 };
 `.trim()
-  const cppPrototypeInclude = getImportsCode([
-    {
-      language: 'c++',
-      declaration: {
-        name: 'NitroModulesCxx/Prototype.hpp',
-        space: 'system',
+  const cppImports = getImportsCode(
+    [
+      ...spec.staticMethods.flatMap((method) =>
+        method.getRequiredImports('c++')
+      ),
+      ...(spec.constructor?.getRequiredImports('c++') ?? []),
+      {
+        language: 'c++',
+        declaration: {
+          name: 'NitroModulesCxx/Prototype.hpp',
+          space: 'system',
+        },
       },
-    },
-  ])
+    ],
+    'implementation'
+  )
   const cppHeaderCode = `
 ${createFileMetadataString(`${hybridObjectNames.HybridTSpecSwift}.hpp`)}
 
 #pragma once
 
-${cppPrototypeInclude}
+${cppImports}
 #include "${hybridObjectNames.HybridTSpec}.hpp"
 ${baseHybridObjects.map((b) => `#include "${b.name.HybridTSpecSwift}.hpp"`).join('\n')}
 
