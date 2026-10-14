@@ -34,7 +34,6 @@ namespace margelo::nitro::core {
   public:
     // Constructor from a Swift instance
     explicit HybridLoggerSpecSwift(const ReactNitroCore::HybridLoggerSpec_cxx& swiftPart):
-      HybridObject(HybridLoggerSpec::TAG),
       _swiftPart(swiftPart) { }
 
   public:
@@ -66,6 +65,9 @@ namespace margelo::nitro::core {
     void warn_Swift(const swift::String& message);
     void error(const std::string& message) override;
     void error_Swift(const swift::String& message);
+    // Constructor
+    static std::shared_ptr<HybridLoggerSpec> __constructor();
+    static ReactNitroCore::HybridLoggerSpec_cxx __constructor_Swift();
 
   protected:
     const std::shared_ptr<const Prototype>& getHybridPrototype() override {

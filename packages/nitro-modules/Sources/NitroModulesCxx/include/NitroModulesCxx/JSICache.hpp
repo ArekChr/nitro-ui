@@ -8,6 +8,7 @@
 #pragma once
 
 #include <NitroModulesCxx/BorrowingReference.hpp>
+#include <NitroModulesCxx/JSClass.hpp>
 #include <NitroModulesCxx/NitroLogger.hpp>
 #include <NitroModulesCxx/WeakReference.hpp>
 #include <jsi/jsi.h>
@@ -66,10 +67,9 @@ private:
   std::vector<WeakReference<jsi::WeakObject>> _weakObjectCache;
   std::vector<WeakReference<jsi::PropNameID>> _propNameIDCache;
   std::vector<WeakReference<jsi::ArrayBuffer>> _arrayBufferCache;
-  // Own one prototype per native type in this Runtime, independently of class lookups.
-  // Keeping the map here releases its entries with the Runtime, while makeShared()
-  // registers each handle in _objectCache so teardown also invalidates external borrowers.
-  std::unordered_map<std::type_index, BorrowingReference<jsi::Object>> _prototypeCache;
+  // Own the constructor and instance prototype together until Runtime teardown.
+  // Callers borrow an entry on the Runtime's thread and clone the handle they need.
+  std::unordered_map<std::type_index, JSClass> _classesCache;
 
 private:
   static inline std::unordered_map<jsi::Runtime*, std::weak_ptr<JSICache>> _globalCache;
@@ -89,16 +89,15 @@ public:
   }
 
 public:
-  BorrowingReference<jsi::Object> getPrototype(const std::type_index& type) const {
-    auto entry = _strongCache->_prototypeCache.find(type);
-    return entry == _strongCache->_prototypeCache.end() ? BorrowingReference<jsi::Object>() : entry->second;
+  const JSClass* NULLABLE getClass(const std::type_index& type) const {
+    auto entry = _strongCache->_classesCache.find(type);
+    return entry == _strongCache->_classesCache.end() ? nullptr : &entry->second;
   }
 
-  void setPrototype(const std::type_index& type, jsi::Object&& prototype) {
-    _strongCache->_prototypeCache.insert_or_assign(type, makeShared(std::move(prototype)));
+  const JSClass& setClass(const std::type_index& type, JSClass&& jsClass) {
+    auto entry = _strongCache->_classesCache.try_emplace(type, std::move(jsClass));
+    return entry.first->second;
   }
-
-
 
   BorrowingReference<jsi::Value> makeShared(jsi::Value&& value) {
     BorrowingReference<jsi::Value> owning(new jsi::Value(std::move(value)));

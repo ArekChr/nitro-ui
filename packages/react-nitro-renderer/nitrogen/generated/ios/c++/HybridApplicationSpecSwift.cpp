@@ -20,13 +20,15 @@ namespace margelo::nitro::renderer {
 
   // Methods
 
+  // Static methods
+
   std::shared_ptr<HybridViewControllerSpec> HybridApplicationSpecSwift::createViewController() {
     auto __result = createViewController_Swift();
     return SwiftConverter<std::shared_ptr<margelo::nitro::renderer::HybridViewControllerSpec>, ReactNitroRenderer::HybridViewControllerSpec_cxx>::fromSwift(__result);
   }
 
   ReactNitroRenderer::HybridViewControllerSpec_cxx HybridApplicationSpecSwift::createViewController_Swift() {
-    auto __result = _swiftPart.createViewController();
+    auto __result = ReactNitroRenderer::HybridApplicationSpec_cxx::createViewController();
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
@@ -39,7 +41,7 @@ namespace margelo::nitro::renderer {
   }
 
   ReactNitroRenderer::HybridWindowSpec_cxx HybridApplicationSpecSwift::createWindow_Swift(const ReactNitroRenderer::HybridWindowSceneSpec_cxx& scene, const ReactNitroRenderer::HybridViewControllerSpec_cxx& viewController) {
-    auto __result = _swiftPart.createWindow(scene, viewController);
+    auto __result = ReactNitroRenderer::HybridApplicationSpec_cxx::createWindow(scene, viewController);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
@@ -51,7 +53,7 @@ namespace margelo::nitro::renderer {
   }
 
   void HybridApplicationSpecSwift::registerRoot_Swift(const Callback<ReactNitroRenderer::HybridWindowSpec_cxx(const ReactNitroRenderer::HybridWindowSceneSpec_cxx&)>& onSceneCreated) {
-    auto __result = _swiftPart.registerRoot(onSceneCreated);
+    auto __result = ReactNitroRenderer::HybridApplicationSpec_cxx::registerRoot(onSceneCreated);
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
@@ -62,7 +64,7 @@ namespace margelo::nitro::renderer {
   }
 
   void HybridApplicationSpecSwift::reloadRuntime_Swift() {
-    auto __result = _swiftPart.reloadRuntime();
+    auto __result = ReactNitroRenderer::HybridApplicationSpec_cxx::reloadRuntime();
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
@@ -70,12 +72,13 @@ namespace margelo::nitro::renderer {
 
   const std::shared_ptr<const Prototype>& HybridApplicationSpecSwift::HybridPrototype::get() {
     static const auto prototype = Prototype::create<HybridApplicationSpecSwift>(
+      "Application",
       HybridObject::HybridPrototype::get(),
       [](Prototype& prototype) {
-        prototype.registerHybridMethod("createViewController", &HybridApplicationSpecSwift::createViewController_Swift);
-        prototype.registerHybridMethod("createWindow", &HybridApplicationSpecSwift::createWindow_Swift);
-        prototype.registerHybridMethod("registerRoot", &HybridApplicationSpecSwift::registerRoot_Swift);
-        prototype.registerHybridMethod("reloadRuntime", &HybridApplicationSpecSwift::reloadRuntime_Swift);
+        prototype.registerHybridStaticMethod("createViewController", &HybridApplicationSpecSwift::createViewController_Swift);
+        prototype.registerHybridStaticMethod("createWindow", &HybridApplicationSpecSwift::createWindow_Swift);
+        prototype.registerHybridStaticMethod("registerRoot", &HybridApplicationSpecSwift::registerRoot_Swift);
+        prototype.registerHybridStaticMethod("reloadRuntime", &HybridApplicationSpecSwift::reloadRuntime_Swift);
       }
     );
     return prototype;

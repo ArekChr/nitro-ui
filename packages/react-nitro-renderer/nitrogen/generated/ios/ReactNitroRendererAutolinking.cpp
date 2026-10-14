@@ -6,39 +6,29 @@
 ///
 
 #include "ReactNitroRendererAutolinking.hpp"
-#include <NitroModulesCxx/HybridObjectRegistry.hpp>
-#include "ReactNitroRenderer-Swift-Cxx-Umbrella.hpp"
-#include <type_traits>
+#include <NitroModulesCxx/HybridPrototypeRegistry.hpp>
 
 #include "HybridApplicationSpecSwift.hpp"
-#include "HybridUIManagerSpecSwift.hpp"
 #include "HybridLabelSpecSwift.hpp"
+#include "HybridScreenSpecSwift.hpp"
+#include "HybridUIManagerSpecSwift.hpp"
+#include "HybridViewSpecSwift.hpp"
+#include "HybridViewControllerSpecSwift.hpp"
+#include "HybridWindowSpecSwift.hpp"
+#include "HybridWindowSceneSpecSwift.hpp"
 
 namespace margelo::nitro::renderer {
-  void registerHybridObjectConstructors() {
+  void registerHybridPrototypes() {
     using namespace margelo::nitro;
     using namespace margelo::nitro::renderer;
 
-    HybridObjectRegistry::registerHybridObjectConstructor(
-      "Application",
-      []() -> std::shared_ptr<HybridObject> {
-        std::shared_ptr<HybridApplicationSpec> hybridObject = ReactNitroRenderer::ReactNitroRendererAutolinking::createApplication();
-        return hybridObject;
-      }
-    );
-    HybridObjectRegistry::registerHybridObjectConstructor(
-      "UIManager",
-      []() -> std::shared_ptr<HybridObject> {
-        std::shared_ptr<HybridUIManagerSpec> hybridObject = ReactNitroRenderer::ReactNitroRendererAutolinking::createUIManager();
-        return hybridObject;
-      }
-    );
-    HybridObjectRegistry::registerHybridObjectConstructor(
-      "Label",
-      []() -> std::shared_ptr<HybridObject> {
-        std::shared_ptr<HybridLabelSpec> hybridObject = ReactNitroRenderer::ReactNitroRendererAutolinking::createLabel();
-        return hybridObject;
-      }
-    );
+    HybridPrototypeRegistry::registerHybridPrototype(HybridApplicationSpecSwift::HybridPrototype::get());
+    HybridPrototypeRegistry::registerHybridPrototype(HybridLabelSpecSwift::HybridPrototype::get());
+    HybridPrototypeRegistry::registerHybridPrototype(HybridScreenSpecSwift::HybridPrototype::get());
+    HybridPrototypeRegistry::registerHybridPrototype(HybridUIManagerSpecSwift::HybridPrototype::get());
+    HybridPrototypeRegistry::registerHybridPrototype(HybridViewSpecSwift::HybridPrototype::get());
+    HybridPrototypeRegistry::registerHybridPrototype(HybridViewControllerSpecSwift::HybridPrototype::get());
+    HybridPrototypeRegistry::registerHybridPrototype(HybridWindowSpecSwift::HybridPrototype::get());
+    HybridPrototypeRegistry::registerHybridPrototype(HybridWindowSceneSpecSwift::HybridPrototype::get());
   }
 } // namespace margelo::nitro::renderer

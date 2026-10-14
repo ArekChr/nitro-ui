@@ -6,23 +6,19 @@
 ///
 
 #include "ReactNitroNetworkingAutolinking.hpp"
-#include <NitroModulesCxx/HybridObjectRegistry.hpp>
-#include "ReactNitroNetworking-Swift-Cxx-Umbrella.hpp"
-#include <type_traits>
+#include <NitroModulesCxx/HybridPrototypeRegistry.hpp>
 
 #include "HybridNetworkingSpecSwift.hpp"
+#include "HybridResponseSpecSwift.hpp"
+#include "HybridWebSocketSpecSwift.hpp"
 
 namespace margelo::nitro::networking {
-  void registerHybridObjectConstructors() {
+  void registerHybridPrototypes() {
     using namespace margelo::nitro;
     using namespace margelo::nitro::networking;
 
-    HybridObjectRegistry::registerHybridObjectConstructor(
-      "Networking",
-      []() -> std::shared_ptr<HybridObject> {
-        std::shared_ptr<HybridNetworkingSpec> hybridObject = ReactNitroNetworking::ReactNitroNetworkingAutolinking::createNetworking();
-        return hybridObject;
-      }
-    );
+    HybridPrototypeRegistry::registerHybridPrototype(HybridNetworkingSpecSwift::HybridPrototype::get());
+    HybridPrototypeRegistry::registerHybridPrototype(HybridResponseSpecSwift::HybridPrototype::get());
+    HybridPrototypeRegistry::registerHybridPrototype(HybridWebSocketSpecSwift::HybridPrototype::get());
   }
 } // namespace margelo::nitro::networking

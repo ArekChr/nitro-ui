@@ -34,7 +34,6 @@ namespace margelo::nitro::core {
   public:
     // Constructor from a Swift instance
     explicit HybridPerformanceSpecSwift(const ReactNitroCore::HybridPerformanceSpec_cxx& swiftPart):
-      HybridObject(HybridPerformanceSpec::TAG),
       _swiftPart(swiftPart) { }
 
   public:
@@ -62,6 +61,9 @@ namespace margelo::nitro::core {
     // Methods
     double now() override;
     double now_Swift();
+    // Constructor
+    static std::shared_ptr<HybridPerformanceSpec> __constructor();
+    static ReactNitroCore::HybridPerformanceSpec_cxx __constructor_Swift();
 
   protected:
     const std::shared_ptr<const Prototype>& getHybridPrototype() override {

@@ -14,29 +14,26 @@
 
 namespace margelo::nitro {
 
-jsi::Value Prototype::getObject(jsi::Runtime& runtime) const {
-  // 1. Try looking for the given prototype in cache.
-  //    If we find it in cache, we can create instances faster and skip creating the prototype from scratch!
+const JSClass& Prototype::getOrCreateJSClass(jsi::Runtime& runtime) const {
+  // 1. Reuse both objects from this Runtime's cache.
   {
-    JSICacheReference cache = JSICache::getOrCreateCache(runtime);
-    auto cached = cache.getPrototype(getNativeInstanceId());
+    auto cache = JSICache::getOrCreateCache(runtime);
+    auto cached = cache.getClass(getNativeInstanceId());
     if (cached != nullptr) {
-      return jsi::Value(runtime, *cached);
+      return *cached;
     }
   }
 
-  // 2. Get the base prototype of this prototype (recursively), then create the individual prototypes downwards
-  //    until we reach our current prototype.
-  std::string typeName = TypeInfo::getFriendlyTypename(getNativeInstanceId(), true);
-  Logger::log(LogLevel::Info, "Prototype", "Creating new JS prototype for C++ instance type \"%s\"...", typeName.c_str());
-  // The root is an ordinary object with the runtime's intrinsic Object.prototype.
-  jsi::Object object = _base != nullptr ? jsi::Object::create(runtime, _base->getObject(runtime)) : jsi::Object(runtime);
+  // 2. Materialize the base first, then create this type's instance prototype.
+  Logger::log(LogLevel::Info, "Prototype", "Creating new JS prototype for \"%s\"...", _name.c_str());
+  const JSClass* base = _base != nullptr ? &_base->getOrCreateJSClass(runtime) : nullptr;
+  jsi::Object prototypeObject = base != nullptr ? jsi::Object::create(runtime, jsi::Value(runtime, base->prototype)) : jsi::Object(runtime);
 
-  // 4. Add all Hybrid Methods to it
+  // 3. Add all Hybrid Methods to it
   for (const auto& method : getMethods()) {
     // method()
     const std::string& name = method.first;
-    CommonGlobals::Object::defineProperty(runtime, object, name.c_str(),
+    CommonGlobals::Object::defineProperty(runtime, prototypeObject, name.c_str(),
                                           PlainPropertyDescriptor{
                                               .configurable = false,
                                               .enumerable = true,
@@ -45,13 +42,13 @@ jsi::Value Prototype::getObject(jsi::Runtime& runtime) const {
                                           });
   }
 
-  // 5. Add all properties (getter + setter) to it using defineProperty
+  // 4. Add all properties (getter + setter) to it using defineProperty
   for (const auto& [name, getter] : getGetters()) {
     const auto& setterIterator = getSetters().find(name);
     if (setterIterator != getSetters().end()) {
       // get + set
       const HybridFunction& setter = setterIterator->second;
-      CommonGlobals::Object::defineProperty(runtime, object, name.c_str(),
+      CommonGlobals::Object::defineProperty(runtime, prototypeObject, name.c_str(),
                                             ComputedPropertyDescriptor{// getter + setter
                                                                        .configurable = false,
                                                                        .enumerable = true,
@@ -59,7 +56,7 @@ jsi::Value Prototype::getObject(jsi::Runtime& runtime) const {
                                                                        .set = setter.toJSFunction(runtime)});
     } else {
       // get
-      CommonGlobals::Object::defineProperty(runtime, object, name.c_str(),
+      CommonGlobals::Object::defineProperty(runtime, prototypeObject, name.c_str(),
                                             ComputedReadonlyPropertyDescriptor{// getter
                                                                                .configurable = false,
                                                                                .enumerable = true,
@@ -67,10 +64,10 @@ jsi::Value Prototype::getObject(jsi::Runtime& runtime) const {
     }
   }
 
-  // 6. In DEBUG, add a __type info to the prototype object.
+  // 5. In DEBUG, add a __type info to the prototype object.
 #ifdef NITRO_DEBUG
-  std::string prototypeName = "Prototype<" + typeName + ">";
-  CommonGlobals::Object::defineProperty(runtime, object, "__type",
+  std::string prototypeName = "Prototype<" + TypeInfo::getFriendlyTypename(getNativeInstanceId(), true) + ">";
+  CommonGlobals::Object::defineProperty(runtime, prototypeObject, "__type",
                                         PlainPropertyDescriptor{
                                             .configurable = false,
                                             .enumerable = true,
@@ -79,20 +76,48 @@ jsi::Value Prototype::getObject(jsi::Runtime& runtime) const {
                                         });
 #endif
 
-  // Freeze the completed instance prototype in debug builds.
+  // 6. Create the constructor function.
+  jsi::HostFunctionType constructor;
+  size_t argumentCount = 0;
+  if (_constructor.has_value()) {
+    constructor = _constructor->getHostFunction();
+    argumentCount = _constructor->getParamCount();
+  } else {
+    constructor = [name = _name](jsi::Runtime& runtime, const jsi::Value&, const jsi::Value*, size_t) -> jsi::Value {
+      throw jsi::JSError(runtime, "HybridClass \"" + name + "\" has no public constructor.");
+    };
+  }
+  auto constructorFunction = jsi::Function::createFromHostFunction(runtime, PropNameIDCache::get(runtime, _name),
+                                                                 static_cast<unsigned int>(argumentCount), std::move(constructor));
+
+  // 7. Set the constructor's prototype to the base constructor to inherit static methods.
+  if (base != nullptr) {
+    constructorFunction.setPrototype(runtime, jsi::Value(runtime, base->constructor));
+  }
+
+  // 8. Add own static methods.
+  for (const auto& [name, method] : _staticMethods) {
+    CommonGlobals::Object::defineProperty(runtime, constructorFunction, name.c_str(), PlainPropertyDescriptor{
+      .configurable = false, .enumerable = false, .value = method.toJSFunction(runtime), .writable = false,
+    });
+  }
+
+  // 9. Link .prototype and .constructor for JavaScript.
+  CommonGlobals::Object::defineProperty(runtime, constructorFunction, "prototype", PlainPropertyDescriptor{
+    .configurable = false, .enumerable = false, .value = jsi::Value(runtime, prototypeObject), .writable = false,
+  });
+  CommonGlobals::Object::defineProperty(runtime, prototypeObject, "constructor", PlainPropertyDescriptor{
+    .configurable = false, .enumerable = false, .value = jsi::Value(runtime, constructorFunction), .writable = false,
+  });
+
+  // 10. Freeze the completed instance prototype in debug builds.
 #ifdef NITRO_DEBUG
-  CommonGlobals::Object::freeze(runtime, object);
+  CommonGlobals::Object::freeze(runtime, prototypeObject);
 #endif
 
-  // 8. Throw it into our cache so the next lookup can be cached and therefore faster
-  // Clone the JSI handle for the caller, then move the original into the cache.
-  // Both handles refer to the same JavaScript object.
-  jsi::Value result(runtime, object);
-  {
-    JSICacheReference cache = JSICache::getOrCreateCache(runtime);
-    cache.setPrototype(getNativeInstanceId(), std::move(object));
-  }
-  return result;
+  // 11. Publish one complete cache entry. Its references stay valid until Runtime teardown.
+  auto cache = JSICache::getOrCreateCache(runtime);
+  return cache.setClass(getNativeInstanceId(), JSClass{std::move(prototypeObject), std::move(constructorFunction)});
 }
 
 } // namespace margelo::nitro

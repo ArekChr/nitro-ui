@@ -136,4 +136,15 @@ open class HybridLabelSpec_cxx: HybridViewSpec_cxx {
   }
 
   // Methods
+
+  // Constructor
+
+  public static func __constructor() -> bridge.Result_void_ {
+    do {
+      let value = try HybridLabel()
+      return bridge.Result_void_.withValue(value.getCxxWrapper().toUnsafe())
+    } catch {
+      return bridge.Result_void_.withError(error.toCpp())
+    }
+  }
 }
