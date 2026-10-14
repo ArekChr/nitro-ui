@@ -1,11 +1,17 @@
-import type { HybridObject } from 'nitro-modules'
+import { iOS, type HybridObject } from 'nitro-modules'
 
 /**
  * Schedules callbacks synchronized with display refreshes.
  * Pending requests are cancelled when this object is disposed.
  * @see {@link AnimationFrameScheduler.requestAnimationFrame}
  */
-export declare class AnimationFrameScheduler extends HybridObject<{ ios: 'swift' }> {
+@iOS({
+  language: 'swift',
+  implementation: {
+    className: 'HybridAnimationFrameScheduler',
+  },
+})
+export declare class AnimationFrameScheduler extends HybridObject {
   /**
    * Schedules a callback once on an upcoming display refresh.
    * The timestamp is monotonic milliseconds since this scheduler was created.

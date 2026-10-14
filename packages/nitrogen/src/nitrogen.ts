@@ -1,9 +1,10 @@
 import { Project } from 'ts-morph'
 import {
-  extendsHybridObject,
+  isSomeHybridObject,
   isHybridView,
   getHybridObjectPlatforms,
   type Platform,
+  type Language,
 } from './getPlatformSpecs.js'
 import { generatePlatformFiles } from './createPlatformSpec.js'
 import path from 'path'
@@ -102,7 +103,7 @@ export async function runNitrogen({
     throw new Error(
       `Nitrogen didn't find any spec files in ${chalk.underline(searchDir)}. ` +
         `To create a Nitro Module, create a TypeScript declaration file with the "${chalk.underline('.nitro.d.ts')}" suffix ` +
-        'and export a declared class that extends HybridObject<T>.'
+        'and export a declared class that extends HybridObject.'
     )
   }
 
@@ -128,7 +129,7 @@ export async function runNitrogen({
     const startedWithSpecs = generatedSpecs
 
     for (const declaration of sourceFile.getInterfaces()) {
-      if (extendsHybridObject(declaration.getType(), true)) {
+      if (isSomeHybridObject(declaration.getType())) {
         throw new Error(
           `${declaration.getName()}: HybridObject interfaces are no longer supported. Use export declare class in a .nitro.d.ts spec.`
         )
@@ -145,16 +146,19 @@ export async function runNitrogen({
     for (const declaration of declarations) {
       const typeName = declaration.getName() ?? '<anonymous>'
       try {
-        if (!extendsHybridObject(declaration.getType(), true)) continue
+        if (!isSomeHybridObject(declaration.getType())) {
+          continue
+        }
         const platformSpec = getHybridObjectPlatforms(declaration)
+
         const allPlatforms: Platform[] = ['ios', 'android']
         const platforms = allPlatforms.filter(
           (platform) => platformSpec[platform] != null
         )
         if (platforms.length === 0) {
           throw new Error(
-            `${typeName} does not declare any platforms in HybridObject<T> - nothing can be generated. ` +
-              `For example, to generate a C++ HybridObject, use \`export declare class ${typeName} extends HybridObject<{ ios: 'c++', android: 'c++' }> { ... }\``
+            `${typeName} does not declare any platforms - nothing can be generated. ` +
+              `Add \`@iOS(...)\` or \`@Android(...)\` to the declared class.`
           )
         }
 
@@ -167,13 +171,14 @@ export async function runNitrogen({
         // Create all files and throw it into a big list
         let allFiles = platforms.flatMap((p) => {
           usedPlatforms.push(p)
-          const language = platformSpec[p]
-          if (language == null) {
-            throw new Error(`${typeName}: Missing language for ${p}.`)
+          const options = platformSpec[p]
+          if (options == null) {
+            throw new Error(`${typeName}: Missing platform options for ${p}.`)
           }
           const { spec, files } = generatePlatformFiles(
             declaration.getType(),
-            language
+            p,
+            options
           )
           specsByPlatform[p].push(spec)
           return files
@@ -184,8 +189,12 @@ export async function runNitrogen({
         // Loop through each platform one by one so that it has some kind of order (per-platform)
         for (const [p, files] of Object.entries(filesPerPlatform)) {
           const platform = p as SourceFile['platform']
-          const language =
-            platform === 'shared' ? 'c++' : platformSpec[platform]
+          let language: Language | undefined
+          if (platform === 'shared') {
+            language = 'c++'
+          } else {
+            language = platformSpec[platform]?.language
+          }
           if (language == null) {
             // if the language was never specified in the spec, skip it
             continue

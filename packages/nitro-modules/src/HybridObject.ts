@@ -1,15 +1,4 @@
 /**
- * Describes the languages this component will be implemented in.
- *
- * By default, everything has a C++ base, and can optionally be bridged down
- * to platform-specific languages like Swift or Kotlin
- */
-export interface PlatformSpec {
-  ios?: 'c++' | 'swift'
-  android?: 'c++' | 'kotlin'
-}
-
-/**
  * Represents a Nitro `HybridObject` which is implemented in a native language like
  * C++, Swift or Kotlin.
  * Every Nitro `HybridObject` has a C++ base, and can optionally be bridged down to Swift or Kotlin.
@@ -19,18 +8,21 @@ export interface PlatformSpec {
  * All `HybridObject`s are implemented using `NativeState`, and inherit their properties
  * and methods from their prototype, so the actual JS object is empty.
  *
- * @type Platforms: The type of platforms this HybridObject will be implemented in.
  * @example
  * ```ts
- * export declare class Photo extends HybridObject<{ ios: 'swift', android: 'kotlin' }> {
+ * // Image.nitro.d.ts
+ * @iOS({ language: 'swift', allowMultipleImplementations: true })
+ * export declare class Image extends HybridObject {
  *   readonly width: number
  *   readonly height: number
  *   toArrayBuffer(): ArrayBuffer
  *   saveToFile(path: string): Promise<void>
  * }
  * ```
+ * Run Nitrogen to generate the adjacent `Image.nitro/` runtime directory,
+ * then import both the class and its instance type from `./Image.nitro`.
  */
-export declare abstract class HybridObject<Platforms extends PlatformSpec> {
+export declare abstract class HybridObject {
   protected constructor()
 
   /**
@@ -79,7 +71,7 @@ export declare abstract class HybridObject<Platforms extends PlatformSpec> {
    * console.log(hybridA.equals(hybridB)) // true
    * ```
    */
-  equals(other: HybridObject<Platforms>): boolean
+  equals(other: HybridObject): boolean
   /**
    * Disposes any resources this {@linkcode HybridObject} might hold natively,
    * and releases this {@linkcode HybridObject}'s `NativeState`.

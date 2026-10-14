@@ -1,7 +1,13 @@
-import type { HybridObject } from 'nitro-modules'
+import { iOS, type HybridObject } from 'nitro-modules'
 import type { ResponseType } from '../ResponseType'
 
-export declare class Response extends HybridObject<{ ios: 'swift' }> {
+@iOS({
+  language: 'swift',
+  implementation: {
+    className: 'HybridResponse',
+  },
+})
+export declare class Response extends HybridObject {
   /** Response headers keyed by lowercase name; currently a record, not web Headers. */
   readonly headers: Record<string, string>
   /** HTTP status code, or 0 for a non-HTTP response. */

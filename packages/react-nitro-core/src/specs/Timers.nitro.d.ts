@@ -1,11 +1,17 @@
-import type { HybridObject } from 'nitro-modules'
+import { iOS, type HybridObject } from 'nitro-modules'
 
 /**
  * Schedules one-shot and repeating timers.
  * Pending work is cancelled when this object is disposed.
  * @see {@link Timers.setTimeout}
  */
-export declare class Timers extends HybridObject<{ ios: 'swift' }> {
+@iOS({
+  language: 'swift',
+  implementation: {
+    className: 'HybridTimers',
+  },
+})
+export declare class Timers extends HybridObject {
   /**
    * Schedules a callback once after `ms` milliseconds.
    * Non-finite, negative, or greater-than-32-bit delays become zero.
