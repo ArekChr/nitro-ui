@@ -30,7 +30,7 @@ public extension HybridLoggerSpec_protocol {
 open class HybridLoggerSpec_base {
   private weak var cxxWrapper: HybridLoggerSpec_cxx? = nil
   public init() { }
-  public func getCxxWrapper() -> HybridLoggerSpec_cxx {
+  public final func getCxxWrapper() -> HybridLoggerSpec_cxx {
   #if DEBUG
     guard self is any HybridLoggerSpec else {
       fatalError("`self` is not a `HybridLoggerSpec`! Did you accidentally inherit from `HybridLoggerSpec_base` instead of `HybridLoggerSpec`?")

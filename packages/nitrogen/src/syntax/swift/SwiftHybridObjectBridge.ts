@@ -33,6 +33,22 @@ export function createSwiftHybridObjectCxxBridge(
   } else {
     prototypeBase = 'HybridObject'
   }
+  let swiftImplementationType: string
+  let swiftImplementationAssignment: string
+  if (spec.implementation != null) {
+    swiftImplementationType = spec.implementation.className
+    swiftImplementationAssignment = `
+guard let implementation = implementation as? ${swiftImplementationType} else {
+  preconditionFailure("${spec.name} selects ${swiftImplementationType} as its Swift implementation. Every instance must inherit ${swiftImplementationType}.")
+}
+self.__implementation = implementation
+`.trim()
+  } else {
+    swiftImplementationType = `any ${hybridObjectNames.HybridTSpec}`
+    swiftImplementationAssignment = 'self.__implementation = implementation'
+  }
+  const cppFinality = spec.isFinal ? ' final' : ''
+  const swiftClassDeclaration = spec.isFinal ? 'public final class' : 'open class'
   const cppHeaderDeclarations: string[] = []
   const cppMethodImplementations: string[] = []
   const swiftMethodImplementations: string[] = []
@@ -145,7 +161,7 @@ ${swiftImports}
  * In C++, we cannot use Swift protocols - so we need to wrap it in a class to make it strongly defined.
  */
 @_expose(Cxx)
-open class ${hybridObjectNames.HybridTSpecCxx}${hasBase ? `: ${baseHybridObjects[0]!.name.HybridTSpecCxx}` : ''} {
+${swiftClassDeclaration} ${hybridObjectNames.HybridTSpecCxx}${hasBase ? `: ${baseHybridObjects[0]!.name.HybridTSpecCxx}` : ''} {
   /**
    * The Swift <> C++ bridge's namespace (\`${spec.config.getSwiftBridgeNamespace('c++')}\`)
    * from \`${swiftModuleName}-Swift-Cxx-Bridge.hpp\`.
@@ -156,7 +172,7 @@ open class ${hybridObjectNames.HybridTSpecCxx}${hasBase ? `: ${baseHybridObjects
   /**
    * Holds the Swift implementation of \`${hybridObjectNames.HybridTSpec}\`.
    */
-  private let __implementation: any ${hybridObjectNames.HybridTSpec}
+  private let __implementation: ${swiftImplementationType}
 
   /**
    * Holds a weak pointer to the C++ class that wraps the Swift class.
@@ -167,7 +183,7 @@ open class ${hybridObjectNames.HybridTSpecCxx}${hasBase ? `: ${baseHybridObjects
    * Create a new \`${hybridObjectNames.HybridTSpecCxx}\` that wraps the given \`${hybridObjectNames.HybridTSpec}\`.
    */
   public init(_ implementation: any ${hybridObjectNames.HybridTSpec}) {
-    self.__implementation = implementation
+    ${indent(swiftImplementationAssignment, '    ')}
     ${hasBase ? 'super.init(implementation)' : ''}
   }
 
@@ -276,7 +292,7 @@ open class ${hybridObjectNames.HybridTSpecCxx}${hasBase ? `: ${baseHybridObjects
  * Once Swift can inherit from C++ classes, the Swift implementation could
  * inherit ${hybridObjectNames.HybridTSpec} directly to simplify this structure.
  */
-class ${hybridObjectNames.HybridTSpecSwift} : ${cppBaseClasses.join(', ')} {
+class ${hybridObjectNames.HybridTSpecSwift}${cppFinality} : ${cppBaseClasses.join(', ')} {
 public:
   struct HybridPrototype : ${prototypeBase}::HybridPrototype {
     static const std::shared_ptr<const Prototype>& get();

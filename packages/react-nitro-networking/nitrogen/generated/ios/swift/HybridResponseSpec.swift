@@ -36,7 +36,7 @@ public extension HybridResponseSpec_protocol {
 open class HybridResponseSpec_base {
   private weak var cxxWrapper: HybridResponseSpec_cxx? = nil
   public init() { }
-  public func getCxxWrapper() -> HybridResponseSpec_cxx {
+  public final func getCxxWrapper() -> HybridResponseSpec_cxx {
   #if DEBUG
     guard self is any HybridResponseSpec else {
       fatalError("`self` is not a `HybridResponseSpec`! Did you accidentally inherit from `HybridResponseSpec_base` instead of `HybridResponseSpec`?")

@@ -30,7 +30,7 @@ public extension HybridTimersSpec_protocol {
 open class HybridTimersSpec_base {
   private weak var cxxWrapper: HybridTimersSpec_cxx? = nil
   public init() { }
-  public func getCxxWrapper() -> HybridTimersSpec_cxx {
+  public final func getCxxWrapper() -> HybridTimersSpec_cxx {
   #if DEBUG
     guard self is any HybridTimersSpec else {
       fatalError("`self` is not a `HybridTimersSpec`! Did you accidentally inherit from `HybridTimersSpec_base` instead of `HybridTimersSpec`?")

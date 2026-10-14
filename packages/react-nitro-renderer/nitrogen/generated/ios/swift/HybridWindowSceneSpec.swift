@@ -27,7 +27,7 @@ public extension HybridWindowSceneSpec_protocol {
 open class HybridWindowSceneSpec_base {
   private weak var cxxWrapper: HybridWindowSceneSpec_cxx? = nil
   public init() { }
-  public func getCxxWrapper() -> HybridWindowSceneSpec_cxx {
+  public final func getCxxWrapper() -> HybridWindowSceneSpec_cxx {
   #if DEBUG
     guard self is any HybridWindowSceneSpec else {
       fatalError("`self` is not a `HybridWindowSceneSpec`! Did you accidentally inherit from `HybridWindowSceneSpec_base` instead of `HybridWindowSceneSpec`?")

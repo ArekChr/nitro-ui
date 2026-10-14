@@ -27,7 +27,7 @@ public extension HybridApplicationSpec_protocol {
 open class HybridApplicationSpec_base {
   private weak var cxxWrapper: HybridApplicationSpec_cxx? = nil
   public init() { }
-  public func getCxxWrapper() -> HybridApplicationSpec_cxx {
+  public final func getCxxWrapper() -> HybridApplicationSpec_cxx {
   #if DEBUG
     guard self is any HybridApplicationSpec else {
       fatalError("`self` is not a `HybridApplicationSpec`! Did you accidentally inherit from `HybridApplicationSpec_base` instead of `HybridApplicationSpec`?")

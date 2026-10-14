@@ -46,6 +46,10 @@ export function createSwiftHybridObject(
     classBaseClasses.push(`${baseName.HybridTSpec}_base`)
   }
   const hasBaseClass = classBaseClasses.length > 0
+  let wrapperAccessorModifiers = spec.isFinal ? 'public final' : 'public'
+  if (hasBaseClass) {
+    wrapperAccessorModifiers += ' override'
+  }
   const baseMembers: string[] = []
   baseMembers.push(`private weak var cxxWrapper: ${name.HybridTSpecCxx}? = nil`)
   if (hasBaseClass) {
@@ -55,7 +59,7 @@ export function createSwiftHybridObject(
   }
   baseMembers.push(
     `
-public ${hasBaseClass ? 'override func' : 'func'} getCxxWrapper() -> ${name.HybridTSpecCxx} {
+${wrapperAccessorModifiers} func getCxxWrapper() -> ${name.HybridTSpecCxx} {
 #if DEBUG
   guard self is any ${name.HybridTSpec} else {
     fatalError("\`self\` is not a \`${name.HybridTSpec}\`! Did you accidentally inherit from \`${name.HybridTSpec}_base\` instead of \`${name.HybridTSpec}\`?")
