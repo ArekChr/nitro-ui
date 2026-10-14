@@ -88,6 +88,8 @@ export class KotlinInstanceMethod extends InstanceMethod {
     const cppBody = createCppJniCallBody({
       callable: this.callable,
       jvmName: this.name,
+      jniMethodLookup: '_javaPart->javaClassStatic()->getMethod',
+      jniReceiver: '_javaPart',
     })
     const kotlinMethods: KotlinMethodDefinition[] = []
     if (this.needsKotlinForwarder) {

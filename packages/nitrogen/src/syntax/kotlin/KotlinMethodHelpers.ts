@@ -1,5 +1,7 @@
+import type { HybridObjectSpec } from '../HybridObjectSpec.js'
 import type { Method } from '../Method.js'
 import { Parameter } from '../Parameter.js'
+import type { SourceImport } from '../SourceFile.js'
 import { wrapKotlinType } from './wrapKotlinType.js'
 import type { KotlinType } from './types/KotlinType.js'
 
@@ -89,6 +91,10 @@ interface CppJniCallBodyOptions {
   callable: KotlinMethodInfo
   /** The JVM method C++ calls, e.g. `addNumbers_cxx`. */
   jvmName: string
+  /** Looks up the fbjni method, e.g. `_javaPart->javaClassStatic()->getMethod`. */
+  jniMethodLookup: string
+  /** The Java instance, or the class for static methods. */
+  jniReceiver: string
 }
 
 /**
@@ -98,6 +104,8 @@ interface CppJniCallBodyOptions {
 export function createCppJniCallBody({
   callable,
   jvmName,
+  jniMethodLookup,
+  jniReceiver,
 }: CppJniCallBodyOptions): string {
   const jniReturnType = callable.returnType.getCode('c++', {
     context: 'return',
@@ -108,7 +116,7 @@ export function createCppJniCallBody({
   })
   const jniSignature = `${jniReturnType}(${jniParameterTypes.join(', ')})`
   const jniArguments = [
-    '_javaPart',
+    jniReceiver,
     ...callable.parameters.map((parameter) =>
       parameter.type.convert(parameter.native.type.escapedName, {
         from: 'c++',
@@ -119,7 +127,7 @@ export function createCppJniCallBody({
   ]
   if (callable.nativeMethod.returnType.kind === 'void') {
     return `
-static const auto __method = _javaPart->javaClassStatic()->getMethod<${jniSignature}>("${jvmName}");
+static const auto __method = ${jniMethodLookup}<${jniSignature}>("${jvmName}");
 __method(${jniArguments.join(', ')});
 `.trim()
   }
@@ -129,8 +137,34 @@ __method(${jniArguments.join(', ')});
     in: 'c++',
   })
   return `
-static const auto __method = _javaPart->javaClassStatic()->getMethod<${jniSignature}>("${jvmName}");
+static const auto __method = ${jniMethodLookup}<${jniSignature}>("${jvmName}");
 auto __result = __method(${jniArguments.join(', ')});
 return ${cppResult};
 `.trim()
+}
+
+interface KotlinImplementation {
+  className: string
+  kotlinImport: SourceImport<'kotlin'>
+}
+
+/** The Kotlin class implementing the spec, which constructors and static methods call. */
+export function getKotlinImplementation(
+  spec: HybridObjectSpec<'kotlin'>
+): KotlinImplementation {
+  const implementation = spec.implementation
+  if (implementation == null) {
+    throw new Error(
+      `${spec.name}: Constructors and static methods require a Kotlin implementation.`
+    )
+  }
+  // The package is already resolved within the spec's Android namespace.
+  const qualifiedName = [
+    ...implementation.package,
+    implementation.className,
+  ].join('.')
+  return {
+    className: implementation.className,
+    kotlinImport: { language: 'kotlin', name: qualifiedName },
+  }
 }
