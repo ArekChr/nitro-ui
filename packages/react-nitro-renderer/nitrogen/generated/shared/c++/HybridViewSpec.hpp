@@ -10,6 +10,8 @@
 #include <NitroModulesCxx/HybridObject.hpp>
 #include <NitroModulesCxx/HybridClass.hpp>
 #include <optional>
+#include "Corner.hpp"
+#include <vector>
 #include "Frame.hpp"
 #include <memory>
 // Forward declaration of `HybridViewSpec` to properly resolve imports.
@@ -53,6 +55,10 @@ namespace margelo::nitro::renderer {
       virtual std::optional<double> getBorderWidth() = 0;
       virtual void setBorderWidth(const std::optional<double>& borderWidth) = 0;
       virtual std::optional<double> getBorderColor() = 0;
+      virtual double getCornerRadius() = 0;
+      virtual void setCornerRadius(double cornerRadius) = 0;
+      virtual std::vector<Corner> getMaskedCorners() = 0;
+      virtual void setMaskedCorners(const std::vector<Corner>& maskedCorners) = 0;
 
     public:
       // Methods

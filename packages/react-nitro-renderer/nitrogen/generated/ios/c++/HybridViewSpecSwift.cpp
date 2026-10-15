@@ -62,6 +62,40 @@ namespace margelo::nitro::renderer {
     return _swiftPart.getBorderColor();
   }
 
+  double HybridViewSpecSwift::getCornerRadius() {
+    auto __result = getCornerRadius_Swift();
+    return SwiftConverter<double, double>::fromSwift(__result);
+  }
+
+  double HybridViewSpecSwift::getCornerRadius_Swift() {
+    return _swiftPart.getCornerRadius();
+  }
+
+  void HybridViewSpecSwift::setCornerRadius(double cornerRadius) {
+    setCornerRadius_Swift(SwiftConverter<double, double>::toSwift(cornerRadius));
+  }
+
+  void HybridViewSpecSwift::setCornerRadius_Swift(double cornerRadius) {
+    return _swiftPart.setCornerRadius(cornerRadius);
+  }
+
+  std::vector<Corner> HybridViewSpecSwift::getMaskedCorners() {
+    auto __result = getMaskedCorners_Swift();
+    return SwiftConverter<std::vector<margelo::nitro::renderer::Corner>, swift::Array<ReactNitroRenderer::Corner>>::fromSwift(__result);
+  }
+
+  swift::Array<ReactNitroRenderer::Corner> HybridViewSpecSwift::getMaskedCorners_Swift() {
+    return _swiftPart.getMaskedCorners();
+  }
+
+  void HybridViewSpecSwift::setMaskedCorners(const std::vector<Corner>& maskedCorners) {
+    setMaskedCorners_Swift(SwiftConverter<std::vector<margelo::nitro::renderer::Corner>, swift::Array<ReactNitroRenderer::Corner>>::toSwift(maskedCorners));
+  }
+
+  void HybridViewSpecSwift::setMaskedCorners_Swift(const swift::Array<ReactNitroRenderer::Corner>& maskedCorners) {
+    return _swiftPart.setMaskedCorners(maskedCorners);
+  }
+
   // Methods
 
   void HybridViewSpecSwift::setBackgroundColor(double color) {
@@ -167,6 +201,10 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridGetter("borderWidth", &HybridViewSpecSwift::getBorderWidth_Swift);
       clazz.registerHybridSetter("borderWidth", &HybridViewSpecSwift::setBorderWidth_Swift);
       clazz.registerHybridGetter("borderColor", &HybridViewSpecSwift::getBorderColor_Swift);
+      clazz.registerHybridGetter("cornerRadius", &HybridViewSpecSwift::getCornerRadius_Swift);
+      clazz.registerHybridSetter("cornerRadius", &HybridViewSpecSwift::setCornerRadius_Swift);
+      clazz.registerHybridGetter("maskedCorners", &HybridViewSpecSwift::getMaskedCorners_Swift);
+      clazz.registerHybridSetter("maskedCorners", &HybridViewSpecSwift::setMaskedCorners_Swift);
       clazz.registerHybridMethod("setBackgroundColor", &HybridViewSpecSwift::setBackgroundColor_Swift);
       clazz.registerHybridMethod("setBorderColor", &HybridViewSpecSwift::setBorderColor_Swift);
       clazz.registerHybridMethod("getFrame", &HybridViewSpecSwift::getFrame_Swift);

@@ -33,6 +33,8 @@ export function App() {
         style={{
           backgroundColor: 0xff0000ff,
           borderColor: 0x0000ffff,
+          cornerRadius: 10,
+          maskedCorners: ["topLeft", "topRight"],
         }}
       >
         <Text

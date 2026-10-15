@@ -19,11 +19,28 @@ export const stylePropSetters = new StrictMap([
     },
   ],
   [
-    'borderColor',
+    "borderColor",
     (view, props) => {
       view.setBorderColor(props.borderColor);
     },
-  ]
+  ],
+  [
+    "cornerRadius",
+    (view, props) => {
+      view.cornerRadius = props.cornerRadius ?? 0;
+    },
+  ],
+  [
+    "maskedCorners",
+    (view, props) => {
+      view.maskedCorners = props.maskedCorners ?? [
+        "topLeft",
+        "topRight",
+        "bottomLeft",
+        "bottomRight",
+      ];
+    },
+  ],
 ]);
 
 export function applyStyleProps(

@@ -13,7 +13,6 @@ public protocol View: AnyObject {
   associatedtype AllowedChildrenType
   var view: ViewType { get }
   var yogaNode: YGNode { get }
-  var borderWidth: Double? {get set}
   var yogaNodePtr: Double { get }
 }
 
@@ -74,6 +73,34 @@ public extension View {
     view.layer.borderColor = UIColor(rgba: rgba).cgColor
   }
   
+  var cornerRadius: Double {
+    get {
+      return view.layer.cornerRadius
+    }
+    set {
+      view.layer.cornerRadius = newValue
+    }
+  }
+
+  var maskedCorners: [Corner] {
+    get {
+      let mask = view.layer.maskedCorners
+      let corners: [Corner] = [.topleft, .topright, .bottomleft, .bottomright]
+      return corners.filter { corner in
+        let cornerMask = corner.toCACornerMask()
+        return mask.contains(cornerMask)
+      }
+    }
+    set {
+      var mask: CACornerMask = []
+      for corner in newValue {
+        let cornerMask = corner.toCACornerMask()
+        mask.formUnion(cornerMask)
+      }
+      view.layer.maskedCorners = mask
+    }
+  }
+
   func getFrame() -> Frame {
     return Frame(x: view.frame.minX,
                  y: view.frame.minY,
