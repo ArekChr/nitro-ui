@@ -9,6 +9,7 @@
 #include <optional>
 #include "Corner.hpp"
 #include <vector>
+#include "CornerCurve.hpp"
 #include "Frame.hpp"
 #include <memory>
 
@@ -28,6 +29,8 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridSetter("cornerRadius", &HybridViewSpec::setCornerRadius);
       clazz.registerHybridGetter("maskedCorners", &HybridViewSpec::getMaskedCorners);
       clazz.registerHybridSetter("maskedCorners", &HybridViewSpec::setMaskedCorners);
+      clazz.registerHybridGetter("cornerCurve", &HybridViewSpec::getCornerCurve);
+      clazz.registerHybridSetter("cornerCurve", &HybridViewSpec::setCornerCurve);
       clazz.registerHybridMethod("setBackgroundColor", &HybridViewSpec::setBackgroundColor);
       clazz.registerHybridMethod("setBorderColor", &HybridViewSpec::setBorderColor);
       clazz.registerHybridMethod("getFrame", &HybridViewSpec::getFrame);

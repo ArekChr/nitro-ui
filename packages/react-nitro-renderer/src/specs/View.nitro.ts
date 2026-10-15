@@ -4,6 +4,8 @@ import type { Corner } from './Corner'
 
 export * from '#nitro/View'
 
+export type CornerCurve = "circular" | "continuous"
+
 @iOS({
   language: 'swift',
   allowMultipleImplementations: true,
@@ -44,6 +46,7 @@ export declare class View extends HybridObject {
    * Pass an empty array to leave every corner square.
    */
   maskedCorners: Corner[]
+  cornerCurve: CornerCurve
 
   getFrame(): Frame
   setFrame(frame: Frame): void
