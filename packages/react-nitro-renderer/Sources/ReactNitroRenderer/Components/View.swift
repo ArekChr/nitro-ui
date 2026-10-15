@@ -13,6 +13,7 @@ public protocol View: AnyObject {
   associatedtype AllowedChildrenType
   var view: ViewType { get }
   var yogaNode: YGNode { get }
+  var borderWidth: Double? {get set}
   var yogaNodePtr: Double { get }
 }
 
@@ -25,11 +26,11 @@ public extension View {
   
   var backgroundColor: Double? {
     guard let color = view.backgroundColor else {
-      return 0
+      return nil
     }
     let resolved = color.resolvedColor(with: view.traitCollection)
     guard let rgba = resolved.rgba else {
-      return 0
+      return nil
     }
     return Double(rgba)
   }
@@ -39,6 +40,38 @@ public extension View {
       throw RuntimeError("Invalid background color \(color): expected an integer between 0 and 0xffffffff in 0xRRGGBBAA format.")
     }
     view.backgroundColor = UIColor(rgba: rgba)
+  }
+  
+  var borderWidth: Double? {
+    get {
+      return view.layer.borderWidth
+    }
+    set {
+      view.layer.borderWidth = newValue ?? 0
+    }
+  }
+  
+  var borderColor: Double? {
+    guard let color = view.layer.borderColor else {
+      return nil
+    }
+    let uiColor = UIColor(cgColor: color)
+    guard let rgba = uiColor.rgba else {
+      return nil
+    }
+    return Double(rgba)
+  }
+  
+  func setBorderColor(color: Double?) throws {
+    guard let color else {
+      view.layer.borderColor = nil
+      return;
+    }
+    
+    guard let rgba = UInt32(exactly: color) else {
+      throw RuntimeError("Invalid background color \(color): expected an integer between 0 and 0xffffffff in 0xRRGGBBAA format.")
+    }
+    view.layer.borderColor = UIColor(rgba: rgba).cgColor
   }
   
   func getFrame() -> Frame {
