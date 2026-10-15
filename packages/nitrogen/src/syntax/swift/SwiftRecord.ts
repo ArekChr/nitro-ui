@@ -22,7 +22,7 @@ guard let entry = iterator.next() else {
   return false
 }
 key = ${swiftKeyType.fromSwift('entry.key')}
-value = ${swiftValueType.fromSwift('entry.value')}
+value = .some(${swiftValueType.fromSwift('entry.value')})
 return true
 `.trim()
   const swiftFile: SourceFile = {
@@ -48,7 +48,7 @@ public struct ${swiftStructName} {
   }
 
   public mutating func set(key: ${swiftKeyType.getCode('swift', { context: 'property' })}, value: ${swiftValueType.getCode('swift', { context: 'property' })}) {
-    storage[${swiftKeyType.toSwift('key')}] = ${swiftValueType.toSwift('value')}
+    storage.updateValue(${swiftValueType.toSwift('value')}, forKey: ${swiftKeyType.toSwift('key')})
   }
 
   public borrowing func makeCursor() -> Cursor {
