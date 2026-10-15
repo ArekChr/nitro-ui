@@ -25,6 +25,22 @@
         "language": "swift"
       }
     },
+    "ScrollView": {
+      "ios": {
+        "implementation": {
+          "className": "HybridScrollView"
+        },
+        "language": "swift"
+      }
+    },
+    "ScrollViewContent": {
+      "ios": {
+        "implementation": {
+          "className": "HybridScrollViewContent"
+        },
+        "language": "swift"
+      }
+    },
     "View": {
       "ios": {
         "allowInheritance": true,
