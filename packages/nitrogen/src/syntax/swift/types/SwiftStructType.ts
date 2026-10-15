@@ -36,6 +36,9 @@ export class SwiftStructType extends StructType implements SwiftType {
   get isReferenceType(): boolean {
     return false
   }
+  get containsSwiftGenerics(): boolean {
+    return false
+  }
 
   readonly canImportFromCpp = false
   readonly needsSwiftConversion = false

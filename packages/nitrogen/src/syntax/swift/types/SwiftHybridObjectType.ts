@@ -62,6 +62,9 @@ export class SwiftHybridObjectType
   get isReferenceType(): boolean {
     return true
   }
+  get containsSwiftGenerics(): boolean {
+    return false
+  }
 
   readonly canImportFromCpp = false
   get forwardDeclaration(): string {
