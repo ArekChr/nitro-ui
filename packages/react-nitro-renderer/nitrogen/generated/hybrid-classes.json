@@ -9,6 +9,18 @@
         "language": "swift"
       }
     },
+    "GestureRecognizer": {
+      "ios": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "swift",
+        "protocolConformances": [
+          {
+            "protocol": "HybridGestureRecognizer"
+          }
+        ]
+      }
+    },
     "Label": {
       "ios": {
         "implementation": {
@@ -37,6 +49,15 @@
       "ios": {
         "implementation": {
           "className": "HybridScrollViewContent"
+        },
+        "language": "swift"
+      }
+    },
+    "TapGestureRecognizer": {
+      "ios": {
+        "allowInheritance": false,
+        "implementation": {
+          "className": "HybridTapGestureRecognizer"
         },
         "language": "swift"
       }

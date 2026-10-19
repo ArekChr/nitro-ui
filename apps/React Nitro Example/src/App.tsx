@@ -4,6 +4,8 @@ import {
   Text,
   ScrollView,
   ScrollViewContent,
+  TapGestureRecognizer,
+  GestureRecognizerState,
 } from "react-nitro-renderer";
 
 const appData = new Array(50).fill("Example Text");
@@ -29,7 +31,7 @@ export function App() {
           width: 100,
           flexDirection: "row",
           borderWidth: 2,
-          overflow: 'hidden'
+          overflow: "hidden",
         }}
         style={{
           backgroundColor: 0xff0000ff,
@@ -64,16 +66,25 @@ export function App() {
       </View>
       <ScrollView>
         <ScrollViewContent>
-          {appData.map((text, index) => (
-            <Text
-              key={index}
-              layout={{
-                margin: 10,
-              }}
-            >
-              {text} #{index}
-            </Text>
-          ))}
+          {appData.map((text, index) => {
+            const gesture = new TapGestureRecognizer();
+            gesture.onTap = (gestureRecognizer) => {
+              if (gestureRecognizer.state === GestureRecognizerState.Ended) {
+                console.log(`Tapped on text item #${index}`);
+              }
+            };
+            return (
+              <Text
+                key={index}
+                layout={{
+                  margin: 10,
+                }}
+                gestureRecognizers={[gesture]}
+              >
+                {text} #{index}
+              </Text>
+            );
+          })}
         </ScrollViewContent>
       </ScrollView>
     </View>

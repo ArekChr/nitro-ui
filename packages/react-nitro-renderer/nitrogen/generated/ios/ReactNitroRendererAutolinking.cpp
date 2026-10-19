@@ -9,6 +9,8 @@
 #include <NitroModulesCxx/HybridClassRegistry.hpp>
 
 #include "HybridApplicationSpecSwift.hpp"
+#include "HybridGestureRecognizerSpecSwift.hpp"
+#include "HybridTapGestureRecognizerSpecSwift.hpp"
 #include "HybridLabelSpecSwift.hpp"
 #include "HybridScreenSpecSwift.hpp"
 #include "HybridScrollViewSpecSwift.hpp"
@@ -24,6 +26,8 @@ namespace margelo::nitro::renderer {
     using namespace margelo::nitro::renderer;
 
     HybridClassRegistry::registerHybridClass(HybridApplicationSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass(HybridGestureRecognizerSpecSwift::Class::get());
+    HybridClassRegistry::registerHybridClass(HybridTapGestureRecognizerSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass(HybridLabelSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass(HybridScreenSpecSwift::Class::get());
     HybridClassRegistry::registerHybridClass(HybridScrollViewSpecSwift::Class::get());

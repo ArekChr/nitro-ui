@@ -19,10 +19,16 @@
 #include <NitroModulesCxx/Callback.hpp>
 #include <NitroModulesSwiftBridge/SwiftResult.hpp>
 #include "HybridApplicationSpecSwift.hpp"
+#include "HybridGestureRecognizerSpecSwift.hpp"
+#include "HybridTapGestureRecognizerSpecSwift.hpp"
+#include "HybridTapGestureRecognizerSpec.hpp"
+#include <NitroModulesCxx/NitroDefines.hpp>
+#include "HybridGestureRecognizerSpec.hpp"
+#include "JSIConverter+HybridTapGestureRecognizerSpec_cxx.hpp"
+#include "SwiftConverter+HybridTapGestureRecognizerSpec_cxx.hpp"
 #include "HybridViewSpecSwift.hpp"
 #include "HybridLabelSpecSwift.hpp"
 #include "HybridLabelSpec.hpp"
-#include <NitroModulesCxx/NitroDefines.hpp>
 #include "HybridViewSpec.hpp"
 #include "HybridScreenSpecSwift.hpp"
 #include "HybridScrollViewSpecSwift.hpp"
@@ -109,6 +115,56 @@ namespace margelo::nitro::renderer::swift_bridge {
     auto wrapper = std::dynamic_pointer_cast<margelo::nitro::renderer::HybridApplicationSpecSwift>(value);
     if (!wrapper) throw std::runtime_error("HybridApplicationSpec is not implemented in Swift");
     return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_HybridGestureRecognizerSpec_ create_std__shared_ptr_HybridGestureRecognizerSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::renderer::HybridGestureRecognizerSpecSwift>(ReactNitroRenderer::HybridGestureRecognizerSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_HybridGestureRecognizerSpec_(const std__shared_ptr_HybridGestureRecognizerSpec_& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::renderer::HybridGestureRecognizerSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridGestureRecognizerSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std__shared_ptr_HybridTapGestureRecognizerSpec_ create_std__shared_ptr_HybridTapGestureRecognizerSpec_(void* NON_NULL pointer) {
+    return std::make_shared<margelo::nitro::renderer::HybridTapGestureRecognizerSpecSwift>(ReactNitroRenderer::HybridTapGestureRecognizerSpec_cxx::fromUnsafe(pointer));
+  }
+
+  void* NON_NULL get_std__shared_ptr_HybridTapGestureRecognizerSpec_(const std__shared_ptr_HybridTapGestureRecognizerSpec_& value) {
+    auto wrapper = std::dynamic_pointer_cast<margelo::nitro::renderer::HybridTapGestureRecognizerSpecSwift>(value);
+    if (!wrapper) throw std::runtime_error("HybridTapGestureRecognizerSpec is not implemented in Swift");
+    return wrapper->getSwiftPart().toUnsafe();
+  }
+
+  std::shared_ptr<HybridGestureRecognizerSpec> upcast_TapGestureRecognizer_to_GestureRecognizer(const std__shared_ptr_HybridTapGestureRecognizerSpec_& value) { return value; }
+
+  Result<void, margelo::nitro::renderer::swift_bridge::ResultTag> callSync_Callback_void_ReactNitroRenderer__HybridTapGestureRecognizerSpec_cxx(const Callback_void_ReactNitroRenderer__HybridTapGestureRecognizerSpec_cxx& callback, const void* NON_NULL param0) noexcept {
+    try {
+      callback.callSync(NitroModulesAppleSwift::copySwiftValue<ReactNitroRenderer::HybridTapGestureRecognizerSpec_cxx>(param0));
+      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withValue();
+    } catch (...) {
+      return Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>::withError(std::current_exception());
+    }
+  }
+
+  Promise<void> callAsync_Callback_void_ReactNitroRenderer__HybridTapGestureRecognizerSpec_cxx(const Callback_void_ReactNitroRenderer__HybridTapGestureRecognizerSpec_cxx& callback, const void* NON_NULL param0) {
+    return callback.callAsync(NitroModulesAppleSwift::copySwiftValue<ReactNitroRenderer::HybridTapGestureRecognizerSpec_cxx>(param0));
+  }
+
+  void callAndForget_Callback_void_ReactNitroRenderer__HybridTapGestureRecognizerSpec_cxx(const Callback_void_ReactNitroRenderer__HybridTapGestureRecognizerSpec_cxx& callback, const void* NON_NULL param0) {
+    callback.callAndForget(NitroModulesAppleSwift::copySwiftValue<ReactNitroRenderer::HybridTapGestureRecognizerSpec_cxx>(param0));
+  }
+
+  Callback_void_ReactNitroRenderer__HybridTapGestureRecognizerSpec_cxx create_Callback_void_ReactNitroRenderer__HybridTapGestureRecognizerSpec_cxx(std::function<Result<void, margelo::nitro::renderer::swift_bridge::ResultTag>(const void* NON_NULL param0)> closure) {
+    return Callback_void_ReactNitroRenderer__HybridTapGestureRecognizerSpec_cxx::make([closure = std::move(closure)](const ReactNitroRenderer::HybridTapGestureRecognizerSpec_cxx& param0) -> void {
+      auto __result = borrowSwiftValue(param0, [&](const void* param0) {
+        return closure(param0);
+      });
+      if (__result.hasError()) [[unlikely]] {
+        std::rethrow_exception(__result.error());
+      }
+    });
   }
 
   std__shared_ptr_HybridViewSpec_ create_std__shared_ptr_HybridViewSpec_(void* NON_NULL pointer) {

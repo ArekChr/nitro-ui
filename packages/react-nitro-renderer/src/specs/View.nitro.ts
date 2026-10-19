@@ -1,6 +1,7 @@
 import { iOS, type HybridObject } from 'nitro-modules'
 import type { Frame } from './Frame'
 import type { Corner } from './Corner'
+import type { GestureRecognizer } from './Gestures/GestureRecognizer.nitro'
 
 export * from '#nitro/View'
 
@@ -59,5 +60,6 @@ export declare class View extends HybridObject {
    */
   afterUpdate(): void
 
+  setGestureRecognizers(gestureRecognizers?: GestureRecognizer[]): void
   isUserInteractionEnabled: boolean
 }
