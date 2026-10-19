@@ -7,14 +7,17 @@ internal import ReactNitroRuntimeCxx
 /// JavaScript runs on the main thread so it can call UIKit synchronously.
 @MainActor
 public final class JSRuntime {
-  private var runtime: margelo.nitro.JSRuntime
+  private var runtime: margelo.nitro.runtime.JSRuntime
   private let bundle: Bundle
 
   /// Creates a runtime that resolves JavaScript files relative to the given bundle.
   public init(bundle: Bundle = .main) {
     self.bundle = bundle
-    self.runtime = margelo.nitro.JSRuntime()
+    self.runtime = margelo.nitro.runtime.JSRuntime()
   }
+
+  // Destroy the C++ runtime on the same thread as its dispatcher and JS entries.
+  isolated deinit {}
 
   /// Prepares a bundle resource for later execution, throwing on loading or parsing errors.
   public func prepareJavaScript(fromFile path: String) throws -> PreparedJavaScript {
