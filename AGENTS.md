@@ -2,6 +2,7 @@
 
 - Include a real caller with a new API when practical. A narrow throwing stub is fine when another part is not implemented yet; keep prerequisite PRs buildable.
 - Apply review feedback to equivalent code throughout the affected PR stack.
+- Workarounds for upstream bugs must have an upstream issue report, ideally also a PR fixing the issue. Add a nearby `// TODO:` comment linking the issue and any fix PR, and stating when to remove the workaround after the fix is released. For Swift compiler or Swift/C++ interop bugs, use `swiftlang/swift`.
 - Weigh recovery complexity against practical benefit. Propagation or a runtime assertion can be acceptable for unexpected failures with no useful recovery, e.g. allocation failures in otherwise valid conversions. Check failure modes and caller behavior first; preserve errors for normal fallible calls instead of forcing success.
 - Put extra diagnostics for programming mistakes behind `NITRO_DEBUG`, including helpful assertions and early checks. Keep validation and error handling needed for release correctness or normal invalid input.
 - Keep new tests, fixtures, and benchmarks outside the repo unless requested otherwise. Do not remove existing tests.
