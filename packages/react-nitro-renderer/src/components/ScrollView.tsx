@@ -15,7 +15,7 @@ const ScrollViewHostComponent = registerView(
 const defaultLayout: YogaStyleProps = {
   // w/o this the scroll view view would equal content size, which would prevent it from scrolling
   flex: 1,
-  overflow: "scroll",
+  overflow: "hidden",
 };
 export function ScrollView({layout, ...props}: ScrollViewProps) {
   return (

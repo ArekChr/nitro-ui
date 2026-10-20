@@ -13,13 +13,7 @@ import {
 const appData = new Array(50).fill("Example Text");
 
 export function App() {
-  const [text, setText] = useState("Yoga");
-
-  useEffect(() => {
-    setTimeout(() => {
-      setText("Yoga :)");
-    }, 1000);
-  }, []);
+  const [text, setText] = useState(1);
 
   return (
     <View
@@ -30,7 +24,7 @@ export function App() {
       <View
         layout={{
           height: 100,
-          width: 100,
+          alignSelf: "flex-start",
           flexDirection: "row",
           borderWidth: 2,
           overflow: "hidden",
@@ -48,13 +42,13 @@ export function App() {
         }}
         gestureRecognizers={(view) => {
           const panGesture = new PanGestureRecognizer();
-          let initial3dPoint: Point3D  = {
+          let initial3dPoint: Point3D = {
             x: 0,
             y: 0,
             z: 0,
-          }
+          };
           panGesture.onPan = (gestureRecognizer) => {
-            const parent = view.parent
+            const parent = view.parent;
             if (parent == null) return;
             const translation = gestureRecognizer.translation(parent);
             if (gestureRecognizer.state === GestureRecognizerState.Began) {
@@ -66,10 +60,10 @@ export function App() {
                 translation.x + initial3dPoint.x,
                 translation.y + initial3dPoint.y,
                 0,
-              )
+              );
             }
-          }
-          return [panGesture]
+          };
+          return [panGesture];
         }}
       >
         <Text
@@ -82,7 +76,7 @@ export function App() {
             borderColor: 0xffff00ff,
           }}
         >
-          {text}
+          Rerender #{text.toString()}
         </Text>
         {/* Test: does the box move when the text layout changes? */}
         <View
@@ -95,6 +89,24 @@ export function App() {
           }}
         />
       </View>
+
+      <Text
+        layout={{
+          margin: 10,
+        }}
+        gestureRecognizers={() => {
+          const tap = new TapGestureRecognizer();
+          tap.onTap = (gestureRecognizer) => {
+            if (gestureRecognizer.state === GestureRecognizerState.Ended) {
+              setText((prev) => prev + 1);
+            }
+          };
+          return [tap];
+        }}
+      >
+        Re-render
+      </Text>
+
       <ScrollView>
         <ScrollViewContent>
           {appData.map((text, index) => {
