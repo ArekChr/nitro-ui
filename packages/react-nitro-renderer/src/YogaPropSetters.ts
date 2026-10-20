@@ -10,10 +10,9 @@ import type { StrictMap } from "./types/StrictMap";
 import type { YogaStyleProps } from "./types/YogaStyleProps";
 import { getViewYogaNode } from "./getViewYogaNode";
 
-type YogaStyleValues = Required<YogaStyleProps>;
-
+// Map lookups are faster than object/Record lookups in Hermes for these values.
 const flexDirectionMap = new Map<
-  YogaStyleValues["flexDirection"],
+  YogaStyleProps["flexDirection"],
   YGFlexDirection
 >([
   ["column", yoga.YGFlexDirectionColumn],
@@ -22,7 +21,7 @@ const flexDirectionMap = new Map<
   ["row-reverse", yoga.YGFlexDirectionRowReverse],
 ]);
 
-const alignItemsMap = new Map<YogaStyleValues["alignItems"], YGAlign>([
+const alignItemsMap = new Map<YogaStyleProps["alignItems"], YGAlign>([
   ["flex-start", yoga.YGAlignFlexStart],
   ["center", yoga.YGAlignCenter],
   ["flex-end", yoga.YGAlignFlexEnd],
@@ -31,12 +30,12 @@ const alignItemsMap = new Map<YogaStyleValues["alignItems"], YGAlign>([
 ]);
 
 // Only alignSelf supports inheriting the parent's alignItems through "auto".
-const alignSelfMap = new Map<YogaStyleValues["alignSelf"], YGAlign>([
+const alignSelfMap = new Map<YogaStyleProps["alignSelf"], YGAlign>([
   ["auto", yoga.YGAlignAuto],
   ...alignItemsMap,
 ]);
 
-const justifyContentMap = new Map<YogaStyleValues["justifyContent"], YGJustify>([
+const justifyContentMap = new Map<YogaStyleProps["justifyContent"], YGJustify>([
   ["flex-start", yoga.YGJustifyFlexStart],
   ["center", yoga.YGJustifyCenter],
   ["flex-end", yoga.YGJustifyFlexEnd],
@@ -45,7 +44,7 @@ const justifyContentMap = new Map<YogaStyleValues["justifyContent"], YGJustify>(
   ["space-evenly", yoga.YGJustifySpaceEvenly],
 ]);
 
-const overflowMap = new Map<YogaStyleValues["overflow"], YGOverflow>([
+const overflowMap = new Map<YogaStyleProps["overflow"], YGOverflow>([
   ["visible", yoga.YGOverflowVisible],
   ["hidden", yoga.YGOverflowHidden],
   ["scroll", yoga.YGOverflowScroll],
@@ -56,78 +55,60 @@ type YogaPropSetter = (yogaNode: YGNodeRef, props: YogaStyleProps, view: View) =
 // Map is used as its faster than using plain object {}!
 const StrictMap: StrictMap<keyof YogaStyleProps, YogaPropSetter> = Map;
 
+const emptyYogaProps: YogaStyleProps = {};
+
+// Yoga's C API uses NaN to unset scalar and edge values.
+const yogaUndefined = Number.NaN;
+
 export const yogaPropSetters = new StrictMap([
   [
     "flex",
     (yogaNode, props) => {
-      const flex = props.flex;
-      if (flex === undefined) {
-        return;
-      }
+      const flex = props.flex ?? yogaUndefined;
       yoga.YGNodeStyleSetFlex(yogaNode, flex);
     },
   ],
   [
     "flexDirection",
     (yogaNode, props) => {
-      const flexDirectionRaw = props.flexDirection;
-      if (flexDirectionRaw === undefined) {
-        return;
-      }
-      const flexDirection = flexDirectionMap.get(flexDirectionRaw)!;
+      const flexDirection =
+        flexDirectionMap.get(props.flexDirection) ?? yoga.YGFlexDirectionColumn;
       yoga.YGNodeStyleSetFlexDirection(yogaNode, flexDirection);
     },
   ],
   [
     "flexShrink",
     (yogaNode, props) => {
-      const flexShrink = props.flexShrink;
-      if (flexShrink === undefined) {
-        return;
-      }
+      const flexShrink = props.flexShrink ?? yogaUndefined;
       yoga.YGNodeStyleSetFlexShrink(yogaNode, flexShrink);
     },
   ],
   [
     "flexGrow",
     (yogaNode, props) => {
-      const flexGrow = props.flexGrow;
-      if (flexGrow === undefined) {
-        return;
-      }
+      const flexGrow = props.flexGrow ?? yogaUndefined;
       yoga.YGNodeStyleSetFlexGrow(yogaNode, flexGrow);
     },
   ],
   [
     "justifyContent",
     (yogaNode, props) => {
-      const justifyContentRaw = props.justifyContent;
-      if (justifyContentRaw === undefined) {
-        return;
-      }
-      const justifyContent = justifyContentMap.get(justifyContentRaw)!;
+      const justifyContent =
+        justifyContentMap.get(props.justifyContent) ?? yoga.YGJustifyFlexStart;
       yoga.YGNodeStyleSetJustifyContent(yogaNode, justifyContent);
     },
   ],
   [
     "alignItems",
     (yogaNode, props) => {
-      const alignItemsRaw = props.alignItems;
-      if (alignItemsRaw === undefined) {
-        return;
-      }
-      const alignItems = alignItemsMap.get(alignItemsRaw)!;
+      const alignItems = alignItemsMap.get(props.alignItems) ?? yoga.YGAlignStretch;
       yoga.YGNodeStyleSetAlignItems(yogaNode, alignItems);
     },
   ],
   [
     "alignSelf",
     (yogaNode, props) => {
-      const alignSelfRaw = props.alignSelf;
-      if (alignSelfRaw === undefined) {
-        return;
-      }
-      const alignSelf = alignSelfMap.get(alignSelfRaw)!;
+      const alignSelf = alignSelfMap.get(props.alignSelf) ?? yoga.YGAlignAuto;
       yoga.YGNodeStyleSetAlignSelf(yogaNode, alignSelf);
     },
   ],
@@ -136,9 +117,10 @@ export const yogaPropSetters = new StrictMap([
     (yogaNode, props) => {
       const width = props.width;
       if (width === undefined) {
-        return;
+        yoga.YGNodeStyleSetWidthAuto(yogaNode);
+      } else {
+        yoga.YGNodeStyleSetWidth(yogaNode, width);
       }
-      yoga.YGNodeStyleSetWidth(yogaNode, width);
     },
   ],
   [
@@ -146,18 +128,16 @@ export const yogaPropSetters = new StrictMap([
     (yogaNode, props) => {
       const height = props.height;
       if (height === undefined) {
-        return;
+        yoga.YGNodeStyleSetHeightAuto(yogaNode);
+      } else {
+        yoga.YGNodeStyleSetHeight(yogaNode, height);
       }
-      yoga.YGNodeStyleSetHeight(yogaNode, height);
     },
   ],
   [
     "margin",
     (yogaNode, props) => {
-      const margin = props.margin;
-      if (margin === undefined) {
-        return;
-      }
+      const margin = props.margin ?? yogaUndefined;
       if (margin === "auto") {
         yoga.YGNodeStyleSetMarginAuto(yogaNode, yoga.YGEdgeAll);
       } else {
@@ -168,10 +148,7 @@ export const yogaPropSetters = new StrictMap([
   [
     "marginTop",
     (yogaNode, props) => {
-      const marginTop = props.marginTop;
-      if (marginTop === undefined) {
-        return;
-      }
+      const marginTop = props.marginTop ?? yogaUndefined;
       if (marginTop === "auto") {
         yoga.YGNodeStyleSetMarginAuto(yogaNode, yoga.YGEdgeTop);
       } else {
@@ -182,10 +159,7 @@ export const yogaPropSetters = new StrictMap([
   [
     "marginBottom",
     (yogaNode, props) => {
-      const marginBottom = props.marginBottom;
-      if (marginBottom === undefined) {
-        return;
-      }
+      const marginBottom = props.marginBottom ?? yogaUndefined;
       if (marginBottom === "auto") {
         yoga.YGNodeStyleSetMarginAuto(yogaNode, yoga.YGEdgeBottom);
       } else {
@@ -196,10 +170,7 @@ export const yogaPropSetters = new StrictMap([
   [
     "marginLeft",
     (yogaNode, props) => {
-      const marginLeft = props.marginLeft;
-      if (marginLeft === undefined) {
-        return;
-      }
+      const marginLeft = props.marginLeft ?? yogaUndefined;
       if (marginLeft === "auto") {
         yoga.YGNodeStyleSetMarginAuto(yogaNode, yoga.YGEdgeLeft);
       } else {
@@ -210,10 +181,7 @@ export const yogaPropSetters = new StrictMap([
   [
     "marginRight",
     (yogaNode, props) => {
-      const marginRight = props.marginRight;
-      if (marginRight === undefined) {
-        return;
-      }
+      const marginRight = props.marginRight ?? yogaUndefined;
       if (marginRight === "auto") {
         yoga.YGNodeStyleSetMarginAuto(yogaNode, yoga.YGEdgeRight);
       } else {
@@ -224,82 +192,56 @@ export const yogaPropSetters = new StrictMap([
   [
     "padding",
     (yogaNode, props) => {
-      const padding = props.padding;
-      if (padding === undefined) {
-        return;
-      }
+      const padding = props.padding ?? yogaUndefined;
       yoga.YGNodeStyleSetPadding(yogaNode, yoga.YGEdgeAll, padding);
     },
   ],
   [
     "paddingTop",
     (yogaNode, props) => {
-      const paddingTop = props.paddingTop;
-      if (paddingTop === undefined) {
-        return;
-      }
+      const paddingTop = props.paddingTop ?? yogaUndefined;
       yoga.YGNodeStyleSetPadding(yogaNode, yoga.YGEdgeTop, paddingTop);
     },
   ],
   [
     "paddingBottom",
     (yogaNode, props) => {
-      const paddingBottom = props.paddingBottom;
-      if (paddingBottom === undefined) {
-        return;
-      }
+      const paddingBottom = props.paddingBottom ?? yogaUndefined;
       yoga.YGNodeStyleSetPadding(yogaNode, yoga.YGEdgeBottom, paddingBottom);
     },
   ],
   [
     "paddingLeft",
     (yogaNode, props) => {
-      const paddingLeft = props.paddingLeft;
-      if (paddingLeft === undefined) {
-        return;
-      }
+      const paddingLeft = props.paddingLeft ?? yogaUndefined;
       yoga.YGNodeStyleSetPadding(yogaNode, yoga.YGEdgeLeft, paddingLeft);
     },
   ],
   [
     "paddingRight",
     (yogaNode, props) => {
-      const paddingRight = props.paddingRight;
-      if (paddingRight === undefined) {
-        return;
-      }
+      const paddingRight = props.paddingRight ?? yogaUndefined;
       yoga.YGNodeStyleSetPadding(yogaNode, yoga.YGEdgeRight, paddingRight);
     },
   ],
   [
     "paddingHorizontal",
     (yogaNode, props) => {
-      const paddingHorizontal = props.paddingHorizontal;
-      if (paddingHorizontal === undefined) {
-        return;
-      }
+      const paddingHorizontal = props.paddingHorizontal ?? yogaUndefined;
       yoga.YGNodeStyleSetPadding(yogaNode, yoga.YGEdgeHorizontal, paddingHorizontal);
     },
   ],
   [
     "paddingVertical",
     (yogaNode, props) => {
-      const paddingVertical = props.paddingVertical;
-      if (paddingVertical === undefined) {
-        return;
-      }
+      const paddingVertical = props.paddingVertical ?? yogaUndefined;
       yoga.YGNodeStyleSetPadding(yogaNode, yoga.YGEdgeVertical, paddingVertical);
     },
   ],
   [
     "overflow",
     (yogaNode, props) => {
-      const overflowRaw = props.overflow;
-      if (overflowRaw === undefined) {
-        // TODO: we cannot reset optional props back to undefined yet
-        return;
-      }
-      const overflow = overflowMap.get(overflowRaw)!;
+      const overflow = overflowMap.get(props.overflow) ?? yoga.YGOverflowVisible;
       yoga.YGNodeStyleSetOverflow(yogaNode, overflow);
     },
   ],
@@ -307,10 +249,8 @@ export const yogaPropSetters = new StrictMap([
     'borderWidth',
     (yogaNode, props, view) => {
       const borderWidth = props.borderWidth;
-      if (borderWidth === undefined) {
-        return;
-      }
-      yoga.YGNodeStyleSetBorder(yogaNode, yoga.YGEdgeAll, borderWidth);
+      const yogaBorderWidth = borderWidth ?? yogaUndefined;
+      yoga.YGNodeStyleSetBorder(yogaNode, yoga.YGEdgeAll, yogaBorderWidth);
       view.borderWidth = borderWidth;
     },
   ],
@@ -321,16 +261,17 @@ export function applyYogaProps(
   props: YogaStyleProps | undefined,
   previousProps?: YogaStyleProps,
 ): void {
-  if (props === undefined || props === previousProps) {
+  if (props === previousProps) {
     return;
   }
+  const nextProps = props ?? emptyYogaProps;
 
   let yogaNode: YGNodeRef | undefined;
   let key: keyof YogaStyleProps;
   // A performance benchmark showed that Hermes favored scanning present keys
   // over Object.keys() allocations or checking every supported prop.
-  for (key in props) {
-    const value = props[key];
+  for (key in nextProps) {
+    const value = nextProps[key];
     const previousValue = previousProps?.[key];
     if (value === previousValue) {
       continue;
@@ -342,6 +283,23 @@ export function applyYogaProps(
     if (yogaNode === undefined) {
       yogaNode = getViewYogaNode(view);
     }
-    setter(yogaNode, props, view);
+    setter(yogaNode, nextProps, view);
+  }
+
+  if (previousProps == null) {
+    return;
+  }
+  for (key in previousProps) {
+    if (key in nextProps || previousProps[key] === undefined) {
+      continue;
+    }
+    const setter = yogaPropSetters.get(key);
+    if (setter === undefined) {
+      continue;
+    }
+    if (yogaNode === undefined) {
+      yogaNode = getViewYogaNode(view);
+    }
+    setter(yogaNode, nextProps, view);
   }
 }
