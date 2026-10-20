@@ -24,7 +24,7 @@ export const Text = registerView(
       view.text = text;
     },
     gestureRecognizers(view, propValue) {
-      const enableInteractions = propValue !== undefined && propValue.length > 0
+      const enableInteractions = propValue !== undefined && propValue != null
       // UILabel has gesture recognizers but its user interaction must be enabled explicitly
       view.isUserInteractionEnabled = enableInteractions
       // super:
