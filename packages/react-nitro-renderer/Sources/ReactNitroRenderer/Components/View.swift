@@ -14,11 +14,16 @@ public protocol View: AnyObject {
   associatedtype AllowedChildrenType
   var view: ViewType { get }
   var yogaNode: YGNode { get }
+  var parentReference: (any HybridViewSpec)? { get set }
   var yogaNodePtr: Double { get }
   var cornerCurve: CornerCurve { get set }
 }
 
 public extension View {
+  var parent: (any HybridViewSpec)? {
+    return parentReference
+  }
+
   var yogaNodePtr: Double {
     let address = UInt(bitPattern: yogaNode.ref)
     let bits = UInt64(address)
@@ -142,35 +147,6 @@ public extension View {
     view.center = CGPoint(x: frame.x + frame.width / 2,
                           y: frame.y + frame.height / 2)
   }
-  
-  //MARK: React methods
-
-  func appendChild(child: any HybridViewSpec) throws {
-    let childView = try getAllowedChildView(child: child)
-    view.addSubview(childView)
-  }
-  
-  func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
-    let childView = try getAllowedChildView(child: child)
-    let beforeChildView = try getAllowedChildView(child: beforeChild)
-    view.insertSubview(childView, belowSubview: beforeChildView)
-  }
-  
-  func removeChild(child: any HybridViewSpec) throws {
-    let childView = try getAllowedChildView(child: child)
-    childView.removeFromSuperview()
-  }
-
-  private func getAllowedChildView(child: any HybridViewSpec) throws -> UIView {
-    if AllowedChildrenType.self == Never.self {
-      throw RuntimeError("\(Self.self) does not support children!")
-    }
-    guard child is AllowedChildrenType else {
-      let expectedType = String(describing: AllowedChildrenType.self)
-      throw RuntimeError("Unsupported child View type for \(Self.self). Expected \(expectedType).")
-    }
-    return child.view
-  }
 
   func afterUpdate() {
     let isYogaNodeDirty = YGNodeIsDirty(yogaNode.ref)
@@ -190,7 +166,7 @@ public extension View {
       view.addGestureRecognizer(newGestureRecognizer.gestureRecognizer)
     }
   }
-  
+
   var isUserInteractionEnabled: Bool {
     get {
       return view.isUserInteractionEnabled
@@ -198,5 +174,42 @@ public extension View {
     set {
       view.isUserInteractionEnabled = newValue
     }
+  }
+}
+
+public extension View where Self: HybridViewSpec {
+  //MARK: Child mutations
+
+  func appendChild(child: any HybridViewSpec) throws {
+    let childView = try getAllowedChildView(child: child)
+    view.addSubview(childView)
+    child.parentReference = self
+  }
+  
+  func insertBefore(child: any HybridViewSpec, beforeChild: any HybridViewSpec) throws {
+    let childView = try getAllowedChildView(child: child)
+    let beforeChildView = try getAllowedChildView(child: beforeChild)
+    if child === beforeChild {
+      return
+    }
+    view.insertSubview(childView, belowSubview: beforeChildView)
+    child.parentReference = self
+  }
+  
+  func removeChild(child: any HybridViewSpec) throws {
+    let childView = try getAllowedChildView(child: child)
+    childView.removeFromSuperview()
+    child.parentReference = nil
+  }
+
+  private func getAllowedChildView(child: any HybridViewSpec) throws -> UIView {
+    if AllowedChildrenType.self == Never.self {
+      throw RuntimeError("\(Self.self) does not support children!")
+    }
+    guard child is AllowedChildrenType else {
+      let expectedType = String(describing: AllowedChildrenType.self)
+      throw RuntimeError("Unsupported child View type for \(Self.self). Expected \(expectedType).")
+    }
+    return child.view
   }
 }

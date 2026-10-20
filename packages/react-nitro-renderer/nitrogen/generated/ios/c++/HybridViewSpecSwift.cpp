@@ -18,6 +18,15 @@ namespace margelo::nitro::renderer {
 
   // Properties
 
+  std::optional<std::shared_ptr<HybridViewSpec>> HybridViewSpecSwift::getParent() {
+    auto __result = getParent_Swift();
+    return SwiftConverter<std::optional<std::shared_ptr<margelo::nitro::renderer::HybridViewSpec>>, swift::Optional<ReactNitroRenderer::HybridViewSpec_cxx>>::fromSwift(__result);
+  }
+
+  swift::Optional<ReactNitroRenderer::HybridViewSpec_cxx> HybridViewSpecSwift::getParent_Swift() {
+    return _swiftPart.getParent();
+  }
+
   double HybridViewSpecSwift::getYogaNodePtr() {
     auto __result = getYogaNodePtr_Swift();
     return SwiftConverter<double, double>::fromSwift(__result);
@@ -263,6 +272,7 @@ namespace margelo::nitro::renderer {
 
   const std::shared_ptr<const HybridClass>& HybridViewSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
+      clazz.registerHybridGetter("parent", &HybridViewSpecSwift::getParent_Swift);
       clazz.registerHybridGetter("yogaNodePtr", &HybridViewSpecSwift::getYogaNodePtr_Swift);
       clazz.registerHybridGetter("backgroundColor", &HybridViewSpecSwift::getBackgroundColor_Swift);
       clazz.registerHybridGetter("borderWidth", &HybridViewSpecSwift::getBorderWidth_Swift);

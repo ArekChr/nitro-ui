@@ -58,6 +58,8 @@ namespace margelo::nitro::renderer {
     std::string toString() override;
 
     // Properties
+    std::optional<std::shared_ptr<HybridViewSpec>> getParent() override;
+    swift::Optional<ReactNitroRenderer::HybridViewSpec_cxx> getParent_Swift();
     double getYogaNodePtr() override;
     double getYogaNodePtr_Swift();
     std::optional<double> getBackgroundColor() override;

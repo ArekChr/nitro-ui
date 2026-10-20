@@ -20,6 +20,12 @@ export declare class View extends HybridObject {
   public constructor()
 
   /**
+   * The parent view set by appendChild or insertBefore.
+   * Returns the existing HybridView, or undefined for roots and detached views.
+   */
+  readonly parent?: View
+
+  /**
    * We interact with yoga from typescript using static hermes ffi, which
    * doesn't support complex types. This is the c-pointer to the yoga node of this view.
    * It's a 64-bit Double with the bit pattern of a unsigned 64-bit Int (UInt64 in Swift).

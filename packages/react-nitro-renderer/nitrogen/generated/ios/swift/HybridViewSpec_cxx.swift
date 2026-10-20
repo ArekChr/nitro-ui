@@ -123,6 +123,11 @@ open class HybridViewSpec_cxx {
 
   // Properties
 
+  public final func getParent() -> HybridViewSpec_cxx? {
+    let value = __implementation.parent
+    return value.map { $0.getCxxWrapper() }
+  }
+
   public final func getYogaNodePtr() -> Double {
     let value = __implementation.yogaNodePtr
     return value

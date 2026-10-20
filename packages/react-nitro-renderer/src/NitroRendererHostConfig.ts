@@ -121,13 +121,15 @@ export function createNitroRenderer(rootView: View) {
     },
 
     clearContainer(container) {
-      container.clear();
-      // The root view keeps its Yoga node across renders, so detach children
-      // that an earlier renderer left on it. That renderer still owns their views.
       const rootYogaNode = getViewYogaNode(container.rootView);
       const childCount = globalThis.yoga.YGNodeGetChildCount(rootYogaNode);
       for (let index = childCount - 1; index >= 0; index--) {
         const childYogaNode = globalThis.yoga.YGNodeGetChild(rootYogaNode, index);
+        const child = yogaNodeToViewMap.get(childYogaNode);
+        if (child == null) {
+          throw new Error("View not found for yoga node");
+        }
+        container.rootView.removeChild(child);
         globalThis.yoga.YGNodeRemoveChild(rootYogaNode, childYogaNode);
       }
     },
@@ -294,9 +296,10 @@ export function createNitroRenderer(rootView: View) {
 function appendChild(parent: View, child: View): void {
   const parentYogaNode = getViewYogaNode(parent);
   const childYogaNode = getViewYogaNode(child);
+  const previousParent = child.parent;
 
   parent.appendChild(child);
-  detachYogaChild(parentYogaNode, childYogaNode);
+  detachYogaChild(previousParent, childYogaNode);
   const index = yoga.YGNodeGetChildCount(parentYogaNode);
   yoga.YGNodeInsertChild(parentYogaNode, childYogaNode, index);
 }
@@ -314,8 +317,9 @@ function insertBefore(parent: View, child: View, beforeChild: View): void {
   for (let index = 0; index < childCount; index++) {
     const sibling = yoga.YGNodeGetChild(parentYogaNode, index);
     if (sibling === beforeChildYogaNode) {
+      const previousParent = child.parent;
       parent.insertBefore(child, beforeChild);
-      detachYogaChild(parentYogaNode, childYogaNode);
+      detachYogaChild(previousParent, childYogaNode);
       yoga.YGNodeInsertChild(parentYogaNode, childYogaNode, insertionIndex);
       return;
     }
@@ -328,10 +332,14 @@ function insertBefore(parent: View, child: View, beforeChild: View): void {
   throw new Error("Cannot insert child: beforeChild is not a child of the parent");
 }
 
-function detachYogaChild(parent: YGNodeRef, child: YGNodeRef): void {
+function detachYogaChild(parent: View | undefined, child: YGNodeRef): void {
+  if (parent == null) {
+    return;
+  }
+  const parentYogaNode = getViewYogaNode(parent);
   const owner = yoga.YGNodeGetOwner(child);
-  if (owner === parent) {
-    yoga.YGNodeRemoveChild(parent, child);
+  if (owner === parentYogaNode) {
+    yoga.YGNodeRemoveChild(parentYogaNode, child);
   }
 }
 
