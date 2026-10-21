@@ -314,6 +314,19 @@ namespace margelo::nitro::renderer {
     return ReactNitroRenderer::HybridAnimatorSpec_cxx::fromUnsafe(__result.value());
   }
 
+  std::shared_ptr<HybridAnimatorSpec> HybridViewSpecSwift::animateSpring(double duration, double dampingRatio, const Callback<void()>& animations) {
+    auto __result = animateSpring_Swift(SwiftConverter<double, double>::toSwift(duration), SwiftConverter<double, double>::toSwift(dampingRatio), SwiftConverter<Callback<void()>, Callback<void()>>::toSwift(animations));
+    return SwiftConverter<std::shared_ptr<margelo::nitro::renderer::HybridAnimatorSpec>, ReactNitroRenderer::HybridAnimatorSpec_cxx>::fromSwift(__result);
+  }
+
+  ReactNitroRenderer::HybridAnimatorSpec_cxx HybridViewSpecSwift::animateSpring_Swift(double duration, double dampingRatio, const Callback<void()>& animations) {
+    auto __result = _swiftPart.animateSpring(duration, dampingRatio, animations);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return ReactNitroRenderer::HybridAnimatorSpec_cxx::fromUnsafe(__result.value());
+  }
+
   // Constructor
 
   std::shared_ptr<HybridViewSpec> HybridViewSpecSwift::constructor() {
@@ -361,6 +374,7 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridMethod("afterUpdate", &HybridViewSpecSwift::afterUpdate_Swift);
       clazz.registerHybridMethod("setGestureRecognizers", &HybridViewSpecSwift::setGestureRecognizers_Swift);
       clazz.registerHybridMethod("animate", &HybridViewSpecSwift::animate_Swift);
+      clazz.registerHybridMethod("animateSpring", &HybridViewSpecSwift::animateSpring_Swift);
       clazz.registerHybridConstructor(&HybridViewSpecSwift::constructor_Swift);
     });
     return hybridClass;

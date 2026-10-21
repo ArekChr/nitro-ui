@@ -318,6 +318,15 @@ open class HybridViewSpec_cxx {
     }
   }
 
+  public final func animateSpring(duration: Double, dampingRatio: Double, animations: margelo.nitro.renderer.swift_bridge.Callback_void) -> bridge.Result_void_ {
+    do {
+      let value = try __implementation.animateSpring(duration: duration, dampingRatio: dampingRatio, animations: animations)
+      return bridge.Result_void_.withValue(value.getCxxWrapper().toUnsafe())
+    } catch {
+      return bridge.Result_void_.withError(error.toCpp())
+    }
+  }
+
   // Constructor
 
   public class func constructor() -> bridge.Result_void_ {

@@ -98,4 +98,11 @@ export declare class View extends HybridObject {
   isUserInteractionEnabled: boolean
 
   animate(duration: number, curve: AnimationCurve, animations: () => void): Animator
+  /**
+   * Animated the changes with spring.
+   * @param duration The duration of the spring animation in seconds.
+   * @param dampingRatio The damping ratio to apply to the initial acceleration and oscillation. To smoothly decelerate the animation without oscillation, specify a value of 1. Specify values closer to 0 to create less damping and more oscillation.
+   * @param animations Callback with the changes to perform.
+   */
+  animateSpring(duration: number, dampingRatio: number, animations: () => void): Animator
 }

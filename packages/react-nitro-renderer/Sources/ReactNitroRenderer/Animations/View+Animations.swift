@@ -23,4 +23,17 @@ extension View where Self: HybridViewSpec {
     
     return HybridAnimator(animator: animator)
   }
+  
+  func animateSpring(duration: Double, dampingRatio: Double, animations: any NitroModulesAppleSwift.Callback<(), Void>) throws -> any HybridAnimatorSpec {
+    let animator = UIViewPropertyAnimator(duration: duration, dampingRatio: dampingRatio) {
+      do {
+        try animations.callSync()
+      } catch {
+        let cppError = error.toCpp()
+        margelo.nitro.GlobalErrorHandler.reportError(.UICallback, cppError)
+      }
+    }
+    
+    return HybridAnimator(animator: animator)
+  }
 }

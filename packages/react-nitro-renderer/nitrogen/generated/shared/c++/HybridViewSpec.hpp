@@ -92,6 +92,7 @@ namespace margelo::nitro::renderer {
       virtual void afterUpdate() = 0;
       virtual void setGestureRecognizers(const std::optional<std::vector<std::shared_ptr<HybridGestureRecognizerSpec>>>& gestureRecognizers) = 0;
       virtual std::shared_ptr<HybridAnimatorSpec> animate(double duration, AnimationCurve curve, const Callback<void()>& animations) = 0;
+      virtual std::shared_ptr<HybridAnimatorSpec> animateSpring(double duration, double dampingRatio, const Callback<void()>& animations) = 0;
 
     protected:
       // Hybrid Setup

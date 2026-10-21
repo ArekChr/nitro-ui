@@ -14,3 +14,7 @@ export { GestureRecognizerState } from './specs/Gestures/GestureRecognizer.nitro
 export * from './specs/Gestures/TapGestureRecognizer.nitro'
 export * from './specs/Gestures/PanGestureRecognizer.nitro'
 export * from './specs/Gestures/LongPressGestureRecognizer.nitro'
+
+// Animations
+export { type Animator } from './specs/Animations/Animator.nitro'
+export { AnimationCurve } from './specs/Animations/AnimationCurve'

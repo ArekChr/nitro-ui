@@ -36,6 +36,7 @@ public protocol HybridViewSpec_protocol: HybridObject, View {
   func afterUpdate() throws -> Void
   func setGestureRecognizers(gestureRecognizers: [(any HybridGestureRecognizerSpec)]?) throws -> Void
   func animate(duration: Double, curve: AnimationCurve, animations: any Callback<(), Void>) throws -> (any HybridAnimatorSpec)
+  func animateSpring(duration: Double, dampingRatio: Double, animations: any Callback<(), Void>) throws -> (any HybridAnimatorSpec)
 }
 
 public extension HybridViewSpec_protocol {

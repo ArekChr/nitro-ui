@@ -56,6 +56,7 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridMethod("afterUpdate", &HybridViewSpec::afterUpdate);
       clazz.registerHybridMethod("setGestureRecognizers", &HybridViewSpec::setGestureRecognizers);
       clazz.registerHybridMethod("animate", &HybridViewSpec::animate);
+      clazz.registerHybridMethod("animateSpring", &HybridViewSpec::animateSpring);
     });
     return hybridClass;
   }

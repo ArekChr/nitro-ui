@@ -5,7 +5,6 @@ import {
   View,
   type ViewSpec,
 } from "react-nitro-renderer";
-import { AnimationCurve } from "../../../packages/react-nitro-renderer/src/specs/Animations/AnimationCurve";
 import { useRef } from "react";
 
 export function App() {
@@ -38,8 +37,11 @@ export function App() {
               const view = ref.current;
               if (!view) return;
 
-              const animator = view.animate(0.4, AnimationCurve.EaseInOut, () => {
-                view.opacity = view.opacity === 1 ? 0 : 1;
+              const animator = view.animateSpring(0.4, 0.8, () => {
+                const exit = view.opacity === 1;
+                view.opacity = exit ? 0 : 1;
+                const scale = exit ? 0 : 1;
+                view.setScale(scale, scale, scale)
               });
               animator.startAnimation();
             }
