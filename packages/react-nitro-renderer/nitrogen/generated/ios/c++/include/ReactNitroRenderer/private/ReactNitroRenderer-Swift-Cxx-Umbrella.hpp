@@ -50,6 +50,7 @@
 #include <ReactNitroRenderer/private/Point-Swift.hpp>
 #include <ReactNitroRenderer/private/HybridViewSpec_cxx-Swift.hpp>
 #include <ReactNitroRenderer/private/HybridTapGestureRecognizerSpec_cxx-Swift.hpp>
+#include <ReactNitroRenderer/private/EdgeInsets-Swift.hpp>
 #include <ReactNitroRenderer/private/Corner-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftArray.hpp>
 #include <ReactNitroRenderer/private/CornerCurve-Swift.hpp>

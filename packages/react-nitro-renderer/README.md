@@ -17,6 +17,27 @@ Application.registerRoot((scene) => {
 });
 ```
 
+React roots provide `useSafeAreaInsets()`, which subscribes to the closest
+view controller's root view and returns its insets in points:
+
+```tsx
+function App() {
+  const insets = useSafeAreaInsets();
+  return (
+    <View layout={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+      <Text>Inside the safe area</Text>
+    </View>
+  );
+}
+```
+
+The hook is exported from `react-nitro-renderer` and throws outside a React
+Nitro root. Every native view exposes `safeAreaInsets`, including `viewController.view`.
+Insets are relative to that view's bounds, so a view entirely inside its parent's
+safe area reports zero. The controller's
+`addOnSafeAreaInsetsChangedListener(listener)` observes its root view. Call
+`remove()` on the returned subscription when it is no longer needed.
+
 Scale and translation are flat style props:
 
 ```tsx

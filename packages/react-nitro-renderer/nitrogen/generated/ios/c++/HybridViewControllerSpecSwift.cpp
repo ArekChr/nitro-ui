@@ -24,6 +24,16 @@ namespace margelo::nitro::renderer {
 
   // Methods
 
+  ::ReactNitroRenderer::ListenerSubscription HybridViewControllerSpecSwift::addOnSafeAreaInsetsChangedListener(const Callback<void(const ::ReactNitroRenderer::EdgeInsets&)>& listener) {
+    auto __result = withSwiftResult<::ReactNitroRenderer::ListenerSubscription>([&](void* __outResult) {
+      return _swiftPart.addOnSafeAreaInsetsChangedListener(listener, __outResult);
+    });
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+    return std::move(__result.value());
+  }
+
   void HybridViewControllerSpecSwift::present(const ::ReactNitroRenderer::HybridViewControllerSpec_cxx& other, bool animated, const Callback<void()>& completion) {
     auto __result = _swiftPart.present(other, animated, completion);
     if (__result.hasError()) [[unlikely]] {
@@ -61,6 +71,7 @@ namespace margelo::nitro::renderer {
   const std::shared_ptr<const HybridClass>& HybridViewControllerSpecSwift::Class::get() {
     static const auto hybridClass = HybridClass::create<Class>([](HybridClass& clazz) {
       clazz.registerHybridProperty("view", &HybridViewControllerSpecSwift::getView);
+      clazz.registerHybridMethod("addOnSafeAreaInsetsChangedListener", &HybridViewControllerSpecSwift::addOnSafeAreaInsetsChangedListener);
       clazz.registerHybridMethod("present", &HybridViewControllerSpecSwift::present);
       clazz.registerHybridMethod("dismiss", &HybridViewControllerSpecSwift::dismiss);
       clazz.registerHybridMethod("addOnKeyPressedListener", &HybridViewControllerSpecSwift::addOnKeyPressedListener);

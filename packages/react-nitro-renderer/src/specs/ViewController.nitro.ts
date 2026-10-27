@@ -1,6 +1,7 @@
 import { iOS, type HybridObject } from 'nitro-core'
 import type { View } from './View.nitro'
 import type { ListenerSubscription } from './ListenerSubscription'
+import type { EdgeInsets } from './EdgeInsets'
 
 export * from '#nitro/ViewController'
 
@@ -17,6 +18,11 @@ export declare class ViewController extends HybridObject {
   public constructor()
 
   readonly view: View
+  /**
+   * Observes changes to this controller's root {@linkcode View.safeAreaInsets}.
+   * Remove the returned subscription when observation is no longer needed.
+   */
+  addOnSafeAreaInsetsChangedListener(listener: (insets: EdgeInsets) => void): ListenerSubscription
   present(other: ViewController, animated: boolean, completion: () => void): void
   dismiss(animated: boolean, completion: () => void): void
   addOnKeyPressedListener(key: string, modifiers: ModifierKey[], onPress: () => void): ListenerSubscription

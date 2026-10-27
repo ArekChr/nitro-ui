@@ -134,6 +134,16 @@ public final class HybridViewControllerSpec_cxx {
 
   // Methods
 
+  public final func addOnSafeAreaInsetsChangedListener(listener: margelo.nitro.renderer.swift_bridge.Callback_void___ReactNitroRenderer__EdgeInsets, __outResult: UnsafeMutableRawPointer) -> bridge.Result_void {
+    do {
+      let value = try __implementation.addOnSafeAreaInsetsChangedListener(listener: listener)
+      __outResult.assumingMemoryBound(to: ListenerSubscription.self).initialize(to: value)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func present(other: HybridViewControllerSpec_cxx, animated: Bool, completion: margelo.nitro.renderer.swift_bridge.Callback_void) -> bridge.Result_void {
     do {
       try __implementation.present(other: other.getHybridViewControllerSpec(), animated: animated, completion: completion)
