@@ -51,6 +51,7 @@ export function createNitroRenderer(rootView: View) {
     // TODO: false for now, but check if we can use this as a performance optimization, e.g. for first frame rendering after an app restart
     supportsHydration: false,
 
+    // TODO: is there an optimization chance in passing props directly in the view constructor? this could avoid optional prop's boxing
     createInstance(type, props) {
       const viewFactory = reconcilerViewRegistry.factories[type];
       if (viewFactory == null) {
