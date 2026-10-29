@@ -30,6 +30,27 @@
         ]
       }
     },
+    "Image": {
+      "apple": {
+        "implementation": {
+          "className": "HybridImage"
+        },
+        "language": "swift",
+        "protocolConformances": [
+          {
+            "protocol": "NativeImage"
+          }
+        ]
+      }
+    },
+    "ImageFactory": {
+      "apple": {
+        "implementation": {
+          "className": "HybridImageFactory"
+        },
+        "language": "swift"
+      }
+    },
     "Label": {
       "apple": {
         "implementation": {
