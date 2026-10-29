@@ -201,6 +201,15 @@ public extension View {
   }
 
   func afterUpdate() {
+    defaultAfterUpdate()
+  }
+
+  /// Applies the shared view updates before component-specific updates.
+  func defaultAfterUpdate() {
+    updateClipping()
+  }
+
+  func updateClipping() {
     let isYogaNodeDirty = YGNodeIsDirty(yogaNode.ref)
     if isYogaNodeDirty {
       let overflow = YGNodeStyleGetOverflow(yogaNode.ref)
