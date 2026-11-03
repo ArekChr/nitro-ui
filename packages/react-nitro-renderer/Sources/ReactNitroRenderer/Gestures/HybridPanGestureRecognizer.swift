@@ -19,6 +19,11 @@ final class HybridPanGestureRecognizer : HybridPanGestureRecognizerSpec, HybridG
     self.gestureRecognizer.addTarget(self, action: action)
   }
 
+  func dispose() {
+    onPan = nil
+    disposeGestureRecognizer()
+  }
+
   var maximumNumberOfTouches: Double {
     get {
       return Double(gestureRecognizer.maximumNumberOfTouches)
