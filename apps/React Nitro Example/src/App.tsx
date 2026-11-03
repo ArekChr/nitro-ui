@@ -19,6 +19,7 @@ import {
   type StackNavigationProp,
 } from 'react-nitro-navigation';
 import { createWebImageLoader } from "./createWebImageLoader";
+import nitroIcon from "./assets/nitro.svg";
 
 const imageURL = "https://raw.githubusercontent.com/github/explore/main/topics/swift/swift.png";
 const imageLoader = createWebImageLoader(imageURL);
@@ -167,6 +168,9 @@ function HomeScreen() {
             flex: 1,
           }}
         >
+          <View layout={{ margin: 10 }}>
+            <Image image={nitroIcon} resizeMode="contain" layout={{ width: 64, height: 64 }} />
+          </View>
           <Item text="Animations" onTap={() => navigation.push('Animations')} />
         </ScrollViewContent>
       </ScrollView>

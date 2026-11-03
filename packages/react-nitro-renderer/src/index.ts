@@ -1,3 +1,5 @@
+/// <reference path="./assets.d.ts" />
+
 export * from './types/ReactNitroReconcilerHostConfig'
 export { Application, ViewController, Window, WindowScene } from './hybrids'
 export * from './components/View'
