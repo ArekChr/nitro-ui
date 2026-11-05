@@ -2,6 +2,7 @@
 import { resolve } from 'node:path'
 import { parseArgs } from 'node:util'
 import { buildIOS } from './buildIOS'
+import { buildAndroid } from './buildAndroid'
 import { bundleApp } from './bundleApp'
 import { createModule } from './createModule'
 import { prepare } from './prepare'
@@ -18,6 +19,9 @@ try {
       'asset-catalog': { type: 'string' },
       'android-assets-dir': { type: 'string' },
       device: { type: 'string' },
+      abi: { type: 'string' },
+      variant: { type: 'string' },
+      platform: { type: 'string' },
       release: { type: 'boolean', default: false },
       clean: { type: 'boolean', default: false },
       xcode: { type: 'boolean', default: false },
@@ -32,7 +36,7 @@ try {
   const root = resolve(values.root ?? workingDirectory)
   const [command, name] = positionals
   if (values.help || command === undefined) {
-    console.log('react-nitro prepare [--clean]\nreact-nitro ios --device <UDID> [--release]\nreact-nitro ios --build-only [--release]\nreact-nitro module <Name> [--no-install]\nreact-nitro upgrade [--json] [--complete]\nreact-nitro bundle --output <file> [--release] [--asset-catalog <directory> | --android-assets-dir <directory>]')
+    console.log('react-nitro prepare [--clean]\nreact-nitro ios --device <UDID> [--release]\nreact-nitro ios --build-only [--release]\nreact-nitro android --device <adb-serial> [--release]\nreact-nitro android --build-only [--abi arm64-v8a|x86_64]\nreact-nitro module <Name> [--no-install]\nreact-nitro upgrade [--json] [--complete] [--platform ios|android]\nreact-nitro bundle --output <file> [--release] [--asset-catalog <directory> | --android-assets-dir <directory>]')
   } else {
     switch (command) {
       case 'prepare':
@@ -40,6 +44,9 @@ try {
         break
       case 'ios':
         await buildIOS({ root: root, release: values.release, device: values.device, buildOnly: values['build-only'] })
+        break
+      case 'android':
+        await buildAndroid({ root: root, release: values.release, device: values.device, buildOnly: values['build-only'], abi: values.abi, variant: values.variant })
         break
       case 'bundle':
         await bundleApp({
@@ -57,7 +64,7 @@ try {
         await createModule(root, name, values['no-install'] === false)
         break
       case 'upgrade':
-        await upgrade(root, values.complete, values.json)
+        await upgrade(root, values.complete, values.json, values.platform)
         break
       default:
         throw new Error(`Unknown command: ${command}`)
