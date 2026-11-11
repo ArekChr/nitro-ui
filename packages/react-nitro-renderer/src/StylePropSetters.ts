@@ -42,10 +42,6 @@ export const stylePropSetters = new StrictMap([
     "backgroundColor",
     (view, props) => {
       const backgroundColor = props.backgroundColor;
-      if (backgroundColor == null) {
-        // TODO: Allow clearing backgroundColor when the prop is removed.
-        return;
-      }
       view.setBackgroundColor(backgroundColor);
     },
   ],
