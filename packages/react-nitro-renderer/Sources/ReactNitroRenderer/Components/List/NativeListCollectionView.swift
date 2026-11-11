@@ -35,6 +35,14 @@ final class NativeListCollectionView: UICollectionView {
     fatalError("init(coder:) has not been implemented")
   }
 
+  var isHorizontal: Bool {
+    return flowLayout.scrollDirection == .horizontal
+  }
+
+  func setHorizontal(_ horizontal: Bool) {
+    flowLayout.scrollDirection = horizontal ? .horizontal : .vertical
+  }
+
   func disconnectRenderer() {
     applyGeneration += 1
     cellRenderer = nil
@@ -43,16 +51,22 @@ final class NativeListCollectionView: UICollectionView {
     renderableIds.removeAll()
   }
 
-  func updateFrame(_ frame: CGRect) -> Bool {
-    let widthChanged = bounds.width != frame.width
-    if widthChanged {
-      flowLayout.estimatedItemSize = CGSize(width: frame.width, height: 44)
+  func updateFrame(_ frame: CGRect, estimatedItemSize: Double) -> Bool {
+    let crossAxisChanged = isHorizontal ? bounds.height != frame.height : bounds.width != frame.width
+    let previousEstimate = flowLayout.estimatedItemSize
+    if crossAxisChanged || previousEstimate != .zero {
+      let estimate = isHorizontal
+        ? CGSize(width: estimatedItemSize, height: frame.height)
+        : CGSize(width: frame.width, height: estimatedItemSize)
+      if estimate != previousEstimate {
+        flowLayout.estimatedItemSize = estimate
+      }
     }
     self.frame = frame
-    return widthChanged
+    return crossAxisChanged
   }
 
-  func apply(_ update: NativeListUpdate, widthChanged: Bool) {
+  func apply(_ update: NativeListUpdate, crossAxisChanged: Bool) {
     applyGeneration += 1
     let generation = applyGeneration
     var nativeSnapshot = NSDiffableDataSourceSnapshot<Int, String>()
@@ -72,7 +86,7 @@ final class NativeListCollectionView: UICollectionView {
           let oldItem = snapshot?.itemsById[item.id]
           let oldIndex = snapshot?.indices[item.id]
           let indexChanged = oldIndex != target.indices[item.id]
-          if widthChanged || oldItem != item || indexChanged {
+          if crossAxisChanged || oldItem != item || indexChanged {
             reconfiguredIds.append(item.id)
           }
         }
@@ -94,7 +108,7 @@ final class NativeListCollectionView: UICollectionView {
       renderableIds.removeAll()
       animated = false
     }
-    if widthChanged {
+    if crossAxisChanged {
       flowLayout.invalidateLayout()
     }
     diffableDataSource.apply(nativeSnapshot, animatingDifferences: animated) { [weak self] in
@@ -103,8 +117,8 @@ final class NativeListCollectionView: UICollectionView {
     layoutIfNeeded()
   }
 
-  func updateContentLayout(widthChanged: Bool) {
-    if widthChanged {
+  func updateContentLayout(crossAxisChanged: Bool) {
+    if crossAxisChanged {
       for visibleCell in visibleCells {
         guard let cell = visibleCell as? NativeListCell, let itemId = cell.itemId else { continue }
         bind(cell, itemId: itemId)
@@ -114,8 +128,10 @@ final class NativeListCollectionView: UICollectionView {
     layoutIfNeeded()
   }
 
-  func contentHeightChanged(in cell: NativeListCell) {
+  func contentSizeChanged(in cell: NativeListCell, from previousSize: CGSize, to size: CGSize) {
     guard bindingCell !== cell else { return }
+    let mainAxisChanged = isHorizontal ? size.width != previousSize.width : size.height != previousSize.height
+    guard mainAxisChanged else { return }
     guard hasScheduledLayoutInvalidation == false else { return }
     hasScheduledLayoutInvalidation = true
     // Yoga changes content bounds during React commit; UIKit must size the cells after it returns.
@@ -165,13 +181,14 @@ final class NativeListCollectionView: UICollectionView {
     guard let item = itemsById[itemId] else { return }
     bindingCell = cell
     defer { bindingCell = nil }
-    let contentWidth: CGFloat
-    if let width = item.width {
-      contentWidth = width
+    var width = item.width
+    var height = item.height
+    if isHorizontal {
+      height = height ?? Double(bounds.height)
     } else {
-      contentWidth = bounds.width
+      width = width ?? Double(bounds.width)
     }
-    cell.setLayoutConstraints(width: contentWidth, height: item.height)
+    cell.setLayoutConstraints(width: width, height: height)
     guard renderableIds.contains(itemId), let cellRenderer, let cellId = cell.cellId, let index = indices[itemId] else { return }
     let itemIndex = Double(index)
     let arguments: (Double, any HybridViewSpec, String, Double) = (cellId, cell.container, itemId, itemIndex)
