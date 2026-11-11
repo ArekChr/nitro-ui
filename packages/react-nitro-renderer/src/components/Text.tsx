@@ -5,7 +5,7 @@ import type { FontAsset } from "../types/FontAsset";
 import type { ViewProps } from "./View";
 
 /** Content and typography options for {@linkcode Text}. */
-export type TextProps = Omit<ViewProps, "children"> &
+export type TextProps = Omit<ViewProps<number>, "children"> &
   Partial<Pick<Label,
     "text" | "color" | "fontSize" | "fontWeight" |
     "lineHeight" | "numberOfLines" | "ellipsizeMode"

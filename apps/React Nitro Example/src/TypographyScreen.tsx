@@ -34,7 +34,7 @@ export function TypographyScreen() {
         >
           {customFont ? 'Use system font' : 'Use bundled Abel font'}
         </Text>
-        <View style={{ backgroundColor: 0xeef2ffff }} layout={{ padding: 16, marginBottom: 12 }}>
+        <View style={{ background: 0xeef2ffff }} layout={{ padding: 16, marginBottom: 12 }}>
           <Text font={font} fontSize={28} lineHeight={36} color={0x25315aff}>
             {preview}
           </Text>

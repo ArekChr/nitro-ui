@@ -8,6 +8,7 @@ import {
   Text,
   View,
   useSafeAreaInsets,
+  type ViewRef,
   type ViewSpec,
 } from "react-nitro-renderer";
 import { useCallback, useRef } from "react";
@@ -21,6 +22,7 @@ import { BundledImagesProvider, ImageDetailScreen, ImagesScreen, type ImageRoute
 import { TextInputScreen } from "./TextInputScreen";
 import { ListScreen } from './ListScreen';
 import { TypographyScreen } from './TypographyScreen';
+import { LinearGradientScreen } from './LinearGradientScreen';
 
 type Routes = {
   Home: undefined
@@ -29,6 +31,7 @@ type Routes = {
   TextInput: undefined
   Typography: undefined
   List: undefined
+  LinearGradient: undefined
 } & ImageRoutes
 
 const Stack = createStackNavigator<Routes>();
@@ -48,7 +51,7 @@ function AnimationsScreen() {
   );
 }
 function SpringAnimationScreen() {
-  const ref = useRef<ViewSpec>(null);
+  const ref = useRef<ViewRef>(null);
   const navigation = useNavigation<StackNavigationProp<Routes>>();
 
   return (
@@ -67,7 +70,7 @@ function SpringAnimationScreen() {
         }}
         style={{
           // orange in 0xRRGGBBAA
-          backgroundColor: 0xffa500ff,
+          background: 0xffa500ff,
         }}
       />
       <Text
@@ -134,7 +137,7 @@ function Item({ text, onTap }: { text: string; onTap?: () => void }) {
       }}
       style={{
         // light grey, 8%
-        backgroundColor: 0x33333314,
+        background: 0x33333314,
         cornerRadius: 4,
         cornerCurve: 'continuous',
       }}
@@ -168,6 +171,7 @@ function HomeScreen() {
           <Item text="Animations" onTap={() => navigation.push('Animations')} />
           <Item text="Typography" onTap={() => navigation.push('Typography')} />
           <Item text="Text Input" onTap={() => navigation.push('TextInput')} />
+          <Item text="Linear gradients" onTap={() => navigation.push('LinearGradient')} />
           <Item text="Native List" onTap={() => navigation.push('List')} />
         </ScrollViewContent>
       </ScrollView>
@@ -191,6 +195,7 @@ export function App() {
           <Stack.Screen name="Typography" component={TypographyScreen} />
           <Stack.Screen name="TextInput" component={TextInputScreen} options={{ title: 'Text Input' }} />
           <Stack.Screen name="Spring" component={SpringAnimationScreen} options={{ title: 'Spring Animation' }} />
+          <Stack.Screen name="LinearGradient" component={LinearGradientScreen} options={{ title: 'Linear gradients' }} />
           <Stack.Screen name="List" component={ListScreen} options={{ title: 'Native List' }} />
         </Stack.Navigator>
       </NavigationContainer>
