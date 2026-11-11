@@ -107,8 +107,8 @@ resource directory is registered with Android's build system.
 
 ## Text typography
 
-`Text` accepts `color` (`0xRRGGBBAA`), `fontSize`, `fontWeight`,
-`lineHeight`, `numberOfLines`, and `ellipsizeMode`.
+`Text` accepts `color` (`0xRRGGBBAA`), `fontSize`, `fontWeight`, `font`,
+`lineHeight`, `numberOfLines`, and `ellipsizeMode`:
 
 ```tsx
 <Text fontSize={22} lineHeight={30} color={0x25315aff} numberOfLines={2} ellipsizeMode="tail">
@@ -122,11 +122,28 @@ opaque black, and unlimited lines. `numberOfLines={0}` removes the line limit.
 `lineHeight` uses the same units as `fontSize`. Removing it restores the font's
 natural line spacing. Changes invalidate native text measurement and Yoga layout.
 
-`fontWeight` accepts `regular`, `medium`, `semibold`, or `bold`. Non-regular
-system weights require Android 9 or later.
+`fontWeight` accepts `regular`, `medium`, `semibold`, or `bold` for system fonts.
+Non-regular system weights require Android 9 or later.
 
-The example app's Typography screen compares clipping with tail truncation
-and lets you toggle a two-line limit.
+### Bundled fonts
+
+Add a `.ttf` or `.otf` file to your app and import it where you render the text.
+
+```tsx
+import { Text } from 'react-nitro-renderer'
+import abel from './assets/fonts/Abel-Regular.ttf'
+
+function Heading() {
+  return <Text font={abel} fontSize={28}>A heading in Abel</Text>
+}
+```
+
+The app build packages used font imports into the iOS asset catalog and Android
+font resources. Rebuild the app after changing the file. Each import selects an
+exact face with its own weight. Omit `font` to use the system font.
+
+The example app's Typography screen lets you switch between Abel and the system
+font, compare clipping with tail truncation, and toggle a two-line limit.
 
 ## Text input
 

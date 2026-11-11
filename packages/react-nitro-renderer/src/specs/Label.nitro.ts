@@ -28,6 +28,12 @@ export declare class Label extends View {
   fontSize: number
   /** System font weight. Non-regular weights require Android 9+. Defaults to regular. */
   fontWeight: FontWeight
+  /**
+   * Resource identifier from an imported .ttf or .otf file.
+   * The font file determines its weight. An unknown asset throws on update.
+   * Removing this property selects the system font.
+   */
+  font?: string
   /** Positive line spacing in the same units as fontSize. Undefined uses the font's metrics. */
   lineHeight?: number
   /** Maximum number of lines. Zero allows unlimited lines. Defaults to zero. */
