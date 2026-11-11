@@ -23,6 +23,7 @@ import { TextInputScreen } from "./TextInputScreen";
 import { ListScreen } from './ListScreen';
 import { TypographyScreen } from './TypographyScreen';
 import { LinearGradientScreen } from './LinearGradientScreen';
+import { MaskedViewScreen } from './MaskedViewScreen';
 
 type Routes = {
   Home: undefined
@@ -32,6 +33,7 @@ type Routes = {
   Typography: undefined
   List: undefined
   LinearGradient: undefined
+  MaskedView: undefined
 } & ImageRoutes
 
 const Stack = createStackNavigator<Routes>();
@@ -172,6 +174,7 @@ function HomeScreen() {
           <Item text="Typography" onTap={() => navigation.push('Typography')} />
           <Item text="Text Input" onTap={() => navigation.push('TextInput')} />
           <Item text="Linear gradients" onTap={() => navigation.push('LinearGradient')} />
+          <Item text="Alpha masks" onTap={() => navigation.push('MaskedView')} />
           <Item text="Native List" onTap={() => navigation.push('List')} />
         </ScrollViewContent>
       </ScrollView>
@@ -198,6 +201,7 @@ export function App({ onReady }: { onReady: () => void }) {
           <Stack.Screen name="TextInput" component={TextInputScreen} options={{ title: 'Text Input' }} />
           <Stack.Screen name="Spring" component={SpringAnimationScreen} options={{ title: 'Spring Animation' }} />
           <Stack.Screen name="LinearGradient" component={LinearGradientScreen} options={{ title: 'Linear gradients' }} />
+          <Stack.Screen name="MaskedView" component={MaskedViewScreen} options={{ title: 'Alpha masks' }} />
           <Stack.Screen name="List" component={ListScreen} options={{ title: 'Native List' }} />
         </Stack.Navigator>
       </NavigationContainer>
