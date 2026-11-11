@@ -11,7 +11,7 @@ import {
   type ViewRef,
   type ViewSpec,
 } from "react-nitro-renderer";
-import { useCallback, useRef } from "react";
+import { useCallback, useLayoutEffect, useRef } from "react";
 import {
   createStackNavigator,
   NavigationContainer,
@@ -179,7 +179,9 @@ function HomeScreen() {
   );
 }
 
-export function App() {
+export function App({ onReady }: { onReady: () => void }) {
+  useLayoutEffect(onReady, [onReady]);
+
   return (
     <BundledImagesProvider>
       <NavigationContainer>

@@ -1,11 +1,45 @@
 package com.margelo.nitro.renderer
 
+import android.view.View
+import android.view.ViewGroup
+
 class HybridWindow
 private constructor(
   private val scene: HybridWindowScene,
   private val controller: HybridViewController,
 ) : HybridWindowSpec() {
+  private var isSplashScreenHeld = false
+
   override val screen: HybridScreenSpec = HybridScreen()
+
+  override fun showSplashScreen(resourceName: String) {
+    // Android's launch theme supplies the artwork; the storyboard name is iOS-only.
+    isSplashScreenHeld = true
+  }
+
+  override fun hideSplashScreen() {
+    isSplashScreenHeld = false
+  }
+
+  fun shouldKeepSplashScreen(): Boolean {
+    if (isSplashScreenHeld) return true
+    val view = controller.rootState.view
+    if (view.isAttachedToWindow == false || view.isLaidOut == false) return true
+    return hasPendingLayout(view)
+  }
+
+  private fun hasPendingLayout(view: View): Boolean {
+    if (view.visibility == View.GONE) return false
+    if (view.isLayoutRequested) return true
+    if (view is NitroViewGroup && view.hasPendingLayout) return true
+    if (view is ViewGroup) {
+      for (index in 0 until view.childCount) {
+        val child = view.getChildAt(index)
+        if (hasPendingLayout(child)) return true
+      }
+    }
+    return false
+  }
 
   override fun makeKeyAndVisible() {
     if (controller.fragment.isAdded) return

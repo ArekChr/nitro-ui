@@ -50,6 +50,71 @@ safe area reports zero. The controller's
 `addOnSafeAreaInsetsChangedListener(listener)` observes its root view. Call
 `remove()` on the returned subscription when it is no longer needed.
 
+## Splash screens
+
+The operating system displays the native launch screen before JavaScript starts.
+`Window.showSplashScreen(resourceName)` keeps the launch screen visible
+while React prepares its initial content. Call it before `renderRoot`, then call
+`hideSplashScreen()` from a layout effect once the content is ready:
+
+```tsx
+import { useLayoutEffect } from 'react'
+import { Application, renderRoot, ViewController, Window } from 'react-nitro-renderer'
+
+function ReadyApp({ window }: { window: Window }) {
+  useLayoutEffect(() => {
+    window.hideSplashScreen()
+  }, [window])
+  return <App />
+}
+
+Application.registerRoot((scene) => {
+  const controller = new ViewController()
+  const window = new Window(scene, controller)
+  window.showSplashScreen('launch_screen')
+  renderRoot(<ReadyApp window={window} />, controller)
+  return window
+})
+```
+
+If startup waits for data, call `hideSplashScreen()` when the ready or error UI
+has committed instead. There is no timer or minimum duration.
+
+On Android, `NitroActivity` uses AndroidX SplashScreen to retain the system starting
+window. After `hideSplashScreen()`, drawing stays blocked until the native root and
+queued List cell layouts are ready. JavaScript, layout and posted cell work continue
+while the starting window is visible. The first content frame then replaces it;
+there is no second splash overlay. Android controls its own exit transition.
+This applies only to initial startup, not runtime reload or later calls after the
+first content draw.
+
+On iOS, UIKit lays out the currently committed view hierarchy before removing the
+storyboard overlay. It does not drain queued List updates. If initial rows must be
+visible, signal readiness from a mounted row rather than the parent's layout effect.
+Neither platform waits for future React commits, remote images, or other
+asynchronous content.
+
+Configure each platform's native launch screen:
+
+- **iOS:** Bundle `launch_screen.storyboard` with an initial view controller. Set
+  `UILaunchStoryboardName` to `launch_screen` in Info.plist and pass that name to
+  `showSplashScreen`. Use static launch-screen views and bundled images. A missing
+  storyboard throws; showing another resource replaces the overlay after loading
+  succeeds. Window disposal removes it. Native window ownership preserves the same
+  splash state through `WindowScene.windows`.
+- **Android:** Assign a launch theme inheriting `Theme.SplashScreen` to the Activity
+  in AndroidManifest.xml. Set `windowSplashScreenBackground`,
+  `windowSplashScreenAnimatedIcon`, and `postSplashScreenTheme`. Keep the icon inside
+  the system's adaptive-icon safe area. `NitroActivity` installs the splash screen
+  and switches to the regular theme, including on Android versions before 12.
+  No layout resource or `setTheme(...)` override is needed. `resourceName` is ignored;
+  the theme determines the artwork. A retained Window keeps its readiness state
+  across Activity recreation, and the new Activity checks native layout again.
+
+The example app includes both native configurations.
+
+## View transforms
+
 Scale and translation are flat style props:
 
 ```tsx
