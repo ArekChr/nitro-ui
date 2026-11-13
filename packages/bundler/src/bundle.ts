@@ -1,3 +1,4 @@
+import { resolve } from 'node:path'
 import { build } from 'rolldown'
 import { nativeAssets } from './nativeAssets'
 
@@ -11,6 +12,11 @@ export interface BundleOptions {
   assetCatalog?: string
   /** Generated Android inputs for native resource packaging. Replaced on each build. */
   androidAssetsDirectory?: string
+}
+
+// The dev server sends this before the app bundle.
+export function bundleDevClient(file?: string) {
+  return bundle(resolve(import.meta.dir, 'client/index.ts'), file)
 }
 
 export function bundle(entry: string, file?: string, options: BundleOptions = {}) {
