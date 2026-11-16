@@ -10,7 +10,10 @@ public enum DevLauncher {
   }
 
   public static func unbind(from scene: UIWindowScene) {
-    if DevTools.scene === scene { DevTools.scene = nil }
+    if DevTools.scene === scene {
+      DevMenu.shared.hide()
+      DevTools.scene = nil
+    }
   }
 
   public static func show(onOpen: @escaping (String, Bool) -> Void) {
@@ -30,7 +33,7 @@ public enum DevLauncher {
   }
 
   public static func showBuildError(_ message: String, title: String) {
-    DevErrors.showBuildError(message, title: title)
+    ErrorSheet.shared.showBuildError(message, title: title)
   }
 
   public static func prepareSession(serverURL: String, fromCache: Bool) {

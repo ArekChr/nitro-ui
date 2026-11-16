@@ -1,8 +1,8 @@
 import 'react-nitro-runtime'
-import { DevBundles, DevErrors, DevLoadingView, DevToast } from 'react-nitro-dev'
+import { DevBundles, DevErrors, DevLoadingView, DevMenu, DevToast } from 'react-nitro-dev'
 import { WebSocket } from 'react-nitro-networking'
 import { Application } from 'react-nitro-renderer/hybrids'
-import type { Connected, Update } from '../protocol'
+import type { Connected, DevMenuCommand, Update } from '../protocol'
 import { installErrors } from './errors'
 import { createHMR } from './hmr'
 
@@ -10,6 +10,7 @@ const loadingView = DevLoadingView
 const bundles = DevBundles
 const toast = DevToast
 const errors = DevErrors
+const menu = DevMenu
 const serverURL = bundles.getServerURL()
 const applyUpdate = createHMR('pending')
 let sequence = 0
@@ -25,6 +26,9 @@ const disposeErrors = installErrors(serverURL)
 function cleanup() {
   disposeErrors()
   errors.setOnReload(undefined)
+  menu.setOnSwitchServer(undefined)
+  menu.setConnected(false)
+  menu.hide()
   hideLauncher()
   toast.hide()
   disconnectServer?.()
@@ -61,6 +65,7 @@ function open(url: string, useSavedBundle: boolean) {
 }
 
 function showLauncher() {
+  menu.hide()
   launcherOpen = true
   disconnectedShown = false
   bundles.showLauncher(open, bundles.hasAppBundle() ? () => {
@@ -95,6 +100,7 @@ function connect(reconnecting = false) {
     disconnectServer = undefined
     if (reloading) return
     connected = false
+    menu.setConnected(false)
     loadingView.hide()
     if (bundles.hasAppBundle()) {
       if (disconnectedShown === false) showDisconnected()
@@ -108,9 +114,11 @@ function connect(reconnecting = false) {
   function receive(data: string | ArrayBuffer) {
     if (active === false || reloading) return
     if (typeof data !== 'string') throw new Error('Expected a text dev server update.')
-    const update: Update | Connected = JSON.parse(data)
+    const update: Update | Connected | DevMenuCommand = JSON.parse(data)
+    if (update.type === 'ToggleDevMenu') return menu.toggle()
     if (update.type === 'Connected') {
       connected = true
+      menu.setConnected(true)
       disconnectedShown = false
       toast.hide()
       if (reconnecting || bundles.isSavedBundle()) return reload()
@@ -156,4 +164,8 @@ function showDisconnected() {
 }
 
 errors.setOnReload(reload)
+menu.setOnSwitchServer(() => {
+  errors.hide()
+  showLauncher()
+})
 connect()
