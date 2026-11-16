@@ -1,18 +1,27 @@
 import 'react-nitro-runtime'
-import { DevBundles } from 'react-nitro-dev'
+import { DevBundles, DevErrors } from 'react-nitro-dev'
 import { WebSocket } from 'react-nitro-networking'
 import { Application } from 'react-nitro-renderer/hybrids'
 import type { Connected, Update } from '../protocol'
+import { installErrors } from './errors'
 import { createHMR } from './hmr'
 
 const bundles = DevBundles
+const errors = DevErrors
 const serverURL = bundles.getServerURL()
 const applyUpdate = createHMR('pending')
 let sequence = 0
 let reloading = false
 let disconnectServer: (() => void) | undefined
 let reconnectTimer: ReturnType<typeof setTimeout> | undefined
-const cleanup = new Set<() => void>([() => bundles.hideLauncher()])
+const disposeErrors = installErrors(serverURL)
+
+function cleanup() {
+  disposeErrors()
+  errors.setOnReload(undefined)
+  bundles.hideLauncher()
+  disconnectServer?.()
+}
 
 function reload() {
   bundles.openAfterRestart(serverURL, false)
@@ -23,8 +32,7 @@ function restart() {
   if (reloading) return
   reloading = true
   if (reconnectTimer !== undefined) clearTimeout(reconnectTimer)
-  cleanup.forEach((dispose) => dispose())
-  cleanup.clear()
+  cleanup()
   Application.reloadRuntime()
 }
 
@@ -47,12 +55,14 @@ function connect(reconnecting = false) {
 
   function onClosed() {
     active = false
-    cleanup.delete(disconnect)
     listeners.forEach((listener) => listener.remove())
     if (disconnectServer !== disconnect) return
     disconnectServer = undefined
     if (reloading) return
-    if (bundles.hasAppBundle() === false) bundles.showLauncher(open)
+    if (bundles.hasAppBundle() === false) {
+      errors.hideBuildError()
+      bundles.showLauncher(open)
+    }
     reconnectTimer = setTimeout(() => connect(true), 1000)
   }
 
@@ -66,10 +76,13 @@ function connect(reconnecting = false) {
       socket.send(bundles.hasAppBundle() ? 'ready:app' : 'ready:empty').catch(console.error)
       return
     }
-    if (update.type === 'BuildError') return console.error(`${update.title}: ${update.message}`)
+    if (update.type === 'BuildError') return errors.showBuildError(update.title, update.message)
+    errors.hideBuildError()
     if (bundles.hasAppBundle() === false || update.type === 'FullReload' || update.seq !== sequence + 1) {
       return reload()
     }
+    // Errors the old code logged are cleared, so ones the updated code logs again show once.
+    errors.hide()
     try {
       if (applyUpdate(update) === false) return reload()
       sequence = update.seq
@@ -82,12 +95,11 @@ function connect(reconnecting = false) {
 
   function disconnect() {
     active = false
-    cleanup.delete(disconnect)
     if (disconnectServer === disconnect) disconnectServer = undefined
     listeners.forEach((listener) => listener.remove())
     socket.close()
   }
-  cleanup.add(disconnect)
 }
 
+errors.setOnReload(reload)
 connect()
