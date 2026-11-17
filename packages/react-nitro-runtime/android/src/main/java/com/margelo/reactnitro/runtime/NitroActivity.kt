@@ -15,7 +15,7 @@ import com.margelo.nitro.renderer.HybridApplication
 
 /** Hosts a JS application whose runtime survives Activity recreation. */
 open class NitroActivity : FragmentActivity() {
-  private lateinit var session: NitroSession
+  internal lateinit var session: NitroSession
   protected open val bundleAsset = "main.js"
   private val reloadOnStart = LifecycleEventObserver { _, event ->
     if (event == Lifecycle.Event.ON_START) reload()
@@ -47,6 +47,10 @@ open class NitroActivity : FragmentActivity() {
   }
 
   private fun start() {
+    if (BuildConfig.DEBUG) DevServerStart.start(this) else startBundled()
+  }
+
+  private fun startBundled() {
     val source = filesDir.resolve(bundleAsset)
     assets.open(bundleAsset).use { input ->
       source.outputStream().use { output -> input.copyTo(output) }

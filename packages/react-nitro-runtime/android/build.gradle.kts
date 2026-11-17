@@ -82,6 +82,17 @@ android {
     sourceCompatibility = JavaVersion.VERSION_17
     targetCompatibility = JavaVersion.VERSION_17
   }
+  // The dev tools exist only in Debug builds, like their Swift code behind `#if DEBUG`.
+  buildTypes {
+    getByName("debug") {
+      externalNativeBuild { cmake { arguments += "-DREACT_NITRO_DEV_TOOLS=ON" } }
+    }
+  }
+  sourceSets["debug"].java.apply {
+    val directory = packageDirectory("react-nitro-dev")
+    srcDir(directory.resolve("android/src/main/java"))
+    srcDir(directory.resolve("nitrogen/generated/android/kotlin"))
+  }
   sourceSets["main"].java.apply {
     val nitroCore = packageDirectory("nitro-core")
     val nitroSources = nitroCore.resolve("native/android/src/main/java")
