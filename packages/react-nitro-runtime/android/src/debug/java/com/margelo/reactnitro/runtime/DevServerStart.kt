@@ -1,39 +1,69 @@
 package com.margelo.reactnitro.runtime
 
 import android.os.Handler
-import android.util.Log
+import android.os.Looper
 import com.facebook.jni.CppException
 import com.margelo.nitro.dev.DevBundleLoad
 import com.margelo.nitro.dev.DevErrors
 import com.margelo.nitro.dev.DevSession
 import com.margelo.nitro.renderer.HybridApplication
 
-private const val LOG_TAG = "ReactNitroDev"
-
 /** Loads Debug JavaScript from the dev server. Release builds compile an empty copy, so they contain no dev tools. */
 internal object DevServerStart {
-  private var loadGeneration = 0
+  private val main = Handler(Looper.getMainLooper())
+  // The Activity the running download reports to. A recreated Activity takes over from the destroyed one.
+  private var waiting: NitroActivity? = null
+  // A download that finished while its Activity was being recreated.
+  private var finished: Result<DevBundleLoad>? = null
 
   fun start(activity: NitroActivity) {
-    loadGeneration += 1
-    val generation = loadGeneration
-    val serverURL = DevSession.nextServer()
-    val directory = activity.cacheDir.resolve("dev-server")
+    val result = finished
+    if (result != null) {
+      finished = null
+      return open(activity, result)
+    }
+    if (waiting != null) {
+      waiting = activity
+      return
+    }
+    DevSession.showLauncher(activity.cacheDir) { serverURL, useSavedBundle -> load(activity, serverURL, useSavedBundle) }
+  }
+
+  private fun load(activity: NitroActivity, serverURL: String, useSavedBundle: Boolean) {
+    waiting = activity
+    DevSession.hideLauncher()
     DevSession.downloads.execute {
-      val result = runCatching { DevSession.download(serverURL, directory) }
-      activity.runOnUiThread {
-        // A reload or a recreated Activity starts its own load.
-        if (activity.isDestroyed || generation != loadGeneration) return@runOnUiThread
-        result.fold({ load -> runScripts(activity, load) }, { error -> retry(activity, serverURL, error) })
+      val result = runCatching { DevSession.load(serverURL, useSavedBundle) }
+      main.post {
+        val current = checkNotNull(waiting)
+        waiting = null
+        if (current.isDestroyed) finished = result else open(current, result)
       }
+    }
+  }
+
+  private fun open(activity: NitroActivity, result: Result<DevBundleLoad>) {
+    result.fold({ load -> runScripts(activity, load) }) { error ->
+      // The launcher opens first so the error sheet shows on top of it.
+      start(activity)
+      DevErrors.showLoadError(error.toString(), "Dev Server Error")
     }
   }
 
   private fun runScripts(activity: NitroActivity, load: DevBundleLoad) {
     val runtime = JSRuntime(activity)
     activity.session.runtime = runtime
-    DevSession.prepare(load.serverURL)
-    runtime.evaluateFile(load.client.absolutePath, "${load.serverURL}/client.js")
+    DevSession.prepare(load.serverURL, load is DevBundleLoad.Ready && load.fromCache)
+    try {
+      runtime.evaluateFile(load.client.absolutePath, "${load.serverURL}/client.js")
+    } catch (error: CppException) {
+      // The failed runtime has to close on the main thread, not when the garbage collector frees it.
+      activity.session.close()
+      // The launcher opens first so the error sheet shows on top of it.
+      start(activity)
+      DevErrors.showLoadError(checkNotNull(error.message), "Dev Client Error")
+      return
+    }
     when (load) {
       is DevBundleLoad.BuildError -> DevErrors.showBuildError(load.message, load.title)
       is DevBundleLoad.Ready -> runApp(activity, runtime, load)
@@ -52,12 +82,6 @@ internal object DevServerStart {
     val window = HybridApplication.createWindow()
     activity.session.window = window
     window.makeKeyAndVisible()
-  }
-
-  private fun retry(activity: NitroActivity, serverURL: String, error: Throwable) {
-    Log.e(LOG_TAG, "Could not load JavaScript from $serverURL. Retrying in a second.", error)
-    val generation = loadGeneration
-    val handler = Handler(activity.mainLooper)
-    handler.postDelayed({ if (activity.isDestroyed == false && generation == loadGeneration) start(activity) }, 1_000)
+    DevSession.save(load)
   }
 }
