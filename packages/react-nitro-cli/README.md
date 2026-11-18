@@ -5,6 +5,12 @@ Prepare, build, and run React Nitro apps. Application components and `registerAp
 ```sh
 bunx create-react-nitro@latest MyApp
 cd MyApp
+bun run start
+```
+
+`bun run start` starts the dev server that Debug builds load JavaScript from. Press `i` or `a` in it to build and open the app on iOS or Android, or `shift+i` or `shift+a` to open the last build without building. To build without the dev server:
+
+```sh
 bun run ios --device <simulator-UDID>
 bun run android --device <adb-serial>
 ```
@@ -100,6 +106,6 @@ Debug builds bundle JavaScript source. Release builds compile bytecode with the 
 
 `prepare --clean` regenerates module bindings and clears build output while preserving the native project and stable package links. Xcode builds generate a native asset catalog for image and font imports. For manual bundles, pass `--asset-catalog <directory>` for iOS or `--android-assets-dir <directory>` for Android resource packaging.
 
-This alpha loads bundled JavaScript. It does not provide Fast Refresh yet. Import navigation from `react-nitro-navigation`; the CLI exports build tools only.
+Debug builds load JavaScript from the dev server started by `bun run start`, with Fast Refresh. Import navigation from `react-nitro-navigation`; the CLI exports build tools only.
 
 Android variants default to `debug` and `release`. Set `android.project`, `android.module`, `android.debugVariant` or `android.releaseVariant` in `app.json` when customizing the native project, or pass `--variant <name>` for a build. The CLI reads APK paths and application IDs from Gradle build artifacts, including native application ID suffixes and product flavors. Release signing is configured in the app-owned Gradle project.
