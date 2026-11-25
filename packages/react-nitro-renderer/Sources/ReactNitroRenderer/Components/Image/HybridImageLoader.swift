@@ -14,12 +14,14 @@ final class HybridImageLoader: HybridImageLoaderSpec {
 
   private let load: LoadFunc
   private let allowCaching: Bool
+  private let decodeOnLoad: Bool
   private var cachedResult: (any HybridImageSpec)? = nil
   private var requestToken = ImageRequestToken()
 
-  init(loadFunc: LoadFunc, allowCaching: Bool = true) throws {
+  init(loadFunc: LoadFunc, options: ImageLoaderOptions?) throws {
     self.load = loadFunc
-    self.allowCaching = allowCaching
+    self.allowCaching = options?.allowCaching ?? true
+    self.decodeOnLoad = options?.decodeOnLoad ?? true
     try super.init()
   }
 
@@ -29,18 +31,40 @@ final class HybridImageLoader: HybridImageLoaderSpec {
   }
 
   func loadImage() throws -> any Promise<any HybridImageSpec> {
-    if allowCaching, let cachedResult {
+    if let cachedResult {
       return .resolved(with: cachedResult)
     }
     let token = requestToken
     let promise = try load.callSync()
-    guard allowCaching else { return promise }
+    let decodeOnLoad = self.decodeOnLoad
+    if !decodeOnLoad && !allowCaching { return promise }
     return .async { @MainActor [weak self] in
-      let image = try await promise.await()
-      guard let self, self.requestToken === token else { return image }
-      self.cachedResult = image
-      return image
+      let source = try await promise.await()
+      let result: any HybridImageSpec
+      if decodeOnLoad {
+        result = try await Self.decode(source)
+      } else {
+        result = source
+      }
+      if let self, self.allowCaching, self.requestToken === token {
+        self.cachedResult = result
+      }
+      return result
     }
+  }
+
+  @MainActor
+  private static func decode(_ source: any HybridImageSpec) async throws -> any HybridImageSpec {
+    let image = source.uiImage
+    // Let UIKit draw symbols, animations and Core Image images directly.
+    guard !image.isSymbolImage, image.images == nil, image.ciImage == nil else {
+      return source
+    }
+    let prepared = await image.byPreparingForDisplay()
+    guard let prepared else {
+      throw RuntimeError("Could not decode the bitmap for display.")
+    }
+    return try HybridImage(uiImage: prepared)
   }
 
   func requestImage(forView view: any HybridImageViewSpec) throws {
