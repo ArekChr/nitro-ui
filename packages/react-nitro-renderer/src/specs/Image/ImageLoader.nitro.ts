@@ -4,9 +4,17 @@ import type { ImageView } from './ImageView.nitro'
 
 export * from '#nitro/ImageLoader'
 
+/** A named image in the app's native resources. */
+export interface ImageResource {
+  resourceName: string
+}
+
+export type ImageSource = Image | ArrayBuffer | ImageResource
+
 export interface ImageLoaderOptions {
   /**
-   * Reuse the loaded image on later requests.
+   * Reuse the loaded image on later requests. On Android this retains the source
+   * and the most recently decoded bitmap, so requesting another size can reuse the bytes.
    * @default true
    */
   allowCaching?: boolean
@@ -34,11 +42,13 @@ export interface ImageLoaderOptions {
   },
 })
 export declare class ImageLoader extends HybridObject {
-  public constructor(loadFunc: () => Promise<Image>, options?: ImageLoaderOptions)
-
   /**
-   * Imperatively loads this `Image` using the underlying load implementation.
+   * Return encoded bytes or a native resource to let Android decode at the view's
+   * pixel size. A callback returning an already-created Image supplies its pixels directly.
    */
+  public constructor(load: () => Promise<ImageSource>, options?: ImageLoaderOptions)
+
+  /** Load the original resolution, including after displaying the source in a smaller view. */
   loadImage(): Promise<Image>
 
   /**
