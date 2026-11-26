@@ -1,3 +1,5 @@
+/// <reference path="./url.d.ts" />
+
 import type { AnimationFrameScheduler, Performance, Timers } from 'react-nitro-core'
 import type { Headers as RuntimeHeaders, HeadersInit as RuntimeHeadersInit } from './Headers'
 import type { fetch as runtimeFetch } from './fetch'

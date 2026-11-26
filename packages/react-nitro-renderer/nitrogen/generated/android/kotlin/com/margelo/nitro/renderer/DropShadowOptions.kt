@@ -9,7 +9,6 @@ package com.margelo.nitro.renderer
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import java.util.Objects
 
 
 /**
@@ -34,19 +33,18 @@ data class DropShadowOptions(
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is DropShadowOptions) return false
-    return Objects.deepEquals(this.offsetX, other.offsetX)
-      && Objects.deepEquals(this.offsetY, other.offsetY)
-      && Objects.deepEquals(this.standardDeviation, other.standardDeviation)
-      && Objects.deepEquals(this.color, other.color)
+    return this.offsetX.toBits() == other.offsetX.toBits()
+      && this.offsetY.toBits() == other.offsetY.toBits()
+      && this.standardDeviation.toBits() == other.standardDeviation.toBits()
+      && this.color.toBits() == other.color.toBits()
   }
 
   override fun hashCode(): Int {
-    return arrayOf<Any?>(
-      offsetX,
-      offsetY,
-      standardDeviation,
-      color
-    ).contentDeepHashCode()
+    var result = this.offsetX.hashCode()
+    result = 31 * result + this.offsetY.hashCode()
+    result = 31 * result + this.standardDeviation.hashCode()
+    result = 31 * result + this.color.hashCode()
+    return result
   }
 
   companion object {

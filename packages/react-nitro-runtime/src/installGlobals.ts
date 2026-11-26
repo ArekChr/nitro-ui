@@ -1,3 +1,4 @@
+import { URL, URLSearchParams } from './webURL'
 import { AnimationFrameScheduler, Logger, Performance, Timers } from 'react-nitro-core'
 import { AbortController, AbortSignal } from './AbortController'
 import { Headers } from './Headers'
@@ -41,6 +42,9 @@ globalThis.setInterval = (callback, ms) => {
 globalThis.clearInterval = (timeoutId) => {
   return timers.clearInterval(timeoutId)
 }
+
+globalThis.URL = URL
+globalThis.URLSearchParams = URLSearchParams
 
 globalThis.AbortController = AbortController
 globalThis.AbortSignal = AbortSignal

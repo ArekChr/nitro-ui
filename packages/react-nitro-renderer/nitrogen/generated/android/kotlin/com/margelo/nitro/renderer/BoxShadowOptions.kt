@@ -9,7 +9,6 @@ package com.margelo.nitro.renderer
 
 import androidx.annotation.Keep
 import com.facebook.proguard.annotations.DoNotStrip
-import java.util.Objects
 
 
 /**
@@ -40,23 +39,22 @@ data class BoxShadowOptions(
   override fun equals(other: Any?): Boolean {
     if (this === other) return true
     if (other !is BoxShadowOptions) return false
-    return Objects.deepEquals(this.offsetX, other.offsetX)
-      && Objects.deepEquals(this.offsetY, other.offsetY)
-      && Objects.deepEquals(this.blurRadius, other.blurRadius)
-      && Objects.deepEquals(this.spreadDistance, other.spreadDistance)
-      && Objects.deepEquals(this.color, other.color)
-      && Objects.deepEquals(this.inset, other.inset)
+    return this.offsetX.toBits() == other.offsetX.toBits()
+      && this.offsetY.toBits() == other.offsetY.toBits()
+      && this.blurRadius.toBits() == other.blurRadius.toBits()
+      && this.spreadDistance.toBits() == other.spreadDistance.toBits()
+      && this.color.toBits() == other.color.toBits()
+      && this.inset == other.inset
   }
 
   override fun hashCode(): Int {
-    return arrayOf<Any?>(
-      offsetX,
-      offsetY,
-      blurRadius,
-      spreadDistance,
-      color,
-      inset
-    ).contentDeepHashCode()
+    var result = this.offsetX.hashCode()
+    result = 31 * result + this.offsetY.hashCode()
+    result = 31 * result + this.blurRadius.hashCode()
+    result = 31 * result + this.spreadDistance.hashCode()
+    result = 31 * result + this.color.hashCode()
+    result = 31 * result + this.inset.hashCode()
+    return result
   }
 
   companion object {

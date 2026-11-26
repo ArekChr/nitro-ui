@@ -131,6 +131,16 @@ for (const item of packages) {
       filter(path) {
         const name = basename(path)
         if (name === '.git' || name === '.build' || name === 'node_modules' || name === '.swiftpm' || name === '.gradle' || name === '.cxx' || name === '.kotlin' || name === 'build') return false
+        if (manifest.name === 'react-nitro-core' && file === 'third-party') {
+          const relativePath = relative(sourcePath, path)
+          const [dependency, entry, directory] = relativePath.split(sep)
+          if (dependency === 'simdutf-swift') {
+            if (entry === 'Sources') return directory === undefined || directory === 'CSimdUTF'
+            if (entry === 'simdutf') return directory === undefined || directory === 'src' || directory === 'include' || directory.startsWith('LICENSE')
+            return entry === undefined || entry === 'LICENSE' || entry === 'NOTICE'
+          }
+          return entry === undefined || entry === 'src' || entry === 'include' || entry === 'LICENSE-MIT' || entry === 'LICENSE-APACHE'
+        }
         if (manifest.name === 'react-nitro-networking' && file === 'third-party') {
           const relativePath = relative(sourcePath, path)
           const [dependency, entry] = relativePath.split(sep)
