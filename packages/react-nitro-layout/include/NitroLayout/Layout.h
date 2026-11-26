@@ -87,6 +87,7 @@ void NLSetJustifyContent(NLNodeRef node, NLJustification justification);
 void NLSetAlignItems(NLNodeRef node, NLAlignment alignment);
 void NLSetAlignSelf(NLNodeRef node, NLAlignment alignment);
 void NLSetPositionType(NLNodeRef node, NLPositionType type);
+void NLSetHidden(NLNodeRef node, bool hidden);
 void NLSetOverflow(NLNodeRef node, NLOverflow value);
 void NLSetInset(NLNodeRef node, NLEdge edge, float points);
 void NLSetMargin(NLNodeRef node, NLEdge edge, float points);

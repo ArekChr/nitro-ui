@@ -104,6 +104,10 @@ abstract class HybridViewSpec: HybridObject() {
 
   @DoNotStrip
   @Keep
+  abstract fun setHidden(hidden: Boolean): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun setBorderColor(color: Double?): Unit
 
   @DoNotStrip

@@ -42,5 +42,6 @@ export default {
     'NLSetMargin',
     'NLSetPadding',
     'NLSetBorder',
+    'NLSetHidden',
   ],
 } satisfies TargetConfig;

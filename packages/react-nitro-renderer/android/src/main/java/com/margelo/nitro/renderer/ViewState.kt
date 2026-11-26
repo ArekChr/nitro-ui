@@ -124,6 +124,10 @@ class ViewState(
       view.alpha = value.toFloat()
     }
 
+  override fun setHidden(hidden: Boolean) {
+    view.visibility = if (hidden) View.GONE else View.VISIBLE
+  }
+
   override var borderWidth: Double? = null
     set(value) {
       HybridAnimator.record(this)

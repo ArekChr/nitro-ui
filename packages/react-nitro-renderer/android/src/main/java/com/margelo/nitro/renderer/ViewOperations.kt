@@ -20,6 +20,8 @@ interface ViewOperations {
 
   fun setBackgroundColor(color: Double?)
 
+  fun setHidden(hidden: Boolean)
+
   fun setBorderColor(color: Double?)
 
   fun setTranslation(x: Double, y: Double, z: Double)

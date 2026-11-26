@@ -277,6 +277,11 @@ void NLSetPositionType(NLNodeRef node, NLPositionType type) {
   YGNodeStyleSetPositionType(&node->yoga, positions[type]);
 }
 
+void NLSetHidden(NLNodeRef node, bool hidden) {
+  const auto display = hidden ? YGDisplayNone : YGDisplayFlex;
+  YGNodeStyleSetDisplay(&node->yoga, display);
+}
+
 void NLSetOverflow(NLNodeRef node, NLOverflow value) {
   YGNodeStyleSetOverflow(&node->yoga, overflow[value]);
 }

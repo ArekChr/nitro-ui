@@ -44,6 +44,7 @@ export interface API {
   NLSetMargin(_node: NLNodeRef, _edge: NLEdge, _points: number): void;
   NLSetPadding(_node: NLNodeRef, _edge: NLEdge, _points: number): void;
   NLSetBorder(_node: NLNodeRef, _edge: NLEdge, _points: number): void;
+  NLSetHidden(_node: NLNodeRef, _hidden: boolean): void;
   readonly NLColumn: 0;
   readonly NLRow: 1;
   readonly NLRowReverse: 2;

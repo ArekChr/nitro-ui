@@ -234,6 +234,15 @@ open class HybridViewSpec_cxx {
     }
   }
 
+  public final func setHidden(hidden: Bool) -> bridge.Result_void {
+    do {
+      try __implementation.setHidden(hidden: hidden)
+      return bridge.Result_void.withValue()
+    } catch {
+      return bridge.Result_void.withError(error.toCpp())
+    }
+  }
+
   public final func setBorderColor(color: Double?) -> bridge.Result_void {
     do {
       try __implementation.setBorderColor(color: color)

@@ -186,6 +186,12 @@ export function createNitroRenderer(rootView: View) {
     commitUpdate(instance, type, prevProps, nextProps) {
       updatePropsOnView(instance, type, nextProps, prevProps);
     },
+    hideInstance(instance) {
+      setInstanceHidden(instance, true);
+    },
+    unhideInstance(instance) {
+      setInstanceHidden(instance, false);
+    },
 
     preparePortalMount() {},
 
@@ -237,6 +243,9 @@ export function createNitroRenderer(rootView: View) {
     },
     startSuspendingCommit() {},
     suspendInstance() {},
+    suspendOnActiveViewTransition() {
+      // Nitro doesn't track active view transitions yet, so the commit can proceed immediately.
+    },
     waitForCommitToBeReady() {
       return null;
     },
@@ -339,6 +348,12 @@ export function createNitroRenderer(rootView: View) {
     flushSync: flushSync,
     requestPortalLayout: requestPortalLayout,
   };
+}
+
+function setInstanceHidden(instance: View, hidden: boolean): void {
+  const node = getViewLayoutNode(instance);
+  nitroLayout.NLSetHidden(node, hidden);
+  instance.setHidden(hidden);
 }
 
 function appendChild(parent: View, child: View): void {

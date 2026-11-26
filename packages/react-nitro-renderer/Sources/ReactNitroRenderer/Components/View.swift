@@ -66,6 +66,10 @@ public extension View {
       view.alpha = newValue
     }
   }
+
+  func setHidden(hidden: Bool) {
+    view.isHidden = hidden
+  }
   
   var borderWidth: Double? {
     get {

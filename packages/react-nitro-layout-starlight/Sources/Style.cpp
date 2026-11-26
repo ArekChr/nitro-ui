@@ -91,6 +91,10 @@ void NLSetPositionType(NLNodeRef node, NLPositionType type) {
   const auto position = type == NLAbsolute ? sl::PositionType::kAbsolute : sl::PositionType::kRelative;
   set<&Style::SetPosition>(*node, position);
 }
+void NLSetHidden(NLNodeRef node, bool hidden) {
+  const auto display = hidden ? sl::DisplayType::kNone : sl::DisplayType::kFlex;
+  set<&Style::SetDisplay>(*node, display);
+}
 // Lynx 4.1 computes flex layout independently of its native view clipping.
 void NLSetOverflow(NLNodeRef, NLOverflow) {}
 

@@ -32,6 +32,7 @@ declare global {
     NLSetMargin: (_node: c_ptr, _edge: number, _points: number) => void;
     NLSetPadding: (_node: c_ptr, _edge: number, _points: number) => void;
     NLSetBorder: (_node: c_ptr, _edge: number, _points: number) => void;
+    NLSetHidden: (_node: c_ptr, _hidden: boolean) => void;
     NLColumn: number;
     NLRow: number;
     NLRowReverse: number;
