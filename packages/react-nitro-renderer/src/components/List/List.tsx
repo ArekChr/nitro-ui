@@ -1,6 +1,7 @@
 import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
 import { RendererContext } from '../../contexts/RendererContext'
 import { RootLayoutContext } from '../../contexts/RootLayoutContext'
+import type { RefreshControl } from '../RefreshControl'
 import type { EdgeInsets } from '../../specs/EdgeInsets'
 import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
 import type { ReactRoot } from '../../types/ReactRoot'
@@ -48,6 +49,8 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
    * Missing edges default to zero. Include safe-area insets here if the list extends into them.
    */
   contentPadding?: Partial<EdgeInsets>
+  /** Enables native pull-to-refresh on vertical lists. Removing it disables the gesture. */
+  refreshControl?: RefreshControl
   /** Shows the vertical scroll indicator. Defaults to true; removing the prop restores it. */
   showsVerticalScrollIndicator?: boolean
   /** Shows the horizontal scroll indicator. Defaults to true; removing the prop restores it. */
@@ -191,6 +194,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
       connected = false
       unsubscribe()
       pending = undefined
+      list.clearRefreshControl()
       list.clearDataSource()
       slots.clear()
     }
