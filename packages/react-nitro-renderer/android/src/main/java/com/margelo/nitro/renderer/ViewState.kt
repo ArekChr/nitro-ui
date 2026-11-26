@@ -22,6 +22,11 @@ class ViewState(
     private set
   val layoutNode = LayoutNode(density, measure, this)
 
+  internal var cornerPixels = squareCorners
+    private set
+  internal var borderPixels = 0
+    private set
+  internal val clipsContent: Boolean get() = clipsToBounds
   private val background = GradientDrawable()
   private var gradientBackground: GradientBackground? = null
   private val textInsets = if (view is TextView) FloatArray(4) else null
@@ -169,6 +174,7 @@ class ViewState(
       radii[index * 2] = cornerRadius
       radii[index * 2 + 1] = cornerRadius
     }
+    cornerPixels = radii
     val firstRadius = radii[0]
     if (radii.all { it == firstRadius }) {
       // Android versions before 13 require a round-rect outline to clip rounded corners.
@@ -287,10 +293,24 @@ class ViewState(
   }
 
   override var clipsToBounds = false
+    set(value) {
+      if (field == value) return
+      field = value
+      updateClipping()
+      view.invalidate()
+    }
 
-  override fun afterUpdate() {
-    view.clipToOutline = clipsToBounds && cornerRadius > 0
-    if (view is ViewGroup) view.clipChildren = clipsToBounds
+  override fun afterUpdate() = updateClipping()
+
+  internal fun updateClipping() {
+    val paintsOutside = when (view) {
+      is NitroViewGroup -> view.hasBoxShadows
+      is VisibleImageView -> view.hasDropShadows
+      else -> false
+    }
+    view.clipToOutline = clipsToBounds && cornerRadius > 0 && !paintsOutside
+    // NitroViewGroup clips at its own edge while allowing each child to paint its shadow.
+    if (view is ViewGroup && view !is NitroViewGroup) view.clipChildren = clipsToBounds
   }
 
   override var isUserInteractionEnabled = true
@@ -324,6 +344,7 @@ class ViewState(
 
   internal fun applyAnimatedBorder(color: Int, width: Double) {
     val pixels = (width * density).roundToInt()
+    borderPixels = pixels.coerceAtLeast(0)
     val border = gradientBackground?.border ?: background
     border.setStroke(pixels, color)
   }
@@ -333,6 +354,8 @@ class ViewState(
   }
 
   companion object {
+    private val squareCorners = FloatArray(8)
+
     fun of(view: HybridViewSpec): ViewState =
       when (view) {
         is NativeView -> view.nativeState
