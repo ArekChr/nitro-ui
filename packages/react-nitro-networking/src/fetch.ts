@@ -1,4 +1,4 @@
-import {Networking, RequestMethod, type RequestBody, type RequestOptions, type Response as NativeResponse} from 'react-nitro-networking'
+import {Networking, RequestMethod, type RequestBody, type RequestOptions, type Response as NativeResponse} from './index'
 import {abortReason, fetchCancellation, type FetchAbortSignal, type FetchCancellationGroup} from './AbortController'
 import {Headers, requestHeaderFields, type HeadersInit} from './Headers'
 

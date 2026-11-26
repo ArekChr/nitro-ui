@@ -1,5 +1,7 @@
 # React Nitro Networking
 
+The runtime calls `installNetworkingGlobals()` from `react-nitro-networking/installNetworkingGlobals` at startup to install `fetch`, `Headers`, `AbortController`, `AbortSignal`, and `ReadableStream`. Importing `react-nitro-networking` on its own leaves globals untouched.
+
 ## Fetch
 
 Call `Networking.fetch()` directly on the imported class:

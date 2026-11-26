@@ -1,5 +1,7 @@
 import EventTarget, {type Event} from 'event-target-shim'
-import {FetchCancellation} from 'react-nitro-networking'
+import {FetchCancellation} from './specs/FetchCancellation.nitro'
+
+declare function setTimeout(callback: () => void, delay: number): number
 
 export interface FetchAbortSignal {
   readonly aborted: boolean

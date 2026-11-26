@@ -1,20 +1,10 @@
 /// <reference path="./url.d.ts" />
 
 import type { AnimationFrameScheduler, Performance, Timers } from 'react-nitro-core'
-import type { Headers as RuntimeHeaders, HeadersInit as RuntimeHeadersInit } from './Headers'
-import type { fetch as runtimeFetch } from './fetch'
-import type { AbortController as RuntimeAbortController, AbortSignal as RuntimeAbortSignal } from './AbortController'
 
-export type { AbortController, AbortSignal, FetchAbortSignal } from './AbortController'
-export type { FetchResponse } from './fetch'
-export type { Headers, HeadersInit } from './Headers'
+export type { AbortController, AbortSignal, FetchAbortSignal, FetchResponse, Headers, HeadersInit } from 'react-nitro-networking/installNetworkingGlobals'
 
 declare global {
-  type AbortController = RuntimeAbortController
-  var AbortController: typeof RuntimeAbortController
-  type AbortSignal = RuntimeAbortSignal
-  var AbortSignal: typeof RuntimeAbortSignal
-
   /** Set by the bundler for development and release builds. */
   const __DEV__: boolean
 
@@ -29,13 +19,6 @@ declare global {
   var setInterval: Timers['setInterval']
   /** Cancels an interval or timeout by its numeric ID. */
   var clearInterval: Timers['clearInterval']
-
-  type Headers = RuntimeHeaders
-  type HeadersInit = RuntimeHeadersInit
-  var Headers: typeof RuntimeHeaders
-
-  /** Fetches a string or URL with native networking and returns lazily readable response data. */
-  var fetch: typeof runtimeFetch
 
   /** Schedules a callback on an upcoming display refresh. Returns a numeric request ID. */
   var requestAnimationFrame: AnimationFrameScheduler['requestAnimationFrame']

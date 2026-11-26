@@ -14,6 +14,7 @@ For application TypeScript configs, use `"lib": ["ESNext"]` and `"types": []` to
 
 The declarations describe the APIs currently installed by the runtime:
 
+- `ReadableStream` for consuming streams and checking response body types.
 - `performance.now()` and `performance.timeOrigin`.
 - `console.log`, `debug`, `info`, `warn`, `error`, and `assert`.
 - `URL` and `URLSearchParams` for resolving relative URLs and reading or editing query parameters. `URL.canParse()` and `URL.parse()` support validation without exceptions.

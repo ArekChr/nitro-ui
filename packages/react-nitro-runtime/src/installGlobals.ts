@@ -1,8 +1,6 @@
 import { URL, URLSearchParams } from './webURL'
 import { AnimationFrameScheduler, Logger, Performance, Timers } from 'react-nitro-core'
-import { AbortController, AbortSignal } from './AbortController'
-import { Headers } from './Headers'
-import { fetch } from './fetch'
+import { installNetworkingGlobals } from 'react-nitro-networking/installNetworkingGlobals'
 import type {} from './globals'
 import { formatConsoleArguments } from './formatConsoleArguments'
 
@@ -46,10 +44,7 @@ globalThis.clearInterval = (timeoutId) => {
 globalThis.URL = URL
 globalThis.URLSearchParams = URLSearchParams
 
-globalThis.AbortController = AbortController
-globalThis.AbortSignal = AbortSignal
-globalThis.Headers = Headers
-globalThis.fetch = fetch
+installNetworkingGlobals()
 
 const animationFrameScheduler = new AnimationFrameScheduler()
 globalThis.requestAnimationFrame = (callback) => {

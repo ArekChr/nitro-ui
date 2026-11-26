@@ -1,4 +1,4 @@
-import type { ResponseHeader } from 'react-nitro-networking'
+import type { ResponseHeader } from './index'
 
 interface HeadersLike {
   get(name: string): string | null
