@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { useNavigation, type StackNavigationProp } from 'react-nitro-navigation'
-import { ScrollView, ScrollViewContent, TapGestureRecognizer, TextInput, View, useSafeAreaInsets, type TextInputRef, type TextRange } from 'react-nitro-renderer'
+import { ScrollView, ScrollViewContent, TapGestureRecognizer, TextInput, View, useKeyboardInset, useSafeAreaInsets, type TextInputRef, type TextRange } from 'react-nitro-renderer'
 import { Text } from './Text'
 
 const initialMessage = 'First line\nSecond line'
@@ -8,6 +8,8 @@ const initialMessage = 'First line\nSecond line'
 export function TextInputScreen() {
   const navigation = useNavigation<StackNavigationProp<{ TextInput: undefined }>>()
   const insets = useSafeAreaInsets()
+  const keyboardInset = useKeyboardInset()
+  const bottomPadding = insets.bottom + keyboardInset
   const [name, setName] = useState('HANNO')
   const [message, setMessage] = useState(initialMessage)
   const [status, setStatus] = useState('Ready')
@@ -35,7 +37,7 @@ export function TextInputScreen() {
   }
 
   return (
-    <View layout={{ flex: 1, paddingTop: insets.top, paddingBottom: insets.bottom }}>
+    <View layout={{ flex: 1, paddingTop: insets.top, paddingBottom: bottomPadding }}>
       <ScrollView>
         <ScrollViewContent layout={{ padding: 16 }}>
           <View layout={{ flexDirection: 'row', marginBottom: 12 }}>
