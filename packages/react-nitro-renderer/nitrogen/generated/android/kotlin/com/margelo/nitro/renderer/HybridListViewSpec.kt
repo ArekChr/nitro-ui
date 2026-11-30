@@ -59,6 +59,10 @@ abstract class HybridListViewSpec: HybridViewSpec() {
 
   @DoNotStrip
   @Keep
+  abstract fun setAnchorItemId(id: String?): Unit
+
+  @DoNotStrip
+  @Keep
   abstract fun setContentPadding(padding: EdgeInsets): Unit
 
   @DoNotStrip

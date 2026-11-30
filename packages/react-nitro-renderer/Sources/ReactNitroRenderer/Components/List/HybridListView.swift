@@ -39,6 +39,10 @@ final class HybridListView: HybridListViewSpec {
     view.collectionView.setHorizontal(horizontal)
   }
 
+  func setAnchorItemId(id: String?) throws {
+    view.collectionView.setAnchorItemId(id)
+  }
+
   func setRefreshControl(onRefresh: any Callback<(), Void>, refreshing: Bool, offset: Double, tint: Double?) throws {
     let list = view.collectionView
     guard list.isHorizontal == false else { return }

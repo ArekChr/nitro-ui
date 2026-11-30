@@ -5,9 +5,11 @@ import { viewPropsSetters } from '../../ViewPropSetters'
 import { registerView } from '../../ViewRegistry'
 import type { SharedViewProps } from '../View'
 import { processColor } from '../../ColorValue'
+import { listItemId } from './ListDataSource'
 
 export type ListHostProps = Omit<SharedViewProps, 'children'> & {
   horizontal: boolean
+  anchorItem?: { type: string; key: string }
   refreshControl?: RefreshControl
   estimatedItemSize?: number
   contentPadding?: Partial<EdgeInsets>
@@ -21,6 +23,11 @@ export const ListHost = registerView('ListView', (props) => {
   return list
 }, {
   ...viewPropsSetters,
+  anchorItem(list, value, previous) {
+    if (value?.type === previous?.type && value?.key === previous?.key) return
+    const id = value === undefined ? undefined : listItemId(value.type, value.key)
+    list.setAnchorItemId(id)
+  },
   refreshControl(list, value, previous) {
     if (value === undefined) {
       list.clearRefreshControl()

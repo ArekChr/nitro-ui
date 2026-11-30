@@ -66,6 +66,13 @@ namespace margelo::nitro::renderer {
     }
   }
 
+  void HybridListViewSpecSwift::setAnchorItemId(const swift::Optional<swift::String>& id) {
+    auto __result = _swiftPart.setAnchorItemId(id);
+    if (__result.hasError()) [[unlikely]] {
+      std::rethrow_exception(__result.error());
+    }
+  }
+
   void HybridListViewSpecSwift::setContentPadding(const ::ReactNitroRenderer::EdgeInsets& padding) {
     auto __result = _swiftPart.setContentPadding(padding);
     if (__result.hasError()) [[unlikely]] {
@@ -109,6 +116,7 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridMethod("setRefreshControl", &HybridListViewSpecSwift::setRefreshControl);
       clazz.registerHybridMethod("clearRefreshControl", &HybridListViewSpecSwift::clearRefreshControl);
       clazz.registerHybridMethod("setEstimatedItemSize", &HybridListViewSpecSwift::setEstimatedItemSize);
+      clazz.registerHybridMethod("setAnchorItemId", &HybridListViewSpecSwift::setAnchorItemId);
       clazz.registerHybridMethod("setContentPadding", &HybridListViewSpecSwift::setContentPadding);
       clazz.registerHybridMethod("applySnapshot", &HybridListViewSpecSwift::applySnapshot);
       clazz.registerHybridMethod("clearDataSource", &HybridListViewSpecSwift::clearDataSource);

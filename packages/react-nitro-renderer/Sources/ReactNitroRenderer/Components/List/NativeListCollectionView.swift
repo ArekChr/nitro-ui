@@ -2,9 +2,10 @@ internal import Dispatch
 internal import NitroModules
 internal import UIKit
 
-final class NativeListCollectionView: UICollectionView {
+final class NativeListCollectionView: UICollectionView, UICollectionViewDelegate {
   private let flowLayout: UICollectionViewFlowLayout
   private var diffableDataSource: UICollectionViewDiffableDataSource<Int, String>!
+  private var anchorId: String?
   private var snapshot: NativeListSnapshot?
   // UIKit can request outgoing identifiers until an animated snapshot finishes.
   private var itemsById: [String: ListItemDescriptor] = [:]
@@ -27,6 +28,7 @@ final class NativeListCollectionView: UICollectionView {
     super.init(frame: .zero, collectionViewLayout: layout)
     backgroundColor = .clear
     contentInsetAdjustmentBehavior = .never
+    delegate = self
     diffableDataSource = UICollectionViewDiffableDataSource<Int, String>(collectionView: self) { [weak self] _, indexPath, itemId in
       return self?.makeCell(at: indexPath, itemId: itemId)
     }
@@ -44,7 +46,57 @@ final class NativeListCollectionView: UICollectionView {
     flowLayout.scrollDirection = horizontal ? .horizontal : .vertical
   }
 
+  func setAnchorItemId(_ id: String?) {
+    anchorId = id
+    setNeedsLayout()
+  }
+
+  func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+    anchorId = nil
+  }
+
+  func scrollViewShouldScrollToTop(_ scrollView: UIScrollView) -> Bool {
+    anchorId = nil
+    return true
+  }
+
+  // A cell can resize after its snapshot has finished applying. If it precedes the anchor,
+  // the anchor's frame can move without another snapshot. Read the frame after UIKit lays out
+  // the cells so the anchor stays aligned through those later size changes.
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    guard let anchorId, bounds.width > 0, bounds.height > 0,
+          let indexPath = diffableDataSource.indexPath(for: anchorId),
+          let attributes = flowLayout.layoutAttributesForItem(at: indexPath) else { return }
+    let insets = flowLayout.sectionInset
+    let extent: CGFloat
+    let desired: CGFloat
+    if isHorizontal {
+      extent = contentSize.width - bounds.width
+      if effectiveUserInterfaceLayoutDirection == .rightToLeft {
+        desired = attributes.frame.maxX + insets.right - bounds.width
+      } else {
+        desired = attributes.frame.minX - insets.left
+      }
+    } else {
+      extent = contentSize.height - bounds.height
+      desired = attributes.frame.minY - insets.top
+    }
+    let maximum = max(0, extent)
+    let nonnegative = max(0, desired)
+    let offset = min(maximum, nonnegative)
+    let previous = isHorizontal ? contentOffset.x : contentOffset.y
+    let difference = abs(offset - previous)
+    guard difference >= 1 / traitCollection.displayScale else { return }
+    if isHorizontal {
+      contentOffset.x = offset
+    } else {
+      contentOffset.y = offset
+    }
+  }
+
   func disconnectRenderer() {
+    anchorId = nil
     applyGeneration += 1
     cellRenderer = nil
     onApplied = nil
