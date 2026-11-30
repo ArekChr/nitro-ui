@@ -9,7 +9,7 @@ import { listItemId } from './ListDataSource'
 
 export type ListHostProps = Omit<SharedViewProps, 'children'> & {
   horizontal: boolean
-  anchorItem?: { type: string; key: string }
+  anchorItem?: { type: string; key: string; alignment?: number }
   refreshControl?: RefreshControl
   estimatedItemSize?: number
   contentPadding?: Partial<EdgeInsets>
@@ -24,9 +24,14 @@ export const ListHost = registerView('ListView', (props) => {
 }, {
   ...viewPropsSetters,
   anchorItem(list, value, previous) {
-    if (value?.type === previous?.type && value?.key === previous?.key) return
+    const alignment = value?.alignment ?? 0
+    const previousAlignment = previous?.alignment ?? 0
+    if (value?.type === previous?.type && value?.key === previous?.key && alignment === previousAlignment) return
+    if (Number.isFinite(alignment) === false || alignment < 0 || alignment > 1) {
+      throw new RangeError('List anchor alignment must be finite and between 0 and 1.')
+    }
     const id = value === undefined ? undefined : listItemId(value.type, value.key)
-    list.setAnchorItemId(id)
+    list.setAnchorItemId(id, alignment)
   },
   refreshControl(list, value, previous) {
     if (value === undefined) {
