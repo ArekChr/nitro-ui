@@ -60,8 +60,6 @@ export function createNitroRenderer(rootView: View) {
         throw new Error(`No view registered for type: ${type}`);
       }
       const viewInstance = viewFactory(props);
-      const layoutNode = getViewLayoutNode(viewInstance);
-      mountedViews.set(layoutNode, viewInstance);
 
       updatePropsOnView(viewInstance, type, props);
       return viewInstance;
@@ -94,6 +92,7 @@ export function createNitroRenderer(rootView: View) {
 
     appendChildToContainer(container, child) {
       appendChild(container.rootView, child);
+      mountedViews.set(getViewLayoutNode(child), child);
       if (container.rootView !== rootView) {
         portalRoots.add(container);
       }
@@ -103,6 +102,7 @@ export function createNitroRenderer(rootView: View) {
 
     insertInContainerBefore(container, child, beforeChild) {
       insertBefore(container.rootView, child, beforeChild);
+      mountedViews.set(getViewLayoutNode(child), child);
       if (container.rootView !== rootView) {
         portalRoots.add(container);
       }
@@ -120,6 +120,7 @@ export function createNitroRenderer(rootView: View) {
       const parentLayoutNode = getViewLayoutNode(container.rootView);
       const childLayoutNode = getViewLayoutNode(child);
       nitroLayout.NLRemoveChild(parentLayoutNode, childLayoutNode);
+      mountedViews.delete(childLayoutNode);
       const childCount = nitroLayout.NLChildCount(parentLayoutNode);
       if (childCount === 0) {
         if (container.rootView !== rootView) {
@@ -149,6 +150,7 @@ export function createNitroRenderer(rootView: View) {
         if (child == null) throw new Error("View not found for layout node");
         container.rootView.removeChild(child);
         nitroLayout.NLRemoveChild(rootLayoutNode, childNode);
+        mountedViews.delete(childNode);
         childNode = nitroLayout.NLFirstChild(rootLayoutNode);
       }
       if (container.rootView !== rootView) {
