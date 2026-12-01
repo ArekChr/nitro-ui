@@ -30,6 +30,8 @@ export function Header() {
 
 A navigation screen gets the insets for its own controller. Read them where you lay out that screen so its padding follows changes in the available space.
 
+Add the keyboard inset to the bottom safe-area inset when your screen needs to make room for the software keyboard. [useKeyboardInset](/docs/keyboard/use-keyboard-inset)
+
 ## Pad scrolling content
 
 For a `ScrollView`, put the inset on `ScrollViewContent` so it scrolls with the content. When you supply the insets yourself, set `contentInsetAdjustmentBehavior="never"` on iOS to avoid doubling the padding. For a `List`, add the inset to the corresponding edge of `contentPadding`. [ScrollView example](/docs/components/scroll-view#pad-for-the-safe-area-yourself) · [List props](/docs/components/list#props)
