@@ -1,6 +1,6 @@
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useNavigation, type StackNavigationProp } from 'nitro-ui-navigation'
-import { ScrollView, ScrollViewContent, TapGestureRecognizer, TextInput, View, useKeyboardInset, useSafeAreaInsets, type TextInputRef, type TextRange } from 'nitro-ui-renderer'
+import { Keyboard, ScrollView, ScrollViewContent, TapGestureRecognizer, TextInput, View, useKeyboardInset, useSafeAreaInsets, type KeyboardDismissOptions, type TextInputRef, type TextRange } from 'nitro-ui-renderer'
 import { Text } from './Text'
 
 const initialMessage = 'First line\nSecond line'
@@ -38,6 +38,34 @@ export function TextInputScreen() {
     return gesture
   }, [])
 
+  const { dismissGesture, keepFocusGesture, dismissWithoutAnimationGesture } = useMemo(() => {
+    async function dismissKeyboard(options?: KeyboardDismissOptions) {
+      const wasMessageFocused = messageRef.current?.isFocused === true
+      try {
+        await Keyboard.dismiss(options)
+        if (wasMessageFocused) {
+          setStatus(messageRef.current?.isFocused ? 'Keyboard hidden, message focused' : 'Keyboard hidden, message blurred')
+        } else {
+          setStatus('Keyboard hidden')
+        }
+      } catch (error) {
+        setStatus(error instanceof Error ? error.message : 'Keyboard dismissal failed')
+      }
+    }
+
+    function createDismissGesture(options?: KeyboardDismissOptions) {
+      const gesture = new TapGestureRecognizer()
+      gesture.onTap = () => { void dismissKeyboard(options) }
+      return gesture
+    }
+
+    return {
+      dismissGesture: createDismissGesture(),
+      keepFocusGesture: createDismissGesture({ keepFocus: true }),
+      dismissWithoutAnimationGesture: createDismissGesture({ animated: false }),
+    }
+  }, [])
+
   const changed = message !== initialMessage
   useLayoutEffect(() => {
     if (!changed) return
@@ -70,7 +98,21 @@ export function TextInputScreen() {
             <Text
               layout={{ padding: 10 }}
               gestureRecognizers={[blurGesture]}
+            >Blur message</Text>
+          </View>
+          <View layout={{ flexDirection: 'row', flexWrap: 'wrap', marginBottom: 12 }}>
+            <Text
+              layout={{ padding: 10, marginRight: 12 }}
+              gestureRecognizers={[dismissGesture]}
             >Dismiss keyboard</Text>
+            <Text
+              layout={{ padding: 10, marginRight: 12 }}
+              gestureRecognizers={[keepFocusGesture]}
+            >Hide and keep focus</Text>
+            <Text
+              layout={{ padding: 10 }}
+              gestureRecognizers={[dismissWithoutAnimationGesture]}
+            >Hide without animation</Text>
           </View>
           <Text>{status}</Text>
           <Text layout={{ marginTop: 12 }}>Single-line input with uppercase transform</Text>
