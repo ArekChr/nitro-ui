@@ -161,7 +161,6 @@ describe('Streaming - Timing', () => {
     expect(lines(ascii(concat(chunks)))).toEqual(['000000000000000', '000000000000001', '000000000000002', '000000000000003', '000000000000004'])
   })
 
-  // Android starts reading at the first read(); iOS receives from the start.
   it('coalesces everything received while the reader was idle', async () => {
     const reader = bodyOf(await fetch(`${BASE}/drip?count=10&interval=30`)).getReader()
     const first = await reader.read()
@@ -173,12 +172,12 @@ describe('Streaming - Timing', () => {
 
   it('keeps downloading while the JS thread is blocked', async () => {
     const reader = bodyOf(await fetch(`${BASE}/drip?count=10&interval=50`)).getReader()
-    await reader.read()
+    const first = await reader.read()
     blockJsThread(1000)
     const start = Date.now()
-    const chunks = await readAll(reader)
+    const rest = await readAll(reader)
     expect(Date.now() - start).toBeLessThan(300)
-    expect(lines(ascii(concat(chunks))).length).toBe(9)
+    expect(lines(ascii(concat(first.value ? [first.value, ...rest] : rest))).length).toBe(10)
   })
 
   // URLSession keeps delivering callbacks it already queued after suspend(), so only Android has a hard bound.
@@ -190,7 +189,8 @@ describe('Streaming - Timing', () => {
     const bytes = concat(first.value ? [first.value, ...rest] : rest)
     expect(bytes.byteLength).toBe(33554432)
     expect(sampledPatternMismatch(bytes)).toBe(-1)
-    if (Platform.OS === 'android') expect(Math.max(0, ...rest.map((chunk) => chunk.byteLength))).toBeLessThan(1100000)
+    // Android pauses at 1 MiB unread, plus at most one 64 KiB read already in flight.
+    if (Platform.OS === 'android') expect(Math.max(0, ...rest.map((chunk) => chunk.byteLength))).toBeLessThanOrEqual(1048576 + 65536)
   }, 15000)
 
   it('reads correctly with a slow consumer', async () => {
@@ -390,7 +390,6 @@ describe('Streaming - Cancellation and errors', () => {
     expect(await wasAborted(id, 2000)).toBe(true)
   })
 
-  // Over HTTP/1.1, Cronet drains an unread body for up to 5 s to reuse the connection before closing it.
   it('cancelling the body before reading stops the request', async () => {
     const id = uniqueId()
     const res = await fetch(`${BASE}/drip?count=100&interval=100&id=${id}`)

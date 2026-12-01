@@ -5,19 +5,19 @@ import java.nio.ByteBuffer
 import org.chromium.net.UrlResponseInfo
 
 /** Cronet reads into the final buffer while it has room, without an intermediate copy. */
-internal class ResponseBytes private constructor(
-  capacity: Int,
-  private val declared: Long,
-  private val streaming: Boolean = false,
-) {
+internal class ResponseBytes private constructor(capacity: Int, private val declared: Long) {
+  /** Streamed bytes are taken while Cronet reads, so Cronet then only writes into the scratch buffer. */
+  var streaming = false
+
   private var buffer = ByteBuffer.allocateDirect(capacity)
   private val scratch by lazy { ByteBuffer.allocateDirect(SCRATCH_SIZE) }
 
   val size get() = buffer.position()
   val isEmpty get() = size == 0
 
-  // Streamed bytes are taken while Cronet reads, so Cronet only writes into the scratch buffer.
   fun readTarget(): ByteBuffer = if (!streaming && buffer.hasRemaining()) buffer else scratch
+
+  fun isAccumulator(target: ByteBuffer) = target === buffer
 
   fun didRead(target: ByteBuffer) {
     if (target === buffer) return
@@ -38,7 +38,7 @@ internal class ResponseBytes private constructor(
     target.clear()
   }
 
-  fun finish(): ByteBuffer = trimmed().asReadOnlyBuffer()
+  fun finish(): ByteBuffer = trimmed()
 
   /** Hands out the bytes read so far, sized exactly, and starts an empty buffer. */
   fun take(): ByteBuffer {
@@ -73,8 +73,7 @@ internal class ResponseBytes private constructor(
     private const val MAX_PRESIZE = 32L * 1024 * 1024
     private const val SCRATCH_SIZE = 64 * 1024
 
-    fun forResponse(info: UrlResponseInfo, streaming: Boolean): ResponseBytes {
-      if (streaming) return ResponseBytes(SCRATCH_SIZE, -1, streaming = true)
+    fun forResponse(info: UrlResponseInfo): ResponseBytes {
       val status = info.httpStatusCode
       if (status == 204 || status == 205 || status == 304) return ResponseBytes(0, 0)
       var declared = -1L

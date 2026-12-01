@@ -97,7 +97,7 @@ Platform differences:
 
 - On Apple platforms, URLSession holds back the first 512 bytes of a `text/plain` response to sniff its type. Servers that stream plain text should send `X-Content-Type-Options: nosniff`, or use a type such as `text/event-stream` or `application/x-ndjson`.
 - On Apple platforms, a chunked body cut off by a closed connection ends the stream normally. Android errors the stream.
-- On Android, cancelling an HTTP/1.1 response before its first read lets Cronet drain the body for up to 5 seconds to reuse the connection. HTTP/2 and QUIC streams are reset immediately.
+- On Android, cancelling an HTTP/1.1 body between two reads can let Cronet drain up to 16 KB or 5 seconds of it to reuse the connection. HTTP/2 and QUIC streams are reset immediately.
 
 ## WebSockets
 
@@ -153,6 +153,6 @@ network operations when the runtime ends.
 
 HTTP uses the embedded Cronet engine from [react-native-nitro-fetch](https://github.com/margelo/react-native-nitro-fetch), with HTTP/2, QUIC, Brotli, and a shared 50 MiB disk cache. It does not require Google Play Services. The runtime prewarms the engine with the application context.
 
-Fetch resolves when response headers arrive. Body methods start reading on demand, with Cronet writing into direct buffers. Repeated body reads remain supported; `arrayBuffer()` returns an independent copy each time.
+Fetch resolves when response headers arrive. The body downloads right after, with Cronet writing into direct buffers, so an unread body does not hold its connection. Repeated body reads remain supported; `arrayBuffer()` returns an independent copy each time.
 
 Native transport sources, pinned revisions, and license attribution are documented in [third-party/nitro-fetch](third-party/nitro-fetch/README.md).

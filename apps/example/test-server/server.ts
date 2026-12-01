@@ -184,7 +184,6 @@ const server = Bun.serve<SocketData>({
     if (path === '/drip') return drip(request, url, server)
     if (path === '/drip/aborted') return Response.json({ aborted: dripAborted.get(url.searchParams.get('id') ?? '') ?? null })
     if (path === '/trickle') return trickle(url)
-    if (path === '/not-modified') return new Response(null, { status: 304, headers: { 'Content-Length': '1000000' } })
     if (first === 'delay') return delayed(request, url, Math.min(60, Math.max(0, Number.parseInt(second ?? '0', 10) || 0)))
     return new Response('Not found', { status: 404 })
   },
