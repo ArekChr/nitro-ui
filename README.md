@@ -26,55 +26,16 @@
 
 ## Example
 
-Describe a native module in TypeScript:
-
-```ts
-import { Android, iOS, type HybridObject } from 'nitro-core'
-
-export * from '#nitro/Greeter'
-
-@iOS({ language: 'swift', implementation: { className: 'HybridGreeter' } })
-@Android({ language: 'kotlin', implementation: { className: 'HybridGreeter' } })
-export declare class Greeter extends HybridObject {
-  public constructor()
-  getMessage(): string
-}
-```
-
-Implement it in Swift and Kotlin:
-
-```swift
-internal import NitroModules
-
-final class HybridGreeter: HybridGreeterSpec {
-  func getMessage() throws -> String {
-    return "Hello from Greeter"
-  }
-}
-```
-
-```kotlin
-class HybridGreeter : HybridGreeterSpec() {
-  override fun getMessage(): String = "Hello from Greeter"
-
-  companion object : HybridGreeterSpec.Companion {
-    override fun constructor() = HybridGreeter()
-  }
-}
-```
-
-Call it from a screen:
-
 ```tsx
-import { Greeter } from 'app-greeter'
 import { Text, View } from 'nitro-ui-renderer'
-
-const greeter = new Greeter()
 
 export function App() {
   return (
     <View layout={{ flex: 1, justifyContent: 'center', paddingHorizontal: 24 }}>
-      <Text>{greeter.getMessage()}</Text>
+      <Text fontSize={28} fontWeight="bold">
+        Field notes
+      </Text>
+      <Text>A notebook for your next walk.</Text>
     </View>
   )
 }
