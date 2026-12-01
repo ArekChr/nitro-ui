@@ -449,7 +449,7 @@ class HybridListView private constructor(
   }
 
   companion object : HybridListViewSpec.Companion {
-    override fun constructor(): HybridListView {
+    override fun constructor(queueMicrotask: Callback<(Callback<() -> Unit>) -> Unit>): HybridListView {
       val shell = ListViewShell(AndroidHost.context)
       val state = ViewState(shell)
       return HybridListView(shell, state)

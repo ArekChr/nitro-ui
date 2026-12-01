@@ -28,6 +28,7 @@
 #include <NitroUIRenderer/private/JHybridViewSpecJavaPart.hpp>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 #include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroUIRenderer/private/JCallback_void_Callback_void___.hpp>
 #include <NitroUIRenderer/private/JHybridListViewSpec.hpp>
 #include <memory>
 // Forward declaration of `JHybridListViewSpec` to properly resolve imports.
@@ -96,7 +97,7 @@ namespace margelo::nitro::renderer {
 
   public:
     // Constructor and static members
-    static std::shared_ptr<JHybridListViewSpec> constructor();
+    static std::shared_ptr<JHybridListViewSpec> constructor(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_Callback_void___::JavaPart>>& queueMicrotask);
 
   protected:
     const std::shared_ptr<const HybridClass>& getHybridClass() override {

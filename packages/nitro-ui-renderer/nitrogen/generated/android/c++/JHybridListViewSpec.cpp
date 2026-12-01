@@ -22,15 +22,16 @@
 #include <NitroUIRenderer/private/JHybridViewSpec.hpp>
 #include <NitroModules/JNIConverter+HybridObject.hpp>
 #include <NitroModules/JSIConverter+JHybridObject.hpp>
+#include <NitroUIRenderer/private/JCallback_void_Callback_void___.hpp>
 #include <memory>
 
 namespace margelo::nitro::renderer {
 
   JHybridListViewSpec::~JHybridListViewSpec() = default;
 
-  std::shared_ptr<JHybridListViewSpec> JHybridListViewSpec::constructor() {
-    static const auto __method = JHybridListViewSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JHybridListViewSpecJavaPart>()>("constructor_cxx");
-    auto __result = __method(JHybridListViewSpec::JavaPart::javaClassStatic());
+  std::shared_ptr<JHybridListViewSpec> JHybridListViewSpec::constructor(const jni::local_ref<JCallback<margelo::nitro::renderer::JCallback_void_Callback_void___::JavaPart>>& queueMicrotask) {
+    static const auto __method = JHybridListViewSpec::JavaPart::javaClassStatic()->getStaticMethod<jni::local_ref<JHybridListViewSpecJavaPart>(jni::alias_ref<JCallback<margelo::nitro::renderer::JCallback_void_Callback_void___::JavaPart>> /* queueMicrotask */)>("constructor_cxx");
+    auto __result = __method(JHybridListViewSpec::JavaPart::javaClassStatic(), queueMicrotask);
     return JNIConverter<std::shared_ptr<JHybridListViewSpec>, jni::local_ref<JHybridListViewSpecJavaPart>>::fromJNI(__result);
   }
 

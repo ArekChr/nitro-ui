@@ -22,7 +22,8 @@ export interface ListItemDescriptor {
   implementation: { className: 'HybridListView' },
 })
 export declare class ListView extends View {
-  public constructor()
+  /** iOS coalesces layout and snapshot updates into one microtask after the current JS turn. */
+  public constructor(queueMicrotask: (apply: () => void) => void)
 
   /** Sets the scrolling axis before the first snapshot is applied. */
   setHorizontal(horizontal: boolean): void

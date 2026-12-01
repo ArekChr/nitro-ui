@@ -70,7 +70,7 @@ namespace margelo::nitro::renderer {
     void applySnapshot(const swift::Array<::NitroUIRenderer::ListItemDescriptor>& items, bool animated, const Callback<void(double, const ::NitroUIRenderer::HybridViewSpec_cxx&, const swift::String&, double)>& renderer, const Callback<void()>& onApplied);
     void clearDataSource();
     // Constructor
-    static ::NitroUIRenderer::HybridListViewSpec_cxx constructor();
+    static ::NitroUIRenderer::HybridListViewSpec_cxx constructor(const Callback<void(const Callback<void()>&)>& queueMicrotask);
 
   protected:
     const std::shared_ptr<const HybridClass>& getHybridClass() override {

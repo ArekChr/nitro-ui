@@ -100,8 +100,10 @@ namespace margelo::nitro::renderer {
 
   // Constructor
 
-  ::NitroUIRenderer::HybridListViewSpec_cxx HybridListViewSpecSwift::constructor() {
-    auto __result = ::NitroUIRenderer::HybridListViewSpec_cxx::constructor();
+  ::NitroUIRenderer::HybridListViewSpec_cxx HybridListViewSpecSwift::constructor(const Callback<void(const Callback<void()>&)>& queueMicrotask) {
+    auto __result = ([&](const void* queueMicrotask) {
+      return ::NitroUIRenderer::HybridListViewSpec_cxx::constructor(queueMicrotask);
+    })(std::addressof(queueMicrotask));
     if (__result.hasError()) [[unlikely]] {
       std::rethrow_exception(__result.error());
     }
