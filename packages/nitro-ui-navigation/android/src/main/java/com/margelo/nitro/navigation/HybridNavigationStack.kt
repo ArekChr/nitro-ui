@@ -5,6 +5,7 @@ import android.view.ViewGroup
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.Toolbar
+import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
 import androidx.fragment.app.FragmentActivity
@@ -34,23 +35,126 @@ private constructor(
   private val presentedModals = mutableListOf<ModalSheet>()
   private var displayedScreen: HybridNavigationScreen? = null
   private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
+  private var backGesture: BackGesture? = null
+
+  private enum class BackGesturePhase { TRACKING, CANCELLING, COMMITTING }
+
+  private class BackGesture(
+    val outgoing: HybridNavigationScreen,
+    val incoming: HybridNavigationScreen?,
+    var preview: PredictiveBackPreview?,
+    var phase: BackGesturePhase = BackGesturePhase.TRACKING,
+  )
+
   private val back =
     object : OnBackPressedCallback(false) {
+      override fun handleOnBackStarted(backEvent: BackEventCompat) {
+        finishCommittingBackGesture()
+        clearBackGesture()
+        val outgoing = screens.lastOrNull() ?: return
+        val incoming = screens.getOrNull(screens.lastIndex - 1)
+        val preview = startBackPreview(outgoing, incoming, backEvent)
+        backGesture = BackGesture(outgoing, incoming, preview)
+        preview?.track(backEvent)
+      }
+
+      override fun handleOnBackProgressed(backEvent: BackEventCompat) {
+        val gesture = backGesture ?: return
+        if (gesture.phase == BackGesturePhase.TRACKING) {
+          gesture.preview?.track(backEvent)
+        }
+      }
+
+      override fun handleOnBackCancelled() {
+        val gesture = backGesture ?: return
+        if (gesture.phase != BackGesturePhase.TRACKING) return
+        val preview = gesture.preview
+        if (preview == null) {
+          clearBackGesture()
+          return
+        }
+        gesture.phase = BackGesturePhase.CANCELLING
+        preview.cancel { clearBackGesture() }
+      }
+
       override fun handleOnBackPressed() {
+        finishCommittingBackGesture()
+        val gesture = backGesture
         val handler = screens.lastOrNull()?.onAndroidBackPress
-        if (handler == null) {
-          popTopScreen()
-        } else {
-          handler.callOnUI()
+        if (gesture?.phase == BackGesturePhase.TRACKING) {
+          if (!gesture.matchesStack()) {
+            clearBackGesture()
+            return
+          }
+          val preview = gesture.preview
+          if (preview != null && handler == null) {
+            gesture.phase = BackGesturePhase.COMMITTING
+            updateBackEnabled(cards())
+            preview.commit { finishBackGesture(gesture) }
+            return
+          }
+        }
+        clearBackGesture()
+        when {
+          handler != null -> handler.callOnUI()
+          isEnabled -> popTopScreen()
+          // Finishing the previous pop can leave this callback disabled at the root of its window.
+          else -> backDispatcher()?.onBackPressed()
         }
       }
     }
-  private fun popTopScreen() {
+
+  private fun startBackPreview(
+    outgoing: HybridNavigationScreen,
+    incoming: HybridNavigationScreen?,
+    backEvent: BackEventCompat,
+  ): PredictiveBackPreview? {
+    if (incoming == null || displayedScreen !== outgoing || !content.isAttachedToWindow) return null
+    // A custom back handler can veto the pop. Shared elements still use the fragment transition.
+    if (outgoing.onAndroidBackPress != null || outgoing.sharedElementId != null) return null
+    val swipeEdge = when (backEvent.swipeEdge) {
+      BackEventCompat.EDGE_LEFT -> AndroidBackSwipeEdge.LEFT
+      BackEventCompat.EDGE_RIGHT -> AndroidBackSwipeEdge.RIGHT
+      else -> return null // Android can dispatch Back from a button with no swipe edge.
+    }
+    val transition = outgoing.androidBackTransition ?: return null
+    val outgoingView = outgoing.fragment.view as? NavigationStackScreenView ?: return null
+    val incomingView = incoming.fragment.view as? NavigationStackScreenView ?: return null
+    if (outgoingView.parent !== content || incomingView.parent !== content) return null
+    if (!outgoingView.isLaidOut || outgoingView.visibility != View.VISIBLE) return null
+    if (outgoingView.animation?.hasEnded() == false) return null
+    if (incomingView.visibility != View.GONE) return null
+    return PredictiveBackPreview(content, outgoingView, incomingView, backEvent, swipeEdge, transition)
+  }
+
+  private fun BackGesture.matchesStack(): Boolean {
+    return outgoing === screens.lastOrNull() && incoming === screens.getOrNull(screens.lastIndex - 1)
+  }
+
+  private fun clearBackGesture() {
+    val gesture = backGesture
+    backGesture = null
+    gesture?.preview?.restore()
+  }
+
+  private fun finishCommittingBackGesture() {
+    val gesture = backGesture ?: return
+    if (gesture.phase == BackGesturePhase.COMMITTING) finishBackGesture(gesture)
+  }
+
+  private fun finishBackGesture(gesture: BackGesture) {
+    if (backGesture !== gesture) return
+    clearBackGesture()
+    if (gesture.matchesStack()) popTopScreen(animated = false)
+  }
+
+  private fun popTopScreen(animated: Boolean = true) {
     if (screens.size <= 1) return
     val removed = screens.removeAt(screens.lastIndex)
     removed.onOptionsChanged = null
     removed.nativeState.parentReference = null
-    updateScreens()
+    releaseScreenSurface(removed)
+    updateScreens(animated)
     notifyPop(1)
   }
 
@@ -66,7 +170,12 @@ private constructor(
         updateScreens()
       }
       Lifecycle.Event.ON_RESUME -> updateScreens()
-      Lifecycle.Event.ON_PAUSE -> back.isEnabled = false
+      Lifecycle.Event.ON_PAUSE -> {
+        val gesture = backGesture
+        if (gesture?.phase == BackGesturePhase.COMMITTING) finishBackGesture(gesture)
+        else clearBackGesture()
+        back.isEnabled = false
+      }
       else -> Unit
     }
   }
@@ -100,6 +209,7 @@ private constructor(
     val parent = parentController ?: return
     val previous = boundFragment
     previous?.lifecycle?.removeObserver(lifecycle)
+    clearBackGesture()
     back.remove()
     boundFragment = parent.fragment
     parent.fragment.lifecycle.addObserver(lifecycle)
@@ -109,10 +219,12 @@ private constructor(
   // Back goes to the window the stack is in, and a stack inside a modal is in the sheet's window.
   private fun listenForBack() {
     val fragment = boundFragment!!
-    val owner = fragment.requireView().findViewTreeOnBackPressedDispatcherOwner()!!
     back.remove()
-    owner.onBackPressedDispatcher.addCallback(fragment, back)
+    checkNotNull(backDispatcher()).addCallback(fragment, back)
   }
+
+  private fun backDispatcher() =
+    boundFragment?.view?.findViewTreeOnBackPressedDispatcherOwner()?.onBackPressedDispatcher
 
   // Switching dark mode recreates the Activity but keeps this stack, so the toolbar is built again from the new theme.
   override fun onActivityAttached(activity: FragmentActivity) {
@@ -125,6 +237,7 @@ private constructor(
   }
 
   override fun onActivityDetached() {
+    clearBackGesture()
     boundFragment?.lifecycle?.removeObserver(lifecycle)
     boundFragment = null
     displayedScreen = null
@@ -135,9 +248,11 @@ private constructor(
 
   override fun removeFromParent() {
     val parent = parentController ?: return
-    if (parent.fragment.isAdded) {
-      val manager = parent.fragment.childFragmentManager
-      check(!manager.isStateSaved) { "Detach navigation while the Activity is active." }
+    clearBackGesture()
+    val manager = if (parent.fragment.isAdded) parent.fragment.childFragmentManager else null
+    check(manager?.isStateSaved != true) { "Detach navigation while the Activity is active." }
+    for (screen in screens) releaseScreenSurface(screen)
+    if (manager != null) {
       val transaction = manager.beginTransaction()
       for (screen in screens) {
         val fragment = screen.fragment
@@ -147,6 +262,7 @@ private constructor(
     }
     parent.fragment.lifecycle.removeObserver(lifecycle)
     back.remove()
+    boundFragment = null
     parentController = null
     displayedScreen = null
   }
@@ -183,7 +299,14 @@ private constructor(
     val removed = screens.remove(child)
     child.nativeState.parentReference = null
     child.onOptionsChanged = null
-    if (removed) updateScreens()
+    if (removed) {
+      releaseScreenSurface(child)
+      updateScreens()
+    }
+  }
+
+  private fun releaseScreenSurface(screen: HybridNavigationScreen) {
+    screen.fragment.wrapContent = null
   }
 
   // The first screen is always a card, so a modal always has a screen to cover.
@@ -201,8 +324,7 @@ private constructor(
       androidx.core.view.ViewCompat.requestApplyInsets(container)
     }
     val canGoBack = cards.size > 1
-    val resumed = boundFragment?.lifecycle?.currentState == Lifecycle.State.RESUMED
-    back.isEnabled = resumed && (canGoBack || screen?.onAndroidBackPress != null)
+    updateBackEnabled(cards)
     if (canGoBack) {
       toolbar.setNavigationIcon(com.margelo.nitroui.runtime.R.drawable.nitro_arrow_back)
       if (tint != null) toolbar.navigationIcon?.mutate()?.setTint(tint)
@@ -210,6 +332,22 @@ private constructor(
     for (sheet in presentedModals) {
       sheet.updateHeader()
       sheet.updateSheet()
+    }
+  }
+
+  private fun updateBackEnabled(cards: List<HybridNavigationScreen>) {
+    val screen = cards.lastOrNull()
+    val resumed = boundFragment?.lifecycle?.currentState == Lifecycle.State.RESUMED
+    val gesture = backGesture
+    val finishingRootPopWithoutHandler =
+      gesture?.phase == BackGesturePhase.COMMITTING &&
+        cards.size == 2 && gesture.incoming === cards.first() && cards.first().onAndroidBackPress == null
+    // Let the next gesture start with another handler or Android itself while the confirmed pop finishes.
+    back.isEnabled = resumed && !finishingRootPopWithoutHandler &&
+      (cards.size > 1 || screen?.onAndroidBackPress != null)
+    if (gesture?.phase == BackGesturePhase.TRACKING && screen?.onAndroidBackPress != null) {
+      gesture.preview?.restore()
+      gesture.preview = null
     }
   }
 
@@ -222,7 +360,17 @@ private constructor(
     return styled
   }
 
-  private fun updateScreens() {
+  private fun updateScreens(animated: Boolean = true) {
+    val gesture = backGesture
+    if (gesture != null && !gesture.matchesStack()) {
+      if (gesture.phase == BackGesturePhase.TRACKING) {
+        // Keep the original target so a late commit cannot pop a different screen.
+        gesture.preview?.restore()
+        gesture.preview = null
+      } else {
+        clearBackGesture()
+      }
+    }
     updateHeader()
     val parent = parentController ?: return
     if (!parent.fragment.isAdded) return
@@ -236,18 +384,21 @@ private constructor(
     val transaction = manager.beginTransaction()
     transaction.setReorderingAllowed(true)
     val sharedTransition =
-      if (previous != null && next != null && previous !== next && content.isLaidOut) {
+      if (animated && previous != null && next != null && previous !== next && content.isLaidOut) {
         sharedElementTransition(transaction, previous, next)
       } else {
         null
       }
-    if (content.isAttachedToWindow)
+    if (animated && content.isAttachedToWindow)
       transaction.setCustomAnimations(android.R.anim.fade_in, android.R.anim.fade_out)
     for (fragment in manager.fragments) {
       if (fragment.id == content.id && fragment !in expected) transaction.remove(fragment)
     }
     for (fragment in expected) {
-      if (!fragment.isAdded) transaction.add(content.id, fragment)
+      if (!fragment.isAdded) {
+        fragment.wrapContent = ::NavigationStackScreenView
+        transaction.add(content.id, fragment)
+      }
       if (fragment === active) {
         transaction.show(fragment)
         transaction.setMaxLifecycle(fragment, Lifecycle.State.RESUMED)
@@ -275,6 +426,7 @@ private constructor(
     presentedModals.removeAll(closing)
     val opening = modals.filter { screen -> presentedModals.none { it.screen === screen } }
     for (screen in opening) {
+      releaseScreenSurface(screen)
       val sheet = ModalSheet()
       sheet.screen = screen
       sheet.onUserDismiss = { didDismissModal(sheet) }
@@ -291,6 +443,7 @@ private constructor(
     for (screen in removed) {
       screen.onOptionsChanged = null
       screen.nativeState.parentReference = null
+      releaseScreenSurface(screen)
     }
     while (screens.size > position) screens.removeAt(screens.lastIndex)
     updateHeader()
