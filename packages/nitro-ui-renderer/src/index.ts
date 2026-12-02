@@ -38,7 +38,7 @@ export { Appearance, type ColorSchemeName, type ColorSchemeOverride } from './Ap
 export { useRootContext } from './hooks/useRootContext'
 export { RootContext as ViewControllerContext } from './contexts/RootContext'
 export { registerView } from './ViewRegistry'
-export { viewPropsSetters } from './ViewPropSetters'
+export { viewPropsSetters, type ViewPropsExtension } from './ViewPropSetters'
 export type { ViewDefinitionMap } from './types/ViewPropsUpdater'
 export type { ListenerSubscription } from './specs/ListenerSubscription'
 export type { EdgeInsets } from './specs/EdgeInsets'
