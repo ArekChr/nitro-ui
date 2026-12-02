@@ -1,10 +1,7 @@
 package com.margelo.nitro.navigation
 
 import android.view.View
-import android.view.ViewGroup
 import android.widget.ImageView
-import android.widget.LinearLayout
-import android.widget.Toolbar
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.findViewTreeOnBackPressedDispatcherOwner
@@ -24,8 +21,6 @@ import com.margelo.nitro.renderer.*
 
 class HybridNavigationStack
 private constructor(
-  private val container: LinearLayout,
-  private var toolbar: Toolbar,
   private val content: FragmentContainerView,
   override val nativeState: ViewState,
 ) : HybridNavigationStackSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
@@ -36,6 +31,7 @@ private constructor(
   private var displayedScreen: HybridNavigationScreen? = null
   private val listeners = mutableSetOf<Callback<(Double) -> Unit>>()
   private var backGesture: BackGesture? = null
+  private val onToolbarBack = View.OnClickListener { popTopScreen() }
 
   private enum class BackGesturePhase { TRACKING, CANCELLING, COMMITTING }
 
@@ -183,16 +179,6 @@ private constructor(
   init {
     AndroidHost.register(this)
     nativeState.bind(this)
-    androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(container) { view, insets ->
-      val types =
-        androidx.core.view.WindowInsetsCompat.Type.systemBars() or
-          androidx.core.view.WindowInsetsCompat.Type.displayCutout()
-      val bars = insets.getInsets(types)
-      if (toolbar.visibility == View.VISIBLE) view.setPadding(bars.left, bars.top, bars.right, 0)
-      else view.setPadding(0, 0, 0, 0)
-      insets
-    }
-    toolbar.setNavigationOnClickListener { popTopScreen() }
   }
 
   override fun attachTo(parent: HybridViewControllerSpec) {
@@ -226,13 +212,7 @@ private constructor(
   private fun backDispatcher() =
     boundFragment?.view?.findViewTreeOnBackPressedDispatcherOwner()?.onBackPressedDispatcher
 
-  // Switching dark mode recreates the Activity but keeps this stack, so the toolbar is built again from the new theme.
   override fun onActivityAttached(activity: FragmentActivity) {
-    val replacement = Toolbar(AndroidHost.context)
-    replacement.setNavigationOnClickListener { popTopScreen() }
-    container.removeView(toolbar)
-    container.addView(replacement, 0, toolbar.layoutParams)
-    toolbar = replacement
     bindActivity()
   }
 
@@ -273,8 +253,7 @@ private constructor(
     }
     screens.remove(child)
     screens.add(child)
-    child.nativeState.parentReference = this
-    child.onOptionsChanged = ::updateHeader
+    bindScreen(child)
     updateScreens()
   }
 
@@ -287,8 +266,7 @@ private constructor(
     screens.remove(child)
     val index = screens.indexOf(beforeChild)
     screens.add(index, child)
-    child.nativeState.parentReference = this
-    child.onOptionsChanged = ::updateHeader
+    bindScreen(child)
     updateScreens()
   }
 
@@ -305,33 +283,49 @@ private constructor(
     }
   }
 
+  private fun bindScreen(screen: HybridNavigationScreen) {
+    screen.nativeState.parentReference = this
+    screen.onOptionsChanged = {
+      val cards = cards()
+      val index = cards.indexOf(screen)
+      if (index >= 0) {
+        val active = index == cards.lastIndex
+        updateScreenHeader(index, screen, active)
+        updateBackEnabled(cards)
+      }
+      presentedModals.firstOrNull { it.screen === screen }?.let { sheet ->
+        sheet.updateHeader()
+        sheet.updateSheet()
+      }
+    }
+  }
+
   private fun releaseScreenSurface(screen: HybridNavigationScreen) {
-    screen.fragment.wrapContent = null
+    val fragment = screen.fragment
+    (fragment.view as? NavigationStackScreenView)?.clearBackAction()
+    fragment.wrapContent = null
   }
 
   // The first screen is always a card, so a modal always has a screen to cover.
   private fun cards() =
     screens.filter { it === screens.first() || it.presentation == ScreenPresentation.CARD }
 
-  private fun updateHeader() {
-    val cards = cards()
-    val screen = cards.lastOrNull()
-    val tint = screen?.headerTintArgb
-    toolbar.title = headerTitle(screen?.title ?: "", tint)
-    val visibility = if (screen?.headerShown == false) View.GONE else View.VISIBLE
-    if (toolbar.visibility != visibility) {
-      toolbar.visibility = visibility
-      androidx.core.view.ViewCompat.requestApplyInsets(container)
-    }
-    val canGoBack = cards.size > 1
-    updateBackEnabled(cards)
-    if (canGoBack) {
-      toolbar.setNavigationIcon(com.margelo.nitroui.runtime.R.drawable.nitro_arrow_back)
-      if (tint != null) toolbar.navigationIcon?.mutate()?.setTint(tint)
-    } else toolbar.navigationIcon = null
-    for (sheet in presentedModals) {
-      sheet.updateHeader()
-      sheet.updateSheet()
+  private fun updateScreenHeaders(cards: List<HybridNavigationScreen>) {
+    cards.forEachIndexed { index, screen -> updateScreenHeader(index, screen, index == cards.lastIndex) }
+  }
+
+  private fun updateScreenHeader(index: Int, screen: HybridNavigationScreen, active: Boolean) {
+    val surface = screen.fragment.view as? NavigationStackScreenView ?: return
+    val canGoBack = index > 0
+    val action = if (canGoBack && active) onToolbarBack else null
+    val visibilityChanged = surface.updateHeader(
+      screen.title, screen.headerTintArgb, screen.headerShown, canGoBack, action,
+    )
+    val gesture = backGesture
+    if (visibilityChanged && gesture?.phase == BackGesturePhase.TRACKING &&
+      (gesture.outgoing === screen || gesture.incoming === screen)) {
+      gesture.preview?.restore()
+      gesture.preview = null
     }
   }
 
@@ -351,15 +345,6 @@ private constructor(
     }
   }
 
-  // A span colors the title only while a screen sets a tint, so the toolbar's own title color stays the default.
-  private fun headerTitle(title: String, tint: Int?): CharSequence {
-    if (tint == null) return title
-    val styled = android.text.SpannableString(title)
-    val span = android.text.style.ForegroundColorSpan(tint)
-    styled.setSpan(span, 0, title.length, android.text.Spanned.SPAN_INCLUSIVE_INCLUSIVE)
-    return styled
-  }
-
   private fun updateScreens(animated: Boolean = true) {
     val gesture = backGesture
     if (gesture != null && !gesture.matchesStack()) {
@@ -371,12 +356,12 @@ private constructor(
         clearBackGesture()
       }
     }
-    updateHeader()
+    val cards = cards()
+    updateBackEnabled(cards)
     val parent = parentController ?: return
     if (!parent.fragment.isAdded) return
     val manager = parent.fragment.childFragmentManager
     if (manager.isStateSaved) return
-    val cards = cards()
     val expected = cards.map { it.fragment }
     val next = cards.lastOrNull()
     val active = next?.fragment
@@ -412,6 +397,7 @@ private constructor(
     try {
       transaction.commitNow()
       displayedScreen = next
+      updateScreenHeaders(cards)
     } finally {
       active?.sharedElementEnterTransition = null
     }
@@ -446,7 +432,9 @@ private constructor(
       releaseScreenSurface(screen)
     }
     while (screens.size > position) screens.removeAt(screens.lastIndex)
-    updateHeader()
+    val cards = cards()
+    updateBackEnabled(cards)
+    updateScreenHeaders(cards)
     notifyPop(removed.size)
   }
 
@@ -487,21 +475,9 @@ private constructor(
 
   companion object : HybridNavigationStackSpec.Companion {
     override fun constructor(): HybridNavigationStack {
-      val context = AndroidHost.context
-      val root = LinearLayout(context)
-      root.orientation = LinearLayout.VERTICAL
-      val toolbar = Toolbar(context)
-      val density = root.resources.displayMetrics.density
-      val toolbarHeight = (56 * density).toInt()
-      val toolbarLayout =
-        LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, toolbarHeight)
-      root.addView(toolbar, toolbarLayout)
-      val content = FragmentContainerView(context)
+      val content = FragmentContainerView(AndroidHost.context)
       content.id = View.generateViewId()
-      val contentLayout = LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f)
-      root.addView(content, contentLayout)
-      val state = ViewState(root)
-      return HybridNavigationStack(root, toolbar, content, state)
+      return HybridNavigationStack(content, ViewState(content))
     }
   }
 }

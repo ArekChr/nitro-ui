@@ -10,6 +10,8 @@ import android.view.ViewOutlineProvider
 import android.view.animation.PathInterpolator
 import androidx.activity.BackEventCompat
 import androidx.core.animation.doOnEnd
+import androidx.core.view.OneShotPreDrawListener
+import androidx.core.view.doOnPreDraw
 import com.margelo.nitro.core.Callback
 import com.margelo.nitro.core.ErrorSource
 import com.margelo.nitro.core.GlobalErrorHandler
@@ -40,7 +42,9 @@ internal class PredictiveBackPreview(
   private var restored = false
   private var progress = 0.0
   private var touchOffsetY = 0.0
+  private var completion = 0.0
   private var animator: ValueAnimator? = null
+  private var pendingLayout: OneShotPreDrawListener? = null
 
   init {
     // Reveal the previous view without changing which fragment is active.
@@ -50,12 +54,17 @@ internal class PredictiveBackPreview(
     incoming.isEnabled = false
     outgoing.z = maxOf(outgoing.z, incoming.z + 1f)
     incoming.visibility = View.VISIBLE
+    // Let the revealed screen lay out with its own header and insets before transforming it.
+    pendingLayout = incoming.doOnPreDraw {
+      pendingLayout = null
+      applyFrame()
+    }
   }
 
   fun track(event: BackEventCompat) {
     progress = event.progress.toDouble().coerceIn(0.0, 1.0)
     touchOffsetY = (event.touchY - initialTouchY) / density
-    applyFrame(progress, touchOffsetY, 0.0)
+    applyFrame()
   }
 
   fun commit(onComplete: () -> Unit) = settle(true, onComplete)
@@ -73,8 +82,13 @@ internal class PredictiveBackPreview(
       interpolator = PathInterpolator(0.1f, 0.1f, 0f, 1f)
       addUpdateListener {
         val fraction = it.animatedFraction.toDouble()
-        if (committing) applyFrame(startProgress, startTouchOffsetY, fraction)
-        else applyFrame(startProgress * (1 - fraction), startTouchOffsetY * (1 - fraction), 0.0)
+        if (committing) {
+          completion = fraction
+        } else {
+          progress = startProgress * (1 - fraction)
+          touchOffsetY = startTouchOffsetY * (1 - fraction)
+        }
+        applyFrame()
       }
       doOnEnd {
         animator = null
@@ -84,8 +98,8 @@ internal class PredictiveBackPreview(
     animator?.start()
   }
 
-  private fun applyFrame(progress: Double, touchOffsetY: Double, completion: Double) {
-    if (restored || !RuntimeResources.isActive) return
+  private fun applyFrame() {
+    if (restored || pendingLayout != null || !RuntimeResources.isActive) return
     val frame =
       if (callbackFailed) null else try {
         transition.callSync(
@@ -115,6 +129,8 @@ internal class PredictiveBackPreview(
 
   fun restore() {
     restored = true
+    pendingLayout?.removeListener()
+    pendingLayout = null
     animator?.let {
       it.removeAllListeners()
       it.removeAllUpdateListeners()
