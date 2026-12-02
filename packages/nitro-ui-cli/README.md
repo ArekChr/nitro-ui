@@ -120,6 +120,20 @@ Debug builds load JavaScript from the dev server started by `bun run start`, wit
 
 Android variants default to `debug` and `release`. Set `android.project`, `android.module`, `android.debugVariant` or `android.releaseVariant` in `app.json` when customizing the native project, or pass `--variant <name>` for a build. The CLI reads APK paths and application IDs from Gradle build artifacts, including native application ID suffixes and product flavors. Release signing is configured in the app-owned Gradle project.
 
+### Bundler plugins
+
+List extra [Rolldown plugins](https://rolldown.rs/apis/plugin-api) under `bundler.plugins` in `app.json`. Each entry names a module, resolved from the app folder, with optional JSON options:
+
+```json
+{
+  "bundler": {
+    "plugins": ["./bundler/svg.ts", ["some-library/nitro-ui", { "verbose": true }]]
+  }
+}
+```
+
+[Bundler plugins](https://nitro-ui.com/docs/bundler-plugins) explains how to write a plugin and how a library ships a NitroUI build.
+
 ## Tests
 
 ```sh

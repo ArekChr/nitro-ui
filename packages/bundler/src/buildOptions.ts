@@ -3,6 +3,7 @@ import type { BundleOptions } from './bundle'
 import { inlinePlatform } from './inlinePlatform'
 import { nativeAssets } from './nativeAssets'
 import { optimizeNitroReexports } from './optimizeNitroReexports'
+import { appPlugins } from './plugins'
 import { reactCompiler } from './reactCompiler'
 import { removeRuntimeImports } from './removeRuntimeImports'
 
@@ -13,9 +14,10 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
   const compiler = options.reactCompiler === false ? [] : [reactCompiler()]
   return {
     input: entry,
-    plugins: [...plugins, ...compiler, removeRuntimeImports()],
+    plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
     platform: 'neutral',
     resolve: {
+      conditionNames: ['nitro-ui'],
       mainFields: ['module', 'main'],
     },
     transform: {
