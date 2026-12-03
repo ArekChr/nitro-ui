@@ -115,6 +115,11 @@ jobs:
         with:
           name: package-${{ matrix.os }}-${{ matrix.side }}-${{ github.run_attempt }}
           path: ${{ runner.temp }}/package
+      - name: Install Android Debug Bridge for ADC
+        if: matrix.os == 'android'
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" platform-tools
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
       - name: Run on a fresh Android cloud device
         if: matrix.os == 'android'
         uses: margelo/adc@09956980c08fe6790198c721fc0a9da500778407
