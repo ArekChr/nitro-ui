@@ -124,7 +124,7 @@ jobs:
           api-level: '35'
           command: |
             set -eu
-            adb -s "$ANDROID_SERIAL" install "$RUNNER_TEMP/package/app.apk"
+            python3 .github/runtime-review/install_android.py "$ANDROID_SERIAL" "$RUNNER_TEMP/package/app.apk"
             python3 .github/runtime-review/device.py android "$ANDROID_SERIAL" "$PROFILE" "$REVISION"
       - name: Run on a fresh iOS simulator
         if: matrix.os == 'ios'

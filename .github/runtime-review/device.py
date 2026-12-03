@@ -41,10 +41,21 @@ def run(args):
 
 def screenshot(name):
     destination = OUT / (name + ".png")
-    if PLATFORM == "android":
-        destination.write_bytes(run(ADB + ["exec-out", "screencap", "-p"]))
-    else:
+    if PLATFORM == "ios":
         run(SIM + ["io", DEVICE, "screenshot", str(destination)])
+        return None
+    # Capture keyboard state and pixels on the device before transferring the image across ADB.
+    remote = "/sdcard/nitro-runtime-capture.png"
+    output = run(
+        ADB
+        + [
+            "shell",
+            "dumpsys input_method | grep -m1 mInputShown; screencap -p " + remote,
+        ]
+    )
+    run(ADB + ["pull", remote, str(destination)])
+    match = re.search(rb"\bmInputShown=(true|false)\b", output)
+    return match[1] == b"true" if match else None
 
 
 def main():
@@ -66,7 +77,14 @@ def main():
             "55",
             "/sdcard/nitro-focus.mp4",
         ]
-        launch = ADB + ["shell", "monkey", "-p", ANDROID_APP, "1"]
+        launch = ADB + [
+            "shell",
+            "am",
+            "start",
+            "-W",
+            "-n",
+            ANDROID_APP + "/.MainActivity",
+        ]
     else:
         logger = SIM + [
             "spawn",
@@ -121,13 +139,9 @@ def main():
                         "cancel.keyboardInset",
                         "covered.focused",
                     ):
-                        screenshot(key)
+                        shown = screenshot(key)
                         if PLATFORM == "android":
-                            ime = run(
-                                ADB + ["shell", "dumpsys", "input_method"]
-                            ).decode(errors="replace")
-                            shown = re.search(r"\bmInputShown=(true|false)\b", ime)
-                            ime_samples[key] = shown[1] == "true" if shown else None
+                            ime_samples[key] = shown
                 if PROFILE == "launch" and time.monotonic() - started > 8:
                     if PLATFORM == "android":
                         resumed = run(
