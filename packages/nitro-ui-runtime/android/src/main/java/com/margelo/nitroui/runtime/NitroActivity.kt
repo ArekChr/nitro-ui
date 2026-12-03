@@ -58,13 +58,9 @@ open class NitroActivity : AppCompatActivity() {
 
   private fun startBundled() {
     session.close()
-    val source = filesDir.resolve(bundleAsset)
-    assets.open(bundleAsset).use { input ->
-      source.outputStream().use { output -> input.copyTo(output) }
-    }
     val runtime = JSRuntime(this)
     session.runtime = runtime
-    runtime.evaluateFile(source.absolutePath)
+    runtime.evaluateAsset(applicationContext.assets, bundleAsset)
     val window = HybridApplication.createWindow()
     session.window = window
     window.makeKeyAndVisible()
