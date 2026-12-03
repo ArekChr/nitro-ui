@@ -17,19 +17,23 @@ jobs:
   inputs:
     if: github.repository == 'margelo/nitro-ui' && github.ref == 'refs/heads/triage-runtime'
     runs-on: ubuntu-24.04
+    permissions:
+      pull-requests: read
+      contents: read
     steps:
       - name: Confirm the open PR and immutable inputs
         env:
+          GH_TOKEN: ${{ github.token }}
           PR: ${{ inputs.number }}
           HEAD_REV: ${{ inputs.head }}
           BASE_REV: ${{ inputs.base }}
         run: |
           set -euo pipefail
           [[ "$PR" =~ ^[1-9][0-9]*$ && "$HEAD_REV" =~ ^[0-9a-f]{40}$ && "$BASE_REV" =~ ^[0-9a-f]{40}$ ]]
-          pr=$(curl -fsS "https://api.github.com/repos/margelo/nitro-ui/pulls/$PR")
+          pr=$(gh api "repos/margelo/nitro-ui/pulls/$PR")
           jq -e --arg head "$HEAD_REV" '.state=="open" and .base.ref=="main" and .head.sha==$head' <<< "$pr" >/dev/null
           merge=$(jq -er .merge_commit_sha <<< "$pr")
-          curl -fsS "https://api.github.com/repos/margelo/nitro-ui/git/commits/$merge" | jq -e --arg base "$BASE_REV" --arg head "$HEAD_REV" '[.parents[].sha]==[$base,$head]' >/dev/null
+          gh api "repos/margelo/nitro-ui/git/commits/$merge" | jq -e --arg base "$BASE_REV" --arg head "$HEAD_REV" '[.parents[].sha]==[$base,$head]' >/dev/null
   build:
     needs: inputs
     strategy:
