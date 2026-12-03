@@ -97,7 +97,13 @@ def main():
             time.sleep(2)
             run(launch)
             started = time.monotonic()
-            while time.monotonic() - started < 65:
+            if PROFILE == "scenario":
+                from scenario import exercise
+
+                time.sleep(2)
+                app = ANDROID_APP if PLATFORM == "android" else IOS_APP
+                samples["scenario"] = exercise(DEVICE, app, OUT)
+            while PROFILE != "scenario" and time.monotonic() - started < 65:
                 time.sleep(0.7)
                 data = temporary.read_bytes()[-200000:].decode(errors="replace")
                 for match in re.finditer(
@@ -172,12 +178,15 @@ def main():
             actual = values[key]
             matches = actual > 0 if expected == "positive" else actual == expected
             checks[key] = "pass" if matches else "fail"
+    elif PROFILE == "scenario":
+        checks["scenario"] = samples["scenario"]
     else:
         checks["launch"] = "pass" if samples.get("foreground") else "fail"
     result = {
         "platform": PLATFORM,
         "revision": REVISION,
         "profile": PROFILE,
+        "plan_id": os.getenv("PLAN_ID", ""),
         "values": values,
         "checks": checks,
         "ime": ime_samples,

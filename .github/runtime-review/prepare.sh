@@ -2,7 +2,7 @@
 set -euo pipefail
 [[ "$PR_NUMBER" =~ ^[1-9][0-9]*$ ]]
 [[ "$REVISION" =~ ^[0-9a-f]{40}$ ]]
-[[ "$PROFILE" == focus || "$PROFILE" == launch ]]
+[[ "$PROFILE" == focus || "$PROFILE" == launch || "$PROFILE" == scenario ]]
 git init --quiet source
 git -C source remote add origin https://github.com/margelo/nitro-ui.git
 git -C source fetch --quiet --depth=1 origin "$REVISION"

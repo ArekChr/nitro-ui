@@ -33,7 +33,7 @@ def source(run_id):
     ):
         raise ValueError("Unrecognized device workflow")
     match = re.fullmatch(
-        r"Runtime PR ([1-9][0-9]*) at ([a-f0-9]{40}) on ([a-f0-9]{40}) \((focus|launch)\)",
+        r"Runtime PR ([1-9][0-9]*) at ([a-f0-9]{40}) on ([a-f0-9]{40}) \((focus|launch|scenario)\)(?: \[[0-9a-f]{64}\])?",
         run["display_title"],
     )
     if not match:

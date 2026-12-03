@@ -1,12 +1,14 @@
 name: Runtime PR review
-run-name: Runtime PR ${{ inputs.number }} at ${{ inputs.head }} on ${{ inputs.base }} (${{ inputs.profile }})
+run-name: Runtime PR ${{ inputs.number }} at ${{ inputs.head }} on ${{ inputs.base }} (${{ inputs.profile }})${{ inputs.plan_id && format(' [{0}]', inputs.plan_id) || '' }}
 on:
   workflow_dispatch:
     inputs:
       number: {description: 'Public NitroUI PR number', required: true, type: string}
       head: {description: 'Reviewed head SHA', required: true, type: string}
       base: {description: 'Comparison base SHA', required: true, type: string}
-      profile: {description: 'Device checks', required: true, type: choice, options: [focus, launch]}
+      profile: {description: 'Device checks', required: true, type: choice, options: [focus, launch, scenario]}
+      plan_id: {description: UI plan SHA-256, type: string, required: false}
+      plan: {description: Literal UI steps, type: string, required: false}
 permissions: {}
 concurrency:
   group: runtime-pr-${{ inputs.number }}
@@ -90,10 +92,25 @@ jobs:
     env:
       PROFILE: ${{ inputs.profile }}
       REVISION: ${{ matrix.side == 'head' && inputs.head || inputs.base }}
+      UI_PLAN: ${{ inputs.plan }}
+      PLAN_ID: ${{ inputs.plan_id }}
       EVIDENCE_DIR: ${{ github.workspace }}/evidence
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false, sparse-checkout: .github/runtime-review}
+      - if: inputs.profile == 'scenario'
+        uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: '17'}
+      - name: Install the pinned UI driver
+        if: inputs.profile == 'scenario'
+        run: |
+          set -euo pipefail
+          curl --retry 3 -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"
+          echo "ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff  $RUNNER_TEMP/maestro.zip" | shasum -a 256 --check
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP/ui-driver"
+          binary=$(find "$RUNNER_TEMP/ui-driver" -path '*/bin/maestro' -type f -print -quit)
+          test -f "$binary"
+          dirname "$binary" >> "$GITHUB_PATH"
       - uses: actions/download-artifact@v8
         with:
           name: package-${{ matrix.os }}-${{ matrix.side }}-${{ github.run_attempt }}
