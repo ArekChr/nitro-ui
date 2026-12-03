@@ -1,0 +1,130 @@
+name: Runtime PR review
+run-name: Runtime PR ${{ inputs.number }} at ${{ inputs.head }} on ${{ inputs.base }} (${{ inputs.profile }})
+on:
+  workflow_dispatch:
+    inputs:
+      number: {description: 'Public NitroUI PR number', required: true, type: string}
+      head: {description: 'Reviewed head SHA', required: true, type: string}
+      base: {description: 'Comparison base SHA', required: true, type: string}
+      profile: {description: 'Device checks', required: true, type: choice, options: [focus, launch]}
+permissions: {}
+concurrency:
+  group: runtime-pr-${{ inputs.number }}
+  cancel-in-progress: true
+jobs:
+  inputs:
+    if: github.repository == 'margelo/nitro-ui' && github.ref == 'refs/heads/triage-runtime'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Confirm the open PR and immutable inputs
+        env:
+          PR: ${{ inputs.number }}
+          HEAD_REV: ${{ inputs.head }}
+          BASE_REV: ${{ inputs.base }}
+        run: |
+          set -euo pipefail
+          [[ "$PR" =~ ^[1-9][0-9]*$ && "$HEAD_REV" =~ ^[0-9a-f]{40}$ && "$BASE_REV" =~ ^[0-9a-f]{40}$ ]]
+          pr=$(curl -fsS "https://api.github.com/repos/margelo/nitro-ui/pulls/$PR")
+          jq -e --arg head "$HEAD_REV" '.state=="open" and .base.ref=="main" and .head.sha==$head' <<< "$pr" >/dev/null
+          merge=$(jq -er .merge_commit_sha <<< "$pr")
+          curl -fsS "https://api.github.com/repos/margelo/nitro-ui/git/commits/$merge" | jq -e --arg base "$BASE_REV" --arg head "$HEAD_REV" '[.parents[].sha]==[$base,$head]' >/dev/null
+  build:
+    needs: inputs
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, head]
+        os: [android, ios]
+    runs-on: ${{ matrix.os == 'ios' && 'xcode-27' || 'ubuntu-24.04' }}
+    timeout-minutes: 100
+    env:
+      PR_NUMBER: ${{ inputs.number }}
+      REVISION: ${{ matrix.side == 'head' && inputs.head || inputs.base }}
+      PROFILE: ${{ inputs.profile }}
+      CMAKE_BUILD_PARALLEL_LEVEL: '2'
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false, sparse-checkout: .github/runtime-review}
+      - uses: oven-sh/setup-bun@v2
+        with: {bun-version: '1.4.4'}
+      - if: matrix.os == 'android'
+        uses: actions/setup-java@v6
+        with: {distribution: temurin, java-version: '17'}
+      - if: matrix.os == 'android'
+        uses: actions/setup-python@v6
+        with: {python-version: '3.10'}
+      - if: matrix.os == 'android'
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.22.1"'
+      - run: bash .github/runtime-review/prepare.sh
+      - name: Build the release example
+        env: {PLATFORM: '${{ matrix.os }}'}
+        working-directory: source/apps/example
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/package"
+          bun run nitro-ui "$PLATFORM" --release --build-only
+          if [[ "$PLATFORM" == android ]]; then
+            apk=$(jq -er '.elements | select(length == 1) | .[0].outputFile' .nitro/android/apks/release.json)
+            cp "$apk" "$RUNNER_TEMP/package/app.apk"
+          else
+            app=$(find .nitro/build/Build/Products/Release-iphonesimulator -maxdepth 1 -name '*.app' -type d -print -quit)
+            ditto -c -k --keepParent "$app" "$RUNNER_TEMP/package/app.zip"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package-${{ matrix.os }}-${{ matrix.side }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/package/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 2
+  device:
+    needs: build
+    if: ${{ !cancelled() && needs.build.result != 'skipped' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        side: [base, head]
+        os: [android, ios]
+    runs-on: ${{ matrix.os == 'ios' && 'xcode-27' || 'ubuntu-24.04' }}
+    timeout-minutes: 20
+    env:
+      PROFILE: ${{ inputs.profile }}
+      REVISION: ${{ matrix.side == 'head' && inputs.head || inputs.base }}
+      EVIDENCE_DIR: ${{ github.workspace }}/evidence
+    steps:
+      - uses: actions/checkout@v7
+        with: {persist-credentials: false, sparse-checkout: .github/runtime-review}
+      - uses: actions/download-artifact@v8
+        with:
+          name: package-${{ matrix.os }}-${{ matrix.side }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/package
+      - name: Run on a fresh Android cloud device
+        if: matrix.os == 'android'
+        uses: margelo/adc@09956980c08fe6790198c721fc0a9da500778407
+        with:
+          api-key: ${{ secrets.ADC_API_KEY }}
+          name: NitroUI review ${{ inputs.number }} ${{ matrix.side }} ${{ github.run_id }}
+          api-level: '35'
+          command: |
+            set -eu
+            adb -s "$ANDROID_SERIAL" install "$RUNNER_TEMP/package/app.apk"
+            python3 .github/runtime-review/device.py android "$ANDROID_SERIAL" "$PROFILE" "$REVISION"
+      - name: Run on a fresh iOS simulator
+        if: matrix.os == 'ios'
+        run: |
+          set -euo pipefail
+          defaults write com.apple.iphonesimulator ConnectHardwareKeyboard -bool NO
+          udid=$(xcrun simctl list devices available --json | python3 -c 'import json,sys; groups=json.load(sys.stdin)["devices"]; print(next(d["udid"] for runtime,devices in sorted(groups.items(),reverse=True) if ".iOS-" in runtime for d in devices if d["name"].startswith("iPhone")))')
+          xcrun simctl boot "$udid"
+          xcrun simctl bootstatus "$udid" -b
+          ditto -x -k "$RUNNER_TEMP/package/app.zip" "$RUNNER_TEMP/package/ios"
+          app=$(find "$RUNNER_TEMP/package/ios" -maxdepth 1 -name '*.app' -type d -print -quit)
+          xcrun simctl install "$udid" "$app"
+          python3 .github/runtime-review/device.py ios "$udid" "$PROFILE" "$REVISION"
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: evidence-${{ matrix.os }}-${{ matrix.side }}-${{ github.run_attempt }}
+          path: evidence/
+          if-no-files-found: error
+          retention-days: 30
