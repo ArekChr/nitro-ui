@@ -105,12 +105,17 @@ def fixture(run_id):
     harness = run["head_sha"]
     # The parent records the reviewed source. The new tree contains only the trusted fixture and driver.
     files = []
-    for name, target in [
-        ("FocusProbe.tsx", "FocusProbe.tsx"),
-        ("device.py", "device.py"),
-    ]:
-        blob = api(f"contents/.github/runtime-review/{name}?ref={harness}")["sha"]
-        files.append({"path": target, "mode": "100644", "type": "blob", "sha": blob})
+    directory = api(f"contents/.github/runtime-review?ref={harness}")
+    blobs = {
+        entry["name"]: entry["sha"] for entry in directory if entry["type"] == "file"
+    }
+    names = ["FocusProbe.tsx", "device.py"]
+    if "still.swift" in blobs:
+        names.append("still.swift")
+    for name in names:
+        files.append(
+            {"path": name, "mode": "100644", "type": "blob", "sha": blobs[name]}
+        )
     instructions = f"""# Text input device check
 
 The parent of this evidence commit is the tested head `{head}` from PR #{number}. The comparison used `{base}`.

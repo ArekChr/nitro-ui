@@ -39,11 +39,8 @@ def run(args):
     return subprocess.check_output(args, timeout=40, stderr=subprocess.DEVNULL)
 
 
-def screenshot(name):
+def android_screenshot(name):
     destination = OUT / (name + ".png")
-    if PLATFORM == "ios":
-        run(SIM + ["io", DEVICE, "screenshot", str(destination)])
-        return None
     # Capture keyboard state and pixels on the device before transferring the image across ADB.
     remote = "/sdcard/nitro-runtime-capture.png"
     output = run(
@@ -121,7 +118,10 @@ def main():
                 time.sleep(2)
                 app = ANDROID_APP if PLATFORM == "android" else IOS_APP
                 samples["scenario"] = exercise(DEVICE, app, OUT)
-            while PROFILE != "scenario" and time.monotonic() - started < 65:
+            observation_limit = 180 if PLATFORM == "ios" else 65
+            while (
+                PROFILE != "scenario" and time.monotonic() - started < observation_limit
+            ):
                 time.sleep(0.7)
                 data = temporary.read_bytes()[-200000:].decode(errors="replace")
                 for match in re.finditer(
@@ -133,15 +133,14 @@ def main():
                     if key not in EXPECTED or key in values:
                         continue
                     values[key] = event["value"]
-                    if key in (
+                    print(json.dumps(event), flush=True)
+                    if PLATFORM == "android" and key in (
                         "autofocus.keyboardInset",
                         "immediate.keyboardInset",
                         "cancel.keyboardInset",
                         "covered.focused",
                     ):
-                        shown = screenshot(key)
-                        if PLATFORM == "android":
-                            ime_samples[key] = shown
+                        ime_samples[key] = android_screenshot(key)
                 if PROFILE == "launch" and time.monotonic() - started > 8:
                     if PLATFORM == "android":
                         resumed = run(
@@ -165,8 +164,8 @@ def main():
                 if values.get("complete") is True:
                     break
         finally:
-            screenshot("final")
             if PLATFORM == "android":
+                android_screenshot("final")
                 subprocess.run(
                     ADB + ["shell", "pkill", "-2", "screenrecord"],
                     timeout=10,
@@ -175,7 +174,7 @@ def main():
             else:
                 recording.send_signal(signal.SIGINT)
             try:
-                recording.wait(timeout=12)
+                recording.wait(timeout=60)
             except subprocess.TimeoutExpired:
                 recording.kill()
                 recording.wait()
@@ -183,6 +182,13 @@ def main():
             logs.wait(timeout=10)
         if PLATFORM == "android":
             run(ADB + ["pull", "/sdcard/nitro-focus.mp4", str(OUT / "session.mp4")])
+        else:
+            still = Path(__file__).with_name("still.swift")
+            subprocess.run(
+                ["swift", str(still), str(OUT / "session.mp4"), str(OUT / "final.png")],
+                check=True,
+                timeout=120,
+            )
     checks = {}
     if PROFILE == "focus":
         for key, expected in EXPECTED.items():
