@@ -6,9 +6,11 @@ The workflow builds the example app from the PR base and head. Each APK embeds t
 
 Enable `ENABLE_ANDROID_PERFORMANCE=true` for same-repository PRs. A manual workflow dispatch accepts two Git refs, a maximum pair count and a precision target. The npm SDK depends on `com.callstack:performance-analytics-android:0.2.1`. Gradle resolves it from Maven Central. ADC uses its own device credential and the CI runner uses its S3 credentials to upload results.
 
+On an enabled PR the runner measures 64 pairs for the renderer suite. For a manual run select `renderer_suite`. It exercises the standard MMKV workload, a renderer mount, retained updates, native IME text editing and a touch-driven scroll. The interaction driver reads Android frame-deadline counts from PerformanceAnalytics for the tagged gesture. Its ratio of janky frames to total frames measures missed deadlines. The host records dropped reports and checks counter coverage. A green comparison requires every simultaneous upper bound to rule out a regression above the applicable limit. An unresolved interval is reported as **needs review**. [Benchmark definitions and contribution guide](../../CONTRIBUTING.md#contributing-performance-coverage)
+
 The manual `thread_counters` option runs the standard fixture for exactly 64 pairs and reports CPU cycles, retired instructions, thread CPU time and elapsed time for both workloads. The runner checks that each APK contains native libraries for the device ABI before installation. ADC can assign ARM64 or x86_64 for the same phone and API-level request. [Hardware counter setup](thread-counters/README.md)
 
-The optional `workload` dispatch input selects a repository-relative fixture from the workflow revision for both builds. Locally, pass the same `--workload path/to/workloads.tsx` to both invocations of `prepare.py`. The driver checks the fixture digest on every launch. The default fixture shows the Harness registration and the two timing fields used by the stopping rule.
+The optional `workload` dispatch input selects a repository-relative fixture from the workflow revision for both builds. Locally, pass the same `--workload path/to/workloads.tsx` to both invocations of `prepare.py`. The driver checks the fixture digest on every launch. The default fixture shows the Harness registration and the two timing fields used by the stopping rule. Custom fixtures that send loopback requests must consume the response body after each acknowledgement so Cronet can reuse the connection.
 
 For a local run, use expendable baseline and candidate checkouts next to the prototype checkout. Preparation stages the SDK, app entry and benchmark-only Android receiver in each checkout. Use the same Android toolchain as example CI.
 
@@ -28,15 +30,24 @@ adc run --purpose ci --form-factor phone --api-level 35 --width 720 --height 160
 python3 scripts/performance/analyze.py --session ../performance-run/session.json ../performance-run/raw.jsonl
 ```
 
+Use the same APKs for the fixed renderer comparison that CI runs.
+
+```sh
+adc run --purpose ci --form-factor phone --api-level 35 --width 720 --height 1600 --dpi 320 -- \
+  python3 scripts/performance/run.py --fixed --pairs 64 --suite --output ../renderer-run \
+    --baseline ../baseline ../baseline.apk --candidate ../candidate ../candidate.apk
+python3 scripts/performance/scenarios/report.py --markdown --require-non-regression ../renderer-run
+```
+
 ## Running a fork PR with /check
 
-A maintainer with repository write access can comment `/check <full commit SHA>` on an open fork PR after reviewing that revision. A bare `/check` uses the commenter's latest approved review if it matches the current head. A push between review and authorization requires a new approval or command. The workflow receives comments after it lands on the default branch. The `ADC /check` status on the reviewed SHA links to the run summary. The summary gives the path to the raw readings in private CI storage, where run artifacts expire after one day. A successful run means the comparison completed. Read the intervals before merging.
+A maintainer with repository write access can comment `/check <full commit SHA>` on an open fork PR after reviewing that revision. A bare `/check` uses the commenter's latest approved review if it matches the current head. A push between review and authorization requires a new approval or command. The workflow receives comments after it lands on the default branch. The `ADC /check` status on the reviewed SHA links to the run summary. The summary gives the path to the raw readings in private CI storage, where run artifacts expire after one day. A green status means that all 13 primary intervals rule out a regression beyond the specified limits. The status distinguishes a confirmed regression, incomplete measurements and an inconclusive result that needs review.
 
 The private `hetzner-cx23` runners authorize the request, supervise the builds and run the comparison. Builds share one queue across PRs so only one disposable VM is needed at a time. Each build gets a fresh Hetzner CX33 (4 shared vCPUs, 8 GB RAM) in Falkenstein in the `HetznerDefault` project. The supervisor registers the VM with GitHub for one job and calls the worker workflow with a unique label. The worker builds the reviewed commit in a container, validates the APK and applies a fresh signing key. The supervisor verifies which runner finished the job, collects the APK over SSH, uploads it to private CI storage and deletes the VM. An hourly cleanup removes abandoned project VMs older than 3½ hours after checking their repository label, name and ownership.
 
 One cold ARM64 candidate build took 15 min 38 s in GitHub Actions and 17 min 17 s from provisioning through cleanup. The resulting APK passed signature verification with debugging disabled. [CX33 Release build](https://github.com/margelo/nitro-ui/actions/runs/46461949749)
 
-Only the persistent supervisors have access to the cloud and runner-management credentials. The worker has read access to the source repository for checkout. The fork's build container mounts the source tree, trusted benchmark and build tools. It has public network access for dependencies and submodules. The trusted upstream driver runs the signed apps on ADC. Fork code can misrepresent its timings, so review the implementation before relying on the measurements.
+Only the persistent supervisors have access to the cloud and runner-management credentials. The worker has read access to the source repository for checkout. The fork's build container mounts the source tree, trusted benchmark and build tools. It has public network access for dependencies and submodules. The trusted upstream driver runs the signed apps on ADC. Fork code can misrepresent its timings, so review the implementation before relying on the measurements. The fork check runs the suite from the upstream default branch. A proposed benchmark in a fork receives maintainer review before it becomes part of that suite.
 
 #### Credentials for the supervisors
 
@@ -87,7 +98,7 @@ The default maximum is 256 measured pairs, plus one warmup per arm. The runner e
 
 A two-sided order-statistic interval uses the binomial sign distribution. The total error budget is 5% per lease across the two primary metrics and all planned looks (Bonferroni). The rule assumes independent blocks with a common median effect within the lease. Both endpoints must be within the requested number of percentage points of the estimate for both timings before the run may stop early. At the cap the run reports any remaining uncertainty. Serial correlation, device drift and differences between host days limit transfer of an interval to future leases. [Median confidence limits](https://itl.nist.gov/div898/software/dataplot/refman1/auxillar/mediancl.htm) · [Simultaneous confidence intervals](https://online.stat.psu.edu/stat505/Lesson05)
 
-The practical comparison band is ±5%. An interval wholly above +5% signals a regression, wholly below −5% signals an improvement, and wholly inside the band supports practical equivalence. Crossing a boundary leaves that decision open even if the estimate is precise. SDK CPU and PSS are secondary observations. The job publishes the result in the GitHub summary and writes per-launch JSON, SDK data and checkpoint decisions to the private CI bucket. Performance classifications are advisory. Build errors, failed Harness tests and incomplete sessions fail the job.
+The practical comparison band is ±5%. An interval wholly above +5% signals a regression, wholly below −5% signals an improvement, and wholly inside the band supports practical equivalence. Crossing a boundary leaves that decision open even if the estimate is precise. SDK CPU and PSS are secondary observations. The job publishes the result in the GitHub summary and writes per-launch JSON, SDK data and checkpoint decisions to the private CI bucket. The adaptive two-timing calibration is advisory. The renderer suite uses the fixed-endpoint PR decision described above. Build errors, failed Harness tests and incomplete sessions fail the job.
 
 ## ADC Release calibration
 
@@ -101,6 +112,31 @@ The default uses eight times as much timed work per launch. Two subsequent adapt
 | Extra MMKV reads | 192 pairs | 12 min 50 s | +7.45% [+2.90%, +12.22%] | −0.86% [−2.35%, +0.58%] |
 
 React alone first reached the precision target at 48 pairs in both adaptive runs, about 3 min 13 s of measured launches. The positive control's MMKV interval supports a slowdown and overlaps the practical +5% threshold. Hardware scheduling, workload and testing day can change the required pair count. Keep classifications advisory when setting up a new workload. These observations describe throughput across many operations. Use a dedicated short fixture to measure a single interaction.
+
+## Renderer suite calibration on ADC
+
+On November 30, 2026, two non-debuggable Android 15 ARM64 APKs built from `b4d118ea` ran identical workloads under separate package IDs on one two-vCPU ADC device. The 64 alternating pairs took 13 min 23 s of measurement, or 14 min 7 s including setup and two warmup launches. All 640 measured Harness tests passed. Every one of the 768 thread windows had full hardware-counter coverage.
+
+The fixed-endpoint check ruled out the specified regression margin for 11 of its 13 primary metrics. Update elapsed time and text input cycles still admitted a slowdown above 5%, so the overall result was **needs review**.
+
+| Primary metric | Candidate change | Simultaneous 95% interval |
+|---|---:|---:|
+| Update elapsed time | +2.45% | [−7.46%, +13.78%] |
+| Text input cycles | +2.05% | [−0.55%, +6.63%] |
+| Mount elapsed time | +0.54% | [−1.89%, +4.97%] |
+| Update instructions | +0.00% | [−0.01%, +0.12%] |
+| Scroll jank | 0.00 pp | [0.00, 0.00] pp |
+
+Each arm reported 3,136 scroll frames with no missed deadlines or dropped reports. The jank interval describes the median paired change on this VM during these scripted drags.
+
+A positive control on a fresh lease of the same host added a 35 ms wait for each native scroll move in the candidate's Android main thread. Both APKs embedded identical benchmark sources and Hermes bytecode. Each arm received its own temporary signing key and ran through the fork workflow's prebuilt-APK entry point. The run collected 24 pairs in 5 min 7 s of measurement, or 6 min 3 s including setup and warmups.
+
+| Primary metric | Candidate change | Simultaneous 95% interval |
+|---|---:|---:|
+| Scroll jank | +29.59 pp | [+26.53, +35.71] pp |
+| Scroll elapsed time | +10.55% | [+9.96%, +12.13%] |
+
+The candidate missed 355 of 1,176 scroll frame deadlines. The baseline missed 0 of 1,176. No frame reports were dropped. The check classified both scroll metrics as regressions and exited with status 2. These durations describe one host and the injected delay.
 
 ## Physical Android Release calibration
 
