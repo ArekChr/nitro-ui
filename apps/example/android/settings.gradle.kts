@@ -10,21 +10,7 @@ pluginManagement {
 }
 dependencyResolutionManagement {
   repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
-  repositories {
-    google()
-    mavenCentral()
-    exclusiveContent {
-      forRepository {
-        maven {
-          name = "GoogleMavenCentralMirror"
-          url = uri("https://maven-central.storage-download.googleapis.com/maven2/")
-        }
-      }
-      filter {
-        includeModule("org.robolectric", "android-all-instrumented")
-      }
-    }
-  }
+  repositories { google(); mavenCentral() }
 }
 rootProject.name = "NitroUIExample"
 

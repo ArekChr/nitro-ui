@@ -110,6 +110,9 @@ jobs:
         with:
           version: v0.20.1
 
+      - name: Use Google's Maven Central mirror
+        run: bash scripts/android/setup-maven-mirror.sh
+
       - name: Build Debug APK
         working-directory: apps/example
         env:
@@ -169,6 +172,9 @@ jobs:
 
       - run: bun install --frozen-lockfile --ignore-scripts
       - run: bun run prepare-native
+
+      - name: Use Google's Maven Central mirror
+        run: bash scripts/android/setup-maven-mirror.sh
 
       - name: Run Android runtime unit tests
         working-directory: apps/example/android

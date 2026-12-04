@@ -88,6 +88,8 @@ jobs:
 
       - name: Build the Release benchmark APK from each revision
         run: |
+          export GRADLE_USER_HOME="$RUNNER_TEMP/nitro-android-gradle"
+          bash experiment/scripts/android/setup-maven-mirror.sh
           (cd experiment && bun install --frozen-lockfile --ignore-scripts)
           for arm in baseline candidate; do
             python3 experiment/scripts/performance/prepare.py "$arm" "$arm" --workload "experiment/$WORKLOAD"
