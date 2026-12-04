@@ -7,6 +7,7 @@ export function LinkingScreen() {
   const [initialURL, setInitialURL] = useState<string | null>(null)
   const [lastURL, setLastURL] = useState<string>()
   const [status, setStatus] = useState('')
+  const [unsupported, setUnsupported] = useState<boolean>()
   const settings = useMemo(() => {
     const gesture = new TapGestureRecognizer()
     gesture.onTap = () => { Linking.openSettings().catch((error: unknown) => setStatus(String(error))) }
@@ -26,6 +27,11 @@ export function LinkingScreen() {
     }).catch((error: unknown) => {
       if (mounted) setStatus(String(error))
     })
+    Linking.canOpenURL('nitroui-example-unhandled://items/42').then((canOpen) => {
+      if (mounted) setUnsupported(canOpen)
+    }).catch((error: unknown) => {
+      if (mounted) setStatus(String(error))
+    })
     return () => {
       mounted = false
       subscription.remove()
@@ -37,6 +43,7 @@ export function LinkingScreen() {
       <Text fontSize={20}>{`Initial URL: ${initialURL ?? 'none'}`}</Text>
       <Text layout={{ marginTop: 16 }}>{`Last URL event: ${lastURL ?? 'none'}`}</Text>
       <Text layout={{ marginTop: 16 }}>{status}</Text>
+      <Text layout={{ marginTop: 16 }}>{`Can open unhandled scheme: ${unsupported ?? 'checking'}`}</Text>
       <Text layout={{ marginTop: 24 }} gestureRecognizers={[settings]}>Open app settings</Text>
     </View>
   )
