@@ -182,7 +182,7 @@ function measure(before: Snapshot, after: Snapshot, timings: z.infer<typeof timi
   }
 }
 
-const measuredScenarioNames = ['mount', 'update', 'android-view-layout', 'image-cache-rebind', 'list-equivalent-update', 'box-shadow-mount'] as const
+const measuredScenarioNames = ['mount', 'update', 'android-view-layout', 'image-cache-rebind', 'list-equivalent-update', 'box-shadow-mount', 'linkingCanOpenURL'] as const
 const photoActions = ['images', 'hardware-images'] as const
 const scenarioNames = [...measuredScenarioNames, 'text-input', 'scroll', ...photoActions] as const
 type ScenarioName = typeof scenarioNames[number]
