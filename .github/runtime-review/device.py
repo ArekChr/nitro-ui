@@ -112,15 +112,15 @@ def main():
             time.sleep(2)
             run(launch)
             started = time.monotonic()
-            if PROFILE == "scenario":
+            if PROFILE in ("scenario", "authored"):
                 from scenario import exercise
 
                 time.sleep(2)
                 app = ANDROID_APP if PLATFORM == "android" else IOS_APP
-                samples["scenario"] = exercise(DEVICE, app, OUT)
+                samples[PROFILE] = exercise(DEVICE, app, OUT)
             observation_limit = 180 if PLATFORM == "ios" else 65
             while (
-                PROFILE != "scenario" and time.monotonic() - started < observation_limit
+                PROFILE not in ("scenario", "authored") and time.monotonic() - started < observation_limit
             ):
                 time.sleep(0.7)
                 data = temporary.read_bytes()[-200000:].decode(errors="replace")
@@ -198,8 +198,8 @@ def main():
             actual = values[key]
             matches = actual > 0 if expected == "positive" else actual == expected
             checks[key] = "pass" if matches else "fail"
-    elif PROFILE == "scenario":
-        checks["scenario"] = samples["scenario"]
+    elif PROFILE in ("scenario", "authored"):
+        checks[PROFILE] = samples[PROFILE]
     else:
         checks["launch"] = "pass" if samples.get("foreground") else "fail"
     result = {

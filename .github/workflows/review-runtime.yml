@@ -6,7 +6,7 @@ on:
       number: {description: 'Public NitroUI PR number', required: true, type: string}
       head: {description: 'Reviewed head SHA', required: true, type: string}
       base: {description: 'Comparison base SHA', required: true, type: string}
-      profile: {description: 'Device checks', required: true, type: choice, options: [focus, launch, scenario]}
+      profile: {description: 'Device checks', required: true, type: choice, options: [focus, launch, scenario, authored]}
       plan_id: {description: UI plan SHA-256, type: string, required: false}
       plan: {description: Literal UI steps, type: string, required: false}
 permissions: {}
@@ -34,6 +34,24 @@ jobs:
           jq -e --arg head "$HEAD_REV" '.state=="open" and .base.ref=="main" and .head.sha==$head' <<< "$pr" >/dev/null
           merge=$(jq -er .merge_commit_sha <<< "$pr")
           gh api "repos/margelo/nitro-ui/git/commits/$merge" | jq -e --arg base "$BASE_REV" --arg head "$HEAD_REV" '[.parents[].sha]==[$base,$head]' >/dev/null
+      - name: Save the exact authored test
+        if: inputs.profile == 'authored'
+        env:
+          PLAN: ${{ inputs.plan }}
+          PLAN_ID: ${{ inputs.plan_id }}
+        run: |
+          set -euo pipefail
+          [[ "$PLAN_ID" =~ ^[0-9a-f]{64}$ ]]
+          cd "$RUNNER_TEMP"
+          printf '%s' "$PLAN" > scenario.json
+          printf '%s  scenario.json\n' "$PLAN_ID" | sha256sum --check
+      - if: inputs.profile == 'authored'
+        uses: actions/upload-artifact@v7
+        with:
+          name: authored-test-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/scenario.json
+          if-no-files-found: error
+          retention-days: 30
   build:
     needs: inputs
     strategy:
@@ -62,6 +80,9 @@ jobs:
       - if: matrix.os == 'android'
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "ndk;29.0.14206865" "cmake;3.22.1"'
       - run: bash .github/runtime-review/prepare.sh
+        env:
+          UI_PLAN: ${{ inputs.plan }}
+          PLAN_ID: ${{ inputs.plan_id }}
       - name: Build the release example
         env: {PLATFORM: '${{ matrix.os }}'}
         working-directory: source/apps/example
@@ -102,11 +123,11 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with: {persist-credentials: false, sparse-checkout: .github/runtime-review}
-      - if: inputs.profile == 'scenario'
+      - if: inputs.profile == 'scenario' || inputs.profile == 'authored'
         uses: actions/setup-java@v6
         with: {distribution: temurin, java-version: '17'}
       - name: Install the pinned UI driver
-        if: inputs.profile == 'scenario'
+        if: inputs.profile == 'scenario' || inputs.profile == 'authored'
         run: |
           set -euo pipefail
           curl --retry 3 -fsSL https://github.com/mobile-dev-inc/maestro/releases/download/cli-2.13.0/maestro.zip -o "$RUNNER_TEMP/maestro.zip"

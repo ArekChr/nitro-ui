@@ -7,6 +7,7 @@ import subprocess
 import sys
 import zipfile
 from pathlib import Path
+from scenario import load_plan
 
 API = "repos/margelo/nitro-ui"
 PATH = ".github/workflows/review-runtime.yml"
@@ -33,7 +34,7 @@ def source(run_id):
     ):
         raise ValueError("Unrecognized device workflow")
     match = re.fullmatch(
-        r"Runtime PR ([1-9][0-9]*) at ([a-f0-9]{40}) on ([a-f0-9]{40}) \((focus|launch|scenario)\)(?: \[[0-9a-f]{64}\])?",
+        r"Runtime PR ([1-9][0-9]*) at ([a-f0-9]{40}) on ([a-f0-9]{40}) \((focus|launch|scenario|authored)\)(?: \[([0-9a-f]{64})\])?",
         run["display_title"],
     )
     if not match:
@@ -42,7 +43,7 @@ def source(run_id):
 
 
 def capture(run_id, platform, side):
-    run, (_, _, _, profile) = source(run_id)
+    run, (_, _, _, profile, _) = source(run_id)
     if platform not in ("android", "ios") or side not in ("base", "head"):
         raise ValueError("Unknown platform or revision")
     attempt = run["run_attempt"]
@@ -89,13 +90,13 @@ def capture(run_id, platform, side):
 
 
 def fixture(run_id):
-    run, (number, head, base, profile) = source(run_id)
-    if profile != "focus":
+    run, (number, head, base, profile, plan_id) = source(run_id)
+    if profile not in ("focus", "authored"):
         return
     jobs = api(
         f"actions/runs/{run_id}/attempts/{run['run_attempt']}/jobs?per_page=100"
     )["jobs"]
-    if not any(
+    if profile == "focus" and not any(
         j["name"].startswith("device (")
         and j["conclusion"] == "success"
         and j["runner_group_name"] == "GitHub Actions"
@@ -109,14 +110,39 @@ def fixture(run_id):
     blobs = {
         entry["name"]: entry["sha"] for entry in directory if entry["type"] == "file"
     }
-    names = ["FocusProbe.tsx", "device.py"]
+    names = ["device.py"]
+    ref = f"triage-repro/{number}-{head[:12]}-{harness[:8]}"
+    app = "FocusProbe.tsx"
+    setup = ""
+    if profile == "authored":
+        name = f"authored-test-{run['run_attempt']}"
+        artifacts = api(f"actions/runs/{run_id}/artifacts?name={name}")["artifacts"]
+        if len(artifacts) != 1 or artifacts[0]["expired"] or artifacts[0]["size_in_bytes"] > 65536:
+            raise ValueError("Missing authored test from input verification")
+        artifact_id = artifacts[0]["id"]
+        raw = subprocess.check_output(["gh", "api", f"{API}/actions/artifacts/{artifact_id}/zip"], timeout=60)
+        with zipfile.ZipFile(io.BytesIO(raw)) as archive:
+            info = archive.getinfo("scenario.json")
+            if info.file_size > 36000:
+                raise ValueError("Oversized test plan")
+            wire = archive.read(info).decode()
+        plan = load_plan(wire, plan_id, profile)
+        app = "App.tsx"
+        for path, content in [(app, plan["app"]), ("scenario.json", wire)]:
+            files.append({"path": path, "mode": "100644", "type": "blob", "content": content})
+        ref += "-" + plan_id
+        setup = f'Install Maestro 2.13.0. Export `UI_PLAN="$(cat scenario.json)"`, `PROFILE=authored` and `PLAN_ID={plan_id}`. '
+        names.append("scenario.py")
+    else:
+        names.append(app)
     if "still.swift" in blobs:
         names.append("still.swift")
     for name in names:
         files.append(
             {"path": name, "mode": "100644", "type": "blob", "sha": blobs[name]}
         )
-    instructions = f"""# Text input device check
+    title = "Reviewer-authored device check" if profile == "authored" else "Text input device check"
+    instructions = f"""# {title}
 
 The parent of this evidence commit is the tested head `{head}` from PR #{number}. The comparison used `{base}`.
 
@@ -124,12 +150,12 @@ From this branch in an isolated test environment:
 
 ```sh
 git worktree add --detach ../focus-example {head}
-cp FocusProbe.tsx ../focus-example/apps/example/src/App.tsx
+cp {app} ../focus-example/apps/example/src/App.tsx
 (cd ../focus-example && git submodule update --init --recursive && bun install --frozen-lockfile)
 (cd ../focus-example/apps/example && bun run nitro-ui android --release --build-only)
 ```
 
-For iOS, use `bun run nitro-ui ios --release --build-only`. Install the built app on a fresh device. Set `RUNNER_TEMP` and `EVIDENCE_DIR` to working directories and run `python3 device.py PLATFORM DEVICE focus {head}` with `android` or `ios` and the target device ID. To compare the base, repeat against `{base}`.
+For iOS, use `bun run nitro-ui ios --release --build-only`. Install the built app on a fresh device. {setup}Set `RUNNER_TEMP` and `EVIDENCE_DIR` to working directories and run `python3 device.py PLATFORM DEVICE {profile} {head}` with `android` or `ios` and the target device ID. To compare the base, repeat against `{base}`.
 
 [Builds and device logs]({run["html_url"]}).
 """
@@ -142,7 +168,6 @@ For iOS, use `bun run nitro-ui ios --release --build-only`. Install the built ap
         }
     )
     tree = api("git/trees", {"tree": files})["sha"]
-    ref = f"triage-repro/{number}-{head[:12]}-{harness[:8]}"
     refs = api("git/matching-refs/heads/" + ref)
     for row in refs:
         if row["ref"] == "refs/heads/" + ref:
@@ -153,7 +178,7 @@ For iOS, use `bun run nitro-ui ios --release --build-only`. Install the built ap
     commit = api(
         "git/commits",
         {
-            "message": f"test(renderer): verify input focus on PR #{number}",
+            "message": f"test: reproduce the {profile} check for PR #{number}",
             "tree": tree,
             "parents": [head],
         },

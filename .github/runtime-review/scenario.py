@@ -5,18 +5,24 @@ import json
 import os
 import re
 import subprocess
+import sys
+from pathlib import Path
 
 LABEL = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .,'’()_/+:-]{0,79}")
 
 
-def load_plan():
-    text = os.environ["UI_PLAN"]
+def load_plan(text, plan_id, profile):
     digest = hashlib.sha256(text.encode()).hexdigest()
-    if len(text) > 4000 or digest != os.environ["PLAN_ID"]:
+    if len(text) > 36000 or digest != plan_id:
         raise ValueError("UI plan fingerprint differs")
     plan = json.loads(text)
-    if not isinstance(plan, dict) or set(plan) != {"hypothesis", "steps"}:
+    fields = {"hypothesis", "steps"}
+    if profile == "authored":
+        fields.add("app")
+    if not isinstance(plan, dict) or set(plan) != fields:
         raise ValueError("Invalid UI plan")
+    if profile == "authored" and not isinstance(plan["app"], str):
+        raise ValueError("Expected TSX test source")
     steps = plan["steps"]
     if not isinstance(steps, list) or not 1 <= len(steps) <= 8:
         raise ValueError("Expected one to eight UI steps")
@@ -73,7 +79,7 @@ def flow(path, app, steps):
 
 
 def exercise(device, app, out):
-    plan = load_plan()
+    plan = load_plan(os.environ["UI_PLAN"], os.environ["PLAN_ID"], os.environ["PROFILE"])
     steps = plan["steps"]
     (out / "scenario.json").write_text(json.dumps(plan, indent=2))
     env = {
@@ -116,3 +122,11 @@ def exercise(device, app, out):
                 return "fail"
             return "unobserved"
     return "pass"
+
+
+if __name__ == "__main__":
+    plan = load_plan(os.environ["UI_PLAN"], os.environ["PLAN_ID"], "authored")
+    target = Path(sys.argv[1])
+    if target.is_symlink() or not target.is_file():
+        raise ValueError("Expected a regular example App.tsx")
+    target.write_text(plan["app"], encoding="utf-8")
