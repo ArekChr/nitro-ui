@@ -1,5 +1,6 @@
 """Publish the exact UI verification fixture and extract bounded public media files."""
 
+import hashlib
 import io
 import json
 import re
@@ -34,7 +35,7 @@ def source(run_id):
     ):
         raise ValueError("Unrecognized device workflow")
     match = re.fullmatch(
-        r"Runtime PR ([1-9][0-9]*) at ([a-f0-9]{40}) on ([a-f0-9]{40}) \((focus|launch|scenario|authored)\)(?: \[([0-9a-f]{64})\])?",
+        r"Runtime PR ([1-9][0-9]*) at ([a-f0-9]{40}) on ([a-f0-9]{40}) \((focus|launch|scenario|authored|experiment)\)(?: \[([0-9a-f]{64})\])?",
         run["display_title"],
     )
     if not match:
@@ -91,7 +92,7 @@ def capture(run_id, platform, side):
 
 def fixture(run_id):
     run, (number, head, base, profile, plan_id) = source(run_id)
-    if profile not in ("focus", "authored"):
+    if profile not in ("focus", "authored", "experiment"):
         return
     jobs = api(
         f"actions/runs/{run_id}/attempts/{run['run_attempt']}/jobs?per_page=100"
@@ -114,7 +115,7 @@ def fixture(run_id):
     ref = f"triage-repro/{number}-{head[:12]}-{harness[:8]}"
     app = "FocusProbe.tsx"
     setup = ""
-    if profile == "authored":
+    if profile in ("authored", "experiment"):
         name = f"authored-test-{run['run_attempt']}"
         artifacts = api(f"actions/runs/{run_id}/artifacts?name={name}")["artifacts"]
         if len(artifacts) != 1 or artifacts[0]["expired"] or artifacts[0]["size_in_bytes"] > 65536:
@@ -123,19 +124,34 @@ def fixture(run_id):
         raw = subprocess.check_output(["gh", "api", f"{API}/actions/artifacts/{artifact_id}/zip"], timeout=60)
         with zipfile.ZipFile(io.BytesIO(raw)) as archive:
             info = archive.getinfo("scenario.json")
-            if info.file_size > 36000:
+            if info.file_size > 60000:
                 raise ValueError("Oversized test plan")
             wire = archive.read(info).decode()
-        plan = load_plan(wire, plan_id, profile)
-        app = "App.tsx"
-        for path, content in [(app, plan["app"]), ("scenario.json", wire)]:
-            files.append({"path": path, "mode": "100644", "type": "blob", "content": content})
         ref += "-" + plan_id
-        setup = f'Install Maestro 2.13.0. Export `UI_PLAN="$(cat scenario.json)"`, `PROFILE=authored` and `PLAN_ID={plan_id}`. '
-        names.append("scenario.py")
+        if profile == "experiment":
+            digest = hashlib.sha256(wire.encode()).hexdigest()
+            if digest != plan_id:
+                raise ValueError("Experiment source differs from the verified input")
+            plan = json.loads(wire)
+            names = ["experiment.py"]
+            files.append({"path":"experiment.json", "mode":"100644", "type":"blob", "content":wire})
+            for item in plan["files"]:
+                path = Path(item["path"])
+                if path.is_absolute() or not path.parts or ".." in path.parts or ".git" in path.parts:
+                    raise ValueError("Invalid fixture path")
+                files.append({"path":"files/"+str(path), "mode":"100644", "type":"blob", "content":item["content"]})
+            for step in ("setup", "command"):
+                files.append({"path":step+".sh", "mode":"100644", "type":"blob", "content":plan[step]})
+        else:
+            plan = load_plan(wire, plan_id, profile)
+            app = "App.tsx"
+            for path, content in [(app, plan["app"]), ("scenario.json", wire)]:
+                files.append({"path": path, "mode": "100644", "type": "blob", "content": content})
+            setup = f'Install Maestro 2.13.0. Export `UI_PLAN="$(cat scenario.json)"`, `PROFILE=authored` and `PLAN_ID={plan_id}`. '
+            names.append("scenario.py")
     else:
         names.append(app)
-    if "still.swift" in blobs:
+    if profile != "experiment" and "still.swift" in blobs:
         names.append("still.swift")
     for name in names:
         files.append(
@@ -158,6 +174,19 @@ cp {app} ../focus-example/apps/example/src/App.tsx
 For iOS, use `bun run nitro-ui ios --release --build-only`. Install the built app on a fresh device. {setup}Set `RUNNER_TEMP` and `EVIDENCE_DIR` to working directories and run `python3 device.py PLATFORM DEVICE {profile} {head}` with `android` or `ios` and the target device ID. To compare the base, repeat against `{base}`.
 
 [Builds and device logs]({run["html_url"]}).
+"""
+    if profile == "experiment":
+        instructions = f"""# Reproduce the review experiment
+
+The reviewer ran the same files and commands against base `{base}` and head `{head}`.
+In a disposable checkout with the same toolchain as the [test jobs]({run["html_url"]}), run:
+
+```sh
+git worktree add --detach ../test-head {head}
+python3 experiment.py experiment.json ../test-head {head} {plan_id} head.json
+git worktree add --detach ../test-base {base}
+python3 experiment.py experiment.json ../test-base {base} {plan_id} base.json
+```
 """
     files.append(
         {
