@@ -85,7 +85,8 @@ async function readContent(directory: string): Promise<Content> {
   const pages = new Set<string>()
   const folders = new Set<string>()
   const metas = new Map<string, Meta>()
-  for (const file of files) {
+  for (const globPath of files) {
+    const file = globPath.replaceAll('\\', '/')
     const name = posix.basename(file)
     const folder = parentOf(file)
     if (name === 'meta.json') {
