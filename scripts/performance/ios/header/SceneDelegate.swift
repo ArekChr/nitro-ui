@@ -1,0 +1,100 @@
+import Foundation
+import NitroUIRuntime
+import UIKit
+
+// Installed only by the header benchmark staging script.
+final class SceneDelegate: NitroUISceneDelegate {
+  private var displayLink: CADisplayLink?
+  private var timer: ThreadBenchmark?
+  private var root: UIViewController?
+  private var scroll: UIScrollView?
+  private var step = 0
+  private var minimumTop = CGFloat.greatestFiniteMagnitude
+  private var maximumTop: CGFloat = 0
+  private var started = false
+  private let warmupFrames = 48
+  private let measuredFrames = 384
+
+  override func sceneDidBecomeActive(_ scene: UIScene) {
+    super.sceneDidBecomeActive(scene)
+    guard !started, let controller = window?.rootViewController else { return }
+    started = true
+    root = controller
+    let navigation = UINavigationController(rootViewController: controller)
+    navigation.navigationBar.prefersLargeTitles = true
+    controller.navigationItem.largeTitleDisplayMode = .always
+    controller.title = "Header collapse"
+    window?.rootViewController = navigation
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.begin() }
+  }
+
+  private func descendants(_ view: UIView) -> [UIView] {
+    [view] + view.subviews.flatMap { descendants($0) }
+  }
+
+  private func begin() {
+    guard let root, let scroll = descendants(root.view).compactMap({ $0 as? UIScrollView }).first else {
+      finish(error: "Missing native scroll view")
+      return
+    }
+    self.scroll = scroll
+    let link = CADisplayLink(target: self, selector: #selector(frame))
+    link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+    displayLink = link
+    link.add(to: .main, forMode: .common)
+  }
+
+  @objc private func frame() {
+    guard let root, let scroll else { return }
+    do {
+      if step == warmupFrames { timer = try ThreadBenchmark(name: "header-collapse") }
+      let position = step % 48
+      let progress = position < 24 ? CGFloat(position) / 23 : CGFloat(47 - position) / 23
+      scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top + progress * 100), animated: false)
+      root.navigationController?.view.layoutIfNeeded()
+      if step >= warmupFrames {
+        minimumTop = min(minimumTop, root.view.safeAreaInsets.top)
+        maximumTop = max(maximumTop, root.view.safeAreaInsets.top)
+      }
+      step += 1
+      if step == warmupFrames + measuredFrames {
+        displayLink?.invalidate()
+        displayLink = nil
+        guard let timer else { throw HeaderError.missingTimer }
+        let result = try timer.end()
+        self.timer = nil
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.finish(result: result) }
+      }
+    } catch { finish(error: String(describing: error)) }
+  }
+
+  private func finish(result: ThreadBenchmarkResult? = nil, error: String? = nil) {
+    displayLink?.invalidate()
+    displayLink = nil
+    let environment = ProcessInfo.processInfo.environment
+    guard let sample = environment["NITRO_PERF_SAMPLE"], UUID(uuidString: sample) != nil else { return }
+    var report: [String: Any] = ["sample": sample, "processId": ProcessInfo.processInfo.processIdentifier]
+    if let error { report["error"] = error }
+    if let result, let root {
+      let prefix = "inset:\(String(format: "%.1f", root.view.safeAreaInsets.top)) render:"
+      let label = descendants(root.view).compactMap { $0 as? UILabel }.compactMap { $0.text }.first { $0.hasPrefix("inset:") }
+      report["workload"] = "header-collapse"
+      report["thread"] = "main"
+      report["threadId"] = result.threadId
+      report["metrics"] = ["elapsedNs": Int64((result.elapsedMs * 1_000_000).rounded()), "threadCpuNs": Int64((result.threadCpuMs * 1_000_000).rounded())]
+      report["countersAvailable"] = result.countersAvailable
+      report["frames"] = measuredFrames
+      report["rows"] = 64
+      report["minimumTop"] = minimumTop
+      report["maximumTop"] = maximumTop
+      report["finalLabel"] = label ?? "missing"
+      report["verified"] = maximumTop - minimumTop >= 20 && label?.hasPrefix(prefix) == true
+    }
+    do {
+      let output = URL.documentsDirectory.appendingPathComponent("nitro-perf-\(sample).json")
+      try JSONSerialization.data(withJSONObject: report).write(to: output, options: .atomic)
+    } catch { NSLog("Header benchmark could not write result: %@", String(describing: error)) }
+  }
+
+  private enum HeaderError: Error { case missingTimer }
+}
