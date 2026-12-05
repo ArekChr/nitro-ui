@@ -14,9 +14,8 @@ function CaseButton({ title, select }: { title: string; select: () => void }) {
     return gesture
   }, [select])
   return (
-    <View gestureRecognizers={[press]} layout={{ flex: 1, padding: 8 }} style={{ background: '#dddddd' }}>
-      <Text fontSize={12} color="black">{title}</Text>
-    </View>
+    <Text gestureRecognizers={[press]} layout={{ flex: 1, padding: 8 }}
+      style={{ background: '#dddddd' }} fontSize={12} color="black">{title}</Text>
   )
 }
 
