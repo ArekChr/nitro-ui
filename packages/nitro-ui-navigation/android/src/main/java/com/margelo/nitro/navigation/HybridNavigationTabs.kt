@@ -43,8 +43,8 @@ private constructor(
     fun tint(default: ColorStateList?): ColorStateList? {
       if (active == null && inactive == null) return default
       val disabled = intArrayOf(-android.R.attr.state_enabled)
-      val checked = intArrayOf(android.R.attr.state_checked)
-      val normal = intArrayOf(-android.R.attr.state_checked)
+      val checked = intArrayOf(android.R.attr.state_enabled, android.R.attr.state_checked)
+      val normal = intArrayOf(android.R.attr.state_enabled, -android.R.attr.state_checked)
       val fallback = MaterialColors.getColor(bar, com.google.android.material.R.attr.colorOnSurface)
       fun color(state: IntArray) = default?.getColorForState(state, default.defaultColor) ?: fallback
       return ColorStateList(arrayOf(disabled, checked, intArrayOf()), intArrayOf(color(disabled), active ?: color(checked), inactive ?: color(normal)))
