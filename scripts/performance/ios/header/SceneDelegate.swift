@@ -61,9 +61,14 @@ final class SceneDelegate: NitroUISceneDelegate {
         displayLink?.invalidate()
         displayLink = nil
         guard let timer else { throw HeaderError.missingTimer }
-        let result = try timer.end()
-        self.timer = nil
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in self?.finish(result: result) }
+        // Include the settled publication and its React commit in the measured work.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+          do {
+            let result = try timer.end()
+            self?.timer = nil
+            self?.finish(result: result)
+          } catch { self?.finish(error: String(describing: error)) }
+        }
       }
     } catch { finish(error: String(describing: error)) }
   }
@@ -78,6 +83,9 @@ final class SceneDelegate: NitroUISceneDelegate {
     if let result, let root {
       let prefix = "inset:\(String(format: "%.1f", root.view.safeAreaInsets.top)) render:"
       let label = descendants(root.view).compactMap { $0 as? UILabel }.compactMap { $0.text }.first { $0.hasPrefix("inset:") }
+      let framework = descendants(root.view).compactMap { $0 as? UILabel }.compactMap { $0.text }.first { $0.hasPrefix("framework:") }
+      let frameworkId = framework.map { String($0.dropFirst("framework:".count)) } ?? ""
+      report["frameworkId"] = frameworkId
       report["workload"] = "header-collapse"
       report["thread"] = "main"
       report["threadId"] = result.threadId
@@ -89,6 +97,7 @@ final class SceneDelegate: NitroUISceneDelegate {
       report["maximumTop"] = maximumTop
       report["finalLabel"] = label ?? "missing"
       report["verified"] = maximumTop - minimumTop >= 20 && label?.hasPrefix(prefix) == true
+        && frameworkId.count == 64 && frameworkId.allSatisfy { $0.isHexDigit }
     }
     do {
       let output = URL.documentsDirectory.appendingPathComponent("nitro-perf-\(sample).json")
