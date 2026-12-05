@@ -28,6 +28,7 @@ import { AnimationsScreen } from './AnimationsScreen';
 import { AppearanceScreen } from './AppearanceScreen';
 import { MaskedViewScreen } from './MaskedViewScreen';
 import { Platform } from 'nitro-ui-core';
+import { ScrollContentOffsetScreen } from './ScrollContentOffsetScreen';
 import { PlatformScreen } from './PlatformScreen';
 import { ShadowsScreen } from './ShadowsScreen';
 import { SplitViewScreen } from './SplitViewScreen';
@@ -46,6 +47,7 @@ type Routes = {
   Appearance: undefined
   Shadows: undefined
   MaskedView: undefined
+  ScrollContentOffset: undefined
   Platform: undefined
   Modal: undefined
   NestedModal: undefined
@@ -161,6 +163,7 @@ function HomeScreen() {
             flexGrow: 1,
           }}
         >
+          <Item text="Scroll content offsets" onTap={() => navigation.push('ScrollContentOffset')} />
           <Item text="Images" onTap={() => navigation.push('Images')} />
           <Item text="Animations" onTap={() => navigation.push('Animations')} />
           <Item text="Typography" onTap={() => navigation.push('Typography')} />
@@ -224,6 +227,7 @@ function ExamplesTab() {
           <Stack.Screen name="Appearance" component={AppearanceScreen} />
           <Stack.Screen name="MaskedView" component={MaskedViewScreen} options={{ title: 'Alpha masks' }} />
           <Stack.Screen name="List" component={ListScreen} options={{ title: 'Native List' }} />
+          <Stack.Screen name="ScrollContentOffset" component={ScrollContentOffsetScreen} options={{ title: 'Scroll content offsets' }} />
           <Stack.Screen name="Platform" component={PlatformScreen} options={{ title: 'Platform select' }} />
           <Stack.Screen name="Modal" component={ModalScreen} options={{ presentation: 'modal' }} />
           <Stack.Screen name="NestedModal" component={NestedModal} options={{ presentation: 'modal', headerShown: false }} />
