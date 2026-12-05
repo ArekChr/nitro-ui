@@ -5,8 +5,8 @@ This iOS Release fixture embeds the real renderer root in a UIKit navigation con
 Stage the same fixture in disposable baseline and candidate checkouts, then build each example with its Release configuration and a distinct bundle identifier:
 
 ```sh
-python3 scripts/performance/ios/header/stage.py ../baseline
-python3 scripts/performance/ios/header/stage.py ../candidate
+bash scripts/performance/ios/header/build.sh ../baseline baseline ../baseline.app
+bash scripts/performance/ios/header/build.sh ../candidate candidate ../candidate.app
 ```
 
 Install both apps on one agent simulator, then capture one sample from each:

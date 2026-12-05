@@ -26,6 +26,10 @@ try:
     pid = int(launch.rsplit(":", 1)[1])
     deadline = time.monotonic() + 60
     while not result_path.exists():
+        try:
+            os.kill(pid, 0)
+        except ProcessLookupError:
+            raise RuntimeError(f"Benchmark process {pid} exited before reporting") from None
         if time.monotonic() > deadline:
             raise TimeoutError("Header fixture did not report within 60 seconds")
         time.sleep(0.1)
@@ -44,3 +48,5 @@ try:
 finally:
     video.send_signal(signal.SIGINT)
     video.communicate(timeout=30)
+    subprocess.run(["xcrun", "simctl", "terminate", args.device, args.bundle], check=False, timeout=30)
+
