@@ -9,7 +9,7 @@ import {
   useSafeAreaInsets,
 } from "nitro-ui-renderer";
 import { Text } from './Text';
-import { useLayoutEffect, useMemo } from "react";
+import { useLayoutEffect, useMemo, useState } from "react";
 import {
   createBottomTabNavigator,
   createStackNavigator,
@@ -28,6 +28,7 @@ import { AnimationsScreen } from './AnimationsScreen';
 import { AppearanceScreen } from './AppearanceScreen';
 import { MaskedViewScreen } from './MaskedViewScreen';
 import { Platform } from 'nitro-ui-core';
+import { InitialSheetScreen, consumeInitialSheet, restoreSheetOnNextLaunch } from './InitialSheetScreen';
 import { PlatformScreen } from './PlatformScreen';
 import { ShadowsScreen } from './ShadowsScreen';
 import { SplitViewScreen } from './SplitViewScreen';
@@ -46,6 +47,7 @@ type Routes = {
   Appearance: undefined
   Shadows: undefined
   MaskedView: undefined
+  RestoredSheet: undefined
   Platform: undefined
   Modal: undefined
   NestedModal: undefined
@@ -145,6 +147,7 @@ function Item({ text, onTap }: { text: string; onTap?: () => void }) {
 function HomeScreen() {
   const navigation = useNavigation<StackNavigationProp<Routes>>();
   const insets = useSafeAreaInsets();
+  const [restoreReady, setRestoreReady] = useState(false);
   return (
     <View
       layout={{
@@ -161,6 +164,10 @@ function HomeScreen() {
             flexGrow: 1,
           }}
         >
+          <Item text={restoreReady ? 'Ready: restart app' : 'Restore sheet on next launch'} onTap={() => {
+            restoreSheetOnNextLaunch();
+            setRestoreReady(true);
+          }} />
           <Item text="Images" onTap={() => navigation.push('Images')} />
           <Item text="Animations" onTap={() => navigation.push('Animations')} />
           <Item text="Typography" onTap={() => navigation.push('Typography')} />
@@ -191,10 +198,17 @@ function TypographyTab() {
 
 export function App({ onReady }: { onReady: () => void }) {
   useLayoutEffect(onReady, [onReady]);
+  const [initialState] = useState(() => consumeInitialSheet() ? {
+    index: 0,
+    routes: [{ name: 'Examples', state: {
+      index: 1,
+      routes: [{ name: 'Home' }, { name: 'RestoredSheet' }],
+    } }],
+  } : undefined);
 
   return (
     <BundledImagesProvider>
-      <NavigationContainer>
+      <NavigationContainer initialState={initialState}>
         <Tab.Navigator>
           <Tab.Screen name="Examples" component={ExamplesTab} options={{ tabBarIcon: Platform.select({ ios: { sfSymbol: 'house' }, android: homeIcon }) }} />
           <Tab.Screen name="TypographyTab" component={TypographyTab} options={{ title: 'Typography', tabBarIcon: Platform.select({ ios: { sfSymbol: 'textformat' }, android: textIcon }), tabBarBadge: 'cool' }} />
@@ -224,6 +238,7 @@ function ExamplesTab() {
           <Stack.Screen name="Appearance" component={AppearanceScreen} />
           <Stack.Screen name="MaskedView" component={MaskedViewScreen} options={{ title: 'Alpha masks' }} />
           <Stack.Screen name="List" component={ListScreen} options={{ title: 'Native List' }} />
+          <Stack.Screen name="RestoredSheet" component={InitialSheetScreen} options={{ title: 'Restored sheet', presentation: 'modal' }} />
           <Stack.Screen name="Platform" component={PlatformScreen} options={{ title: 'Platform select' }} />
           <Stack.Screen name="Modal" component={ModalScreen} options={{ presentation: 'modal' }} />
           <Stack.Screen name="NestedModal" component={NestedModal} options={{ presentation: 'modal', headerShown: false }} />

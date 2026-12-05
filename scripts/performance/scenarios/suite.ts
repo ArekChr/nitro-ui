@@ -6,12 +6,14 @@ import { prepareImageCacheRebind } from './imageCache'
 import { prepareScroll, prepareTextInput } from './interactions'
 import type { InteractionAction, PhotoAction } from './interactionTypes'
 import { prepareHardwareImages, prepareImages } from './images'
+import { prepareInitialSheet } from './initialSheet'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
 import { prepareMount, prepareUpdate } from './render'
 
 export function registerSuite(nonce: string) {
   const measuredScenarios = [
     ['mount', prepareMount],
+    ['initial-sheet', prepareInitialSheet],
     ['update', prepareUpdate],
     ['android-view-layout', prepareAndroidViewLayout],
     ['image-cache-rebind', () => prepareImageCacheRebind(async (color, count) => {
