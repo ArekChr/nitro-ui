@@ -31,28 +31,40 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
       guard let value, let rgba = UInt32(exactly: value) else { return nil }
       return UIColor(rgba: rgba)
     }
-    let bar = tabBarController.tabBar
-    bar.tintColor = color(colors?.activeTint)
-    bar.unselectedItemTintColor = color(colors?.inactiveTint)
-    if colors?.background != nil || colors?.activeTint != nil || colors?.inactiveTint != nil {
-      let appearance = UITabBarAppearance(barAppearance: originalAppearance)
-      if let background = color(colors?.background) { appearance.backgroundColor = background }
+    let active = color(colors?.activeTint)
+    let inactive = color(colors?.inactiveTint)
+    let background = color(colors?.background)
+    func appearance(_ original: UITabBarAppearance) -> UITabBarAppearance {
+      let appearance = UITabBarAppearance(barAppearance: original)
+      if let background { appearance.backgroundColor = background }
       for item in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance, appearance.compactInlineLayoutAppearance] {
-        if let inactive = color(colors?.inactiveTint) {
+        if let inactive {
           item.normal.iconColor = inactive
           var attributes = item.normal.titleTextAttributes
           attributes[.foregroundColor] = inactive
           item.normal.titleTextAttributes = attributes
         }
-        if let active = color(colors?.activeTint) {
+        if let active {
           item.selected.iconColor = active
           var attributes = item.selected.titleTextAttributes
           attributes[.foregroundColor] = active
           item.selected.titleTextAttributes = attributes
         }
       }
-      bar.standardAppearance = appearance
-      bar.scrollEdgeAppearance = appearance
+      return appearance
+    }
+    let bar = tabBarController.tabBar
+    bar.tintColor = active
+    bar.unselectedItemTintColor = inactive
+    if background != nil || active != nil || inactive != nil {
+      bar.standardAppearance = appearance(originalAppearance)
+      if let originalScrollEdgeAppearance {
+        bar.scrollEdgeAppearance = appearance(originalScrollEdgeAppearance)
+      } else if background != nil {
+        bar.scrollEdgeAppearance = appearance(originalAppearance)
+      } else {
+        bar.scrollEdgeAppearance = nil
+      }
     } else {
       bar.standardAppearance = originalAppearance
       bar.scrollEdgeAppearance = originalScrollEdgeAppearance
