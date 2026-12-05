@@ -12,10 +12,10 @@ sys.path.insert(0, str(performance_dir))
 from precision import compare_margin, metric_interval, ordered_pairs, read_sessions
 
 
-SCENARIOS = ("mount", "update", "textInput", "scroll")
+SCENARIOS = ("mount", "update", "imageCacheRebind", "textInput", "scroll")
 TIMINGS = tuple(scenario + "ElapsedMs" for scenario in SCENARIOS)
 JANK = "scrollJankPct"
-CPU_CASES = ("mmkv", "mount", "update", "textInput", "androidViewLayout")
+CPU_CASES = ("mmkv", "mount", "update", "textInput", "androidViewLayout", "imageCacheRebind")
 COUNTERS = tuple(case + suffix for case in CPU_CASES for suffix in ("Cycles", "Instructions"))
 PRIMARY = (*TIMINGS, JANK, *COUNTERS)
 PAINT = ("startupFcpMs", "startupLcpMs", "themeFirstDrawMs", "themeReadyMs")

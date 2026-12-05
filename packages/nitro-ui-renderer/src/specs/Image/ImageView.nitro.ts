@@ -81,9 +81,9 @@ export declare class ImageView extends View {
   /**
    * A key that uniquely identifies an Image that should be displayed.
    *
-   * If the {@linkcode recyclingKey} changes, the displayed {@linkcode Image}
-   * will be cleared to display _nothing_, until the next {@linkcode Image}
-   * has been loaded.
+   * If the {@linkcode recyclingKey} changes, the view clears the previous
+   * image while loading. An image already available from the loader's
+   * cache can replace it immediately.
    *
    * It is recommended to set this to the {@linkcode Image}'s URL in
    * large lists to prevent the recycled views from displaying
