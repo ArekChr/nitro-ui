@@ -127,10 +127,23 @@ function ListInstance<Types>(props: ListProps<Types>) {
         return
       }
       applying = true
-      // UIKit can ask for outgoing cells while an animated snapshot is applying.
       const entries = new Map<string, ListDataSourceEntry<Types>>()
-      for (const entry of appliedEntries) {
-        entries.set(entry.id, entry)
+      // UIKit can ask for outgoing cells while an animated snapshot is applying.
+      // Those are rare, so the lookup of previous rows is built only on the first miss.
+      let outgoingEntries: readonly ListDataSourceEntry<Types>[] | undefined = appliedEntries
+      let outgoing: Map<string, ListDataSourceEntry<Types>> | undefined
+      function findEntry(itemId: string): ListDataSourceEntry<Types> | undefined {
+        const entry = entries.get(itemId)
+        if (entry !== undefined || outgoingEntries === undefined) {
+          return entry
+        }
+        if (outgoing === undefined) {
+          outgoing = new Map()
+          for (const previous of outgoingEntries) {
+            outgoing.set(previous.id, previous)
+          }
+        }
+        return outgoing.get(itemId)
       }
       const descriptors: ListItemDescriptor[] = []
       for (const entry of snapshot.entries) {
@@ -147,7 +160,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
         if (connected === false) {
           return
         }
-        const entry = entries.get(itemId)
+        const entry = findEntry(itemId)
         if (entry === undefined) {
           throw new Error(`Native List requested an item outside its snapshot: ${itemId}`)
         }
@@ -188,21 +201,18 @@ function ListInstance<Types>(props: ListProps<Types>) {
           return
         }
         appliedEntries = snapshot.entries
-        const retainedIds = new Set<string>()
-        for (const entry of appliedEntries) {
-          retainedIds.add(entry.id)
-        }
-        for (const id of entries.keys()) {
-          if (retainedIds.has(id) === false) {
-            entries.delete(id)
-          }
-        }
+        outgoingEntries = undefined
+        outgoing = undefined
+        let removedSlot = false
         for (const [cellId, slot] of slots) {
-          if (retainedIds.has(slot.entry.id) === false) {
+          if (entries.has(slot.entry.id) === false) {
             slots.delete(cellId)
+            removedSlot = true
           }
         }
-        setRevision((revision) => revision + 1)
+        if (removedSlot) {
+          setRevision((revision) => revision + 1)
+        }
         applying = false
         const next = pending
         pending = undefined
