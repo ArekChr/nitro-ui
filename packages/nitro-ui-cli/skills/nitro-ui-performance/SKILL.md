@@ -29,6 +29,10 @@ On iOS, binding a recycled cell calls its React row renderer synchronously on th
 
 Avoid repeated image masks in visible rows when a single image can draw the same result. For a single-color icon, use `<Image image={icon} style={{ tintColor: color }} />`. A `MaskedView` with an image mask and a colored child asks Core Animation to composite that subtree. The cost can repeat for every visible badge, even when scrolling requires little JavaScript work.
 
+## Share outset shadow masks on Android
+
+The default Android outset box-shadow renderer shares bilinearly filtered alpha masks between views in the same window. Cards with matching shadow geometry can reuse a mask across sizes and colors. If a rotated or scaled view needs the previous appearance, set `style.androidBoxShadowRenderer: 'renderEffect'` on that view. With the override, each blurred shadow gets its own blur effect. Check the memory and frame cost before applying it to many repeated views.
+
 ## Profile the app
 
 Capture a baseline for one repeatable interaction on the target device. After a change, repeat the interaction with the same device, build configuration, and data so the measurements are comparable.

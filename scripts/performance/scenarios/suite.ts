@@ -2,6 +2,7 @@ import { ThreadBenchmark } from '@callstack/nitro-performance-analytics'
 import { it } from 'nitro-ui-harness'
 import { post } from '../workloads'
 import { prepareAndroidViewLayout } from './androidViewLayout'
+import { prepareBoxShadowMount } from './boxShadowMount'
 import { prepareImageCacheRebind } from './imageCache'
 import { prepareScroll, prepareTextInput } from './interactions'
 import type { InteractionAction, PhotoAction } from './interactionTypes'
@@ -18,6 +19,7 @@ export function registerSuite(nonce: string) {
       await post('/verify-image-cache', { nonce: nonce, color: color, count: count })
     })],
     ['list-equivalent-update', prepareListEquivalentUpdate],
+    ['box-shadow-mount', prepareBoxShadowMount],
   ] as const
   for (const [name, prepare] of measuredScenarios) {
     it(name, async () => {

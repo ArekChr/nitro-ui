@@ -172,7 +172,9 @@ Use `Image.style.filter` to cast a drop shadow from the painted image's alpha. T
 
 Offsets, blur and spread use logical units. Box shadows accept a nonnegative `blurRadius`, signed `spreadDistance` and `inset`. Drop shadows accept a nonnegative Gaussian `standardDeviation`. A box blur radius of 16 corresponds to a standard deviation of 8. Both operations require a color and both offsets. Other lengths default to zero. Remove the style or pass an empty list to clear it.
 
-On Android, both styles use `RenderEffect` and require Android 12 (API 31) or later and hardware-accelerated drawing. Check `Application.supportsShadows` before applying them in an app that runs on older Android versions. Setting a nonempty shadow list on an unsupported version throws. On iOS, both styles use Core Animation. Shadows leave layout and hit targets unchanged.
+On Android, outset box shadows default to shared, bilinearly filtered alpha masks. Set `style.androidBoxShadowRenderer` to `'renderEffect'` on an individual view to use the previous outset renderer when you need its visual behavior. Inset box shadows and image drop shadows use `RenderEffect`.
+
+Android shadows require Android 12 (API 31) or later and hardware-accelerated drawing. Check `Application.supportsShadows` before applying them in an app that runs on older Android versions. Setting a nonempty shadow list on an unsupported version throws. On iOS, shadows use Core Animation and the Android override is ignored. Shadows leave layout and hit targets unchanged.
 
 ## View transforms
 
