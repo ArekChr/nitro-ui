@@ -167,7 +167,8 @@ function measure(before: Snapshot, after: Snapshot, timings: z.infer<typeof timi
   }
 }
 
-const scenarioNames = ['mount', 'update', 'text-input', 'scroll'] as const
+const measuredScenarioNames = ['mount', 'update', 'android-view-layout'] as const
+const scenarioNames = [...measuredScenarioNames, 'text-input', 'scroll'] as const
 type ScenarioName = typeof scenarioNames[number]
 type SdkWindow = z.infer<typeof recordedWindow>
 type NativeInteraction = Awaited<ReturnType<typeof driveInteraction>>
@@ -187,7 +188,10 @@ function suiteMetrics() {
   for (const name of scenarioNames) {
     const sample = scenarios[name]
     if (sample === undefined) throw new Error(`Missing benchmark scenario: ${name}`)
-    const key = name === 'text-input' ? 'textInput' : name
+    let key: string
+    if (name === 'text-input') key = 'textInput'
+    else if (name === 'android-view-layout') key = 'androidViewLayout'
+    else key = name
     const window = sample.window
     if (window.enabledNs !== window.runningNs) throw new Error(`Incomplete hardware counter coverage for ${name}`)
     metrics[key + 'ElapsedMs'] = window.elapsedMs
@@ -249,7 +253,7 @@ const receiver = Bun.serve({
           break
         }
         case '/scenario': {
-          const record = base.extend({ name: z.enum(['mount', 'update']), window: recordedWindow }).parse(json)
+          const record = base.extend({ name: z.enum(measuredScenarioNames), window: recordedWindow }).parse(json)
           beginScenario(record.name)
           if (record.name !== record.window.name) throw new Error('The benchmark window name differs from the scenario')
           scenarios[record.name] = { window: record.window }
@@ -294,7 +298,7 @@ try {
   const report = await completion.promise
   if (report instanceof Error) throw report
   let expectedTests = 1
-  if (mode === 'suite') expectedTests = 5
+  if (mode === 'suite') expectedTests = scenarioNames.length + 1
   if (mode === 'paint') expectedTests = 0
   if (report.tests.length !== expectedTests || report.tests.some((test) => test.status !== 'passed') || report.fileErrors.length !== 0) {
     throw new Error(`Harness failed: ${JSON.stringify(report)}`)

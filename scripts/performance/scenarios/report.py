@@ -15,14 +15,14 @@ from precision import compare_margin, metric_interval, ordered_pairs, read_sessi
 SCENARIOS = ("mount", "update", "textInput", "scroll")
 TIMINGS = tuple(scenario + "ElapsedMs" for scenario in SCENARIOS)
 JANK = "scrollJankPct"
-CPU_CASES = ("mmkv", "mount", "update", "textInput")
+CPU_CASES = ("mmkv", "mount", "update", "textInput", "androidViewLayout")
 COUNTERS = tuple(case + suffix for case in CPU_CASES for suffix in ("Cycles", "Instructions"))
 PRIMARY = (*TIMINGS, JANK, *COUNTERS)
 PAINT = ("startupFcpMs", "startupLcpMs", "themeFirstDrawMs", "themeReadyMs")
 MARGIN = 5
 FRAME_SUFFIXES = ("TotalFrames", "JankyFrames", "DroppedReports", "TotalFrameTimeMs", "DeadlineOverrunMs")
 DIAGNOSTICS = [case + "ThreadCpuMs" for case in ("mmkv", *SCENARIOS)]
-DIAGNOSTICS += ["scrollCycles", "scrollInstructions"]
+DIAGNOSTICS += ["scrollCycles", "scrollInstructions", "androidViewLayoutElapsedMs", "androidViewLayoutThreadCpuMs"]
 DIAGNOSTICS += [case + suffix for case in ("textInput", "scroll") for suffix in FRAME_SUFFIXES]
 
 

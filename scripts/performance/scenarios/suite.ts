@@ -1,12 +1,17 @@
 import { ThreadBenchmark } from '@callstack/nitro-performance-analytics'
 import { it } from 'nitro-ui-harness'
 import { post } from '../workloads'
+import { prepareAndroidViewLayout } from './androidViewLayout'
 import { prepareScroll, prepareTextInput } from './interactions'
 import type { InteractionAction } from './interactionTypes'
 import { prepareMount, prepareUpdate } from './render'
 
 export function registerSuite(nonce: string) {
-  for (const [name, prepare] of [['mount', prepareMount], ['update', prepareUpdate]] as const) {
+  for (const [name, prepare] of [
+    ['mount', prepareMount],
+    ['update', prepareUpdate],
+    ['android-view-layout', prepareAndroidViewLayout],
+  ] as const) {
     it(name, async () => {
       const scenario = await prepare()
       const window = new ThreadBenchmark(name)
