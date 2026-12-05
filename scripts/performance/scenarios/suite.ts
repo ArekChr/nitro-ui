@@ -5,6 +5,7 @@ import { prepareAndroidViewLayout } from './androidViewLayout'
 import { prepareImageCacheRebind } from './imageCache'
 import { prepareScroll, prepareTextInput } from './interactions'
 import type { InteractionAction } from './interactionTypes'
+import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
 import { prepareMount, prepareUpdate } from './render'
 
 export function registerSuite(nonce: string) {
@@ -15,6 +16,7 @@ export function registerSuite(nonce: string) {
     ['image-cache-rebind', () => prepareImageCacheRebind(async (color, count) => {
       await post('/verify-image-cache', { nonce: nonce, color: color, count: count })
     })],
+    ['list-equivalent-update', prepareListEquivalentUpdate],
   ] as const
   for (const [name, prepare] of measuredScenarios) {
     it(name, async () => {
