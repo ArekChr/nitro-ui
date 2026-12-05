@@ -12,6 +12,7 @@ final class SceneDelegate: NitroUISceneDelegate {
   private var minimumTop = CGFloat.greatestFiniteMagnitude
   private var maximumTop: CGFloat = 0
   private var started = false
+  private var expandedOffset: CGFloat = 0
   private let warmupFrames = 48
   private let measuredFrames = 384
 
@@ -20,11 +21,24 @@ final class SceneDelegate: NitroUISceneDelegate {
     guard !started, let controller = window?.rootViewController else { return }
     started = true
     root = controller
-    let navigation = UINavigationController(rootViewController: controller)
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.attachNavigation() }
+  }
+
+  private func attachNavigation() {
+    guard let root, let scroll = descendants(root.view).compactMap({ $0 as? UIScrollView }).first else {
+      finish(error: "Missing native scroll view")
+      return
+    }
+    self.scroll = scroll
+    root.setContentScrollView(scroll, for: .top)
+    root.navigationItem.largeTitleDisplayMode = .always
+    root.title = "Header collapse"
+    root.view.backgroundColor = .systemBackground
+    window?.rootViewController = nil
+    let navigation = UINavigationController(rootViewController: root)
     navigation.navigationBar.prefersLargeTitles = true
-    controller.navigationItem.largeTitleDisplayMode = .always
-    controller.title = "Header collapse"
     window?.rootViewController = navigation
+    window?.makeKeyAndVisible()
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in self?.begin() }
   }
 
@@ -37,11 +51,22 @@ final class SceneDelegate: NitroUISceneDelegate {
       finish(error: "Missing native scroll view")
       return
     }
-    self.scroll = scroll
-    let link = CADisplayLink(target: self, selector: #selector(frame))
-    link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
-    displayLink = link
-    link.add(to: .main, forMode: .common)
+    guard scroll.contentSize.height > scroll.bounds.height else {
+      finish(error: "Scroll content does not exceed its viewport: \(scroll.contentSize) / \(scroll.bounds)")
+      return
+    }
+    scroll.alwaysBounceVertical = true
+    // Expand once, then use a fixed offset origin for every collapse/expand cycle.
+    scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top - 120), animated: false)
+    root.navigationController?.view.layoutIfNeeded()
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
+      guard let self else { return }
+      self.expandedOffset = -scroll.adjustedContentInset.top
+      let link = CADisplayLink(target: self, selector: #selector(frame))
+      link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+      self.displayLink = link
+      link.add(to: .main, forMode: .common)
+    }
   }
 
   @objc private func frame() {
@@ -50,7 +75,7 @@ final class SceneDelegate: NitroUISceneDelegate {
       if step == warmupFrames { timer = try ThreadBenchmark(name: "header-collapse") }
       let position = step % 48
       let progress = position < 24 ? CGFloat(position) / 23 : CGFloat(47 - position) / 23
-      scroll.setContentOffset(CGPoint(x: 0, y: -scroll.adjustedContentInset.top + progress * 100), animated: false)
+      scroll.setContentOffset(CGPoint(x: 0, y: expandedOffset + progress * 100), animated: false)
       root.navigationController?.view.layoutIfNeeded()
       if step >= warmupFrames {
         minimumTop = min(minimumTop, root.view.safeAreaInsets.top)
@@ -93,6 +118,12 @@ final class SceneDelegate: NitroUISceneDelegate {
       report["countersAvailable"] = result.countersAvailable
       report["frames"] = measuredFrames
       report["rows"] = 64
+      if let scroll {
+        report["scrollHeight"] = scroll.bounds.height
+        report["contentHeight"] = scroll.contentSize.height
+        report["scrollOffset"] = scroll.contentOffset.y
+        report["adjustedTop"] = scroll.adjustedContentInset.top
+      }
       report["minimumTop"] = minimumTop
       report["maximumTop"] = maximumTop
       report["finalLabel"] = label ?? "missing"

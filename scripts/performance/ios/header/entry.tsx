@@ -1,6 +1,6 @@
 import 'nitro-ui-runtime'
 import { useRef } from 'react'
-import { Application, renderRoot, ScrollView, Text, View, ViewController, Window, useSafeAreaInsets } from 'nitro-ui-renderer'
+import { Application, renderRoot, ScrollView, ScrollViewContent, Text, View, ViewController, Window, useSafeAreaInsets } from 'nitro-ui-renderer'
 
 const framework: unknown = Reflect.get(globalThis, '__nitroUIFramework')
 if (__DEV__ || typeof framework !== 'object' || framework === null || !('id' in framework) || typeof framework.id !== 'string') {
@@ -13,16 +13,16 @@ function HeaderRows() {
   const renders = useRef(0)
   renders.current += 1
   return (
-    <ScrollView layout={{ flex: 1 }}>
-      <View layout={{ padding: 16, gap: 8 }}>
+    <ScrollView layout={{ flex: 1 }} style={{ background: 0xffffffff }}>
+      <ScrollViewContent layout={{ padding: 16, gap: 8, flexShrink: 0 }}>
         <Text layout={{ height: 0 }}>{`framework:${frameworkId}`}</Text>
         <Text>{`inset:${insets.top.toFixed(1)} render:${renders.current}`}</Text>
         {Array.from({ length: 64 }, (_, index) => (
-          <View key={index} layout={{ height: 44, padding: 8 }}>
+          <View key={index} layout={{ height: 44, padding: 8, flexShrink: 0 }}>
             <Text>{`Header collapse row ${index}`}</Text>
           </View>
         ))}
-      </View>
+      </ScrollViewContent>
     </ScrollView>
   )
 }
