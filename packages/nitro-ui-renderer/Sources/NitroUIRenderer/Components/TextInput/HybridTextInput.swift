@@ -215,7 +215,7 @@ final class HybridTextInput<InputView: UIView & NativeTextInput>: HybridTextInpu
     guard change != previousChange else { return }
     lastChange = change
     let markedTextChanged = change.markedTextRange != previousChange.markedTextRange
-    if change.text != previousChange.text || markedTextChanged {
+    if change.text != previousChange.text {
       emit(change, to: listeners)
     }
     if change.selectedTextRange != previousChange.selectedTextRange || markedTextChanged {
