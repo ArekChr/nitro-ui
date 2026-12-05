@@ -28,14 +28,12 @@ agent_environment = dict(os.environ, AGENT_DEVICE_SESSION=session, AGENT_DEVICE_
     AGENT_DEVICE_IOS_RUNNER_IDLE_STOP_MS="1", AGENT_DEVICE_DAEMON_IDLE_TIMEOUT_MS="1000")
 def agent(*arguments):
     subprocess.run(["agent-device", *arguments, "--session", session], env=agent_environment, check=True, timeout=90)
-if args.touch:
-    try:
-        agent("open", args.bundle, "--platform", "ios", "--device", args.agent_device or args.device)
-    except BaseException:
-        subprocess.run(["agent-device", "close", "--session", session], env=agent_environment, check=False)
-        raise
-video = None if args.no_video else subprocess.Popen(["xcrun", "simctl", "io", args.device, "recordVideo", str(args.output.with_suffix(".mp4"))], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+video = None
 try:
+    if args.touch:
+        agent("open", args.bundle, "--platform", "ios", "--device", args.agent_device or args.device)
+    if not args.no_video:
+        video = subprocess.Popen(["xcrun", "simctl", "io", args.device, "recordVideo", str(args.output.with_suffix(".mp4"))], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
     launch = simctl("launch", "--terminate-running-process", args.device, args.bundle, env=environment)
     pid = int(launch.rsplit(":", 1)[1])
     deadline = time.monotonic() + 60
@@ -73,10 +71,18 @@ try:
         simctl("io", args.device, "screenshot", str(args.output.with_suffix(".png")))
     print(json.dumps(report))
 finally:
-    if video is not None:
-        video.send_signal(signal.SIGINT)
-        video.communicate(timeout=30)
-    if args.touch:
-        subprocess.run(["agent-device", "close", "--session", session], env=agent_environment, check=False, timeout=30)
-    subprocess.run(["xcrun", "simctl", "terminate", args.device, args.bundle], check=False, timeout=30)
-
+    try:
+        if video is not None:
+            video.send_signal(signal.SIGINT)
+            try:
+                video.communicate(timeout=30)
+            except subprocess.TimeoutExpired:
+                video.kill()
+                video.communicate(timeout=5)
+                raise
+    finally:
+        try:
+            if args.touch:
+                subprocess.run(["agent-device", "close", "--session", session], env=agent_environment, check=False, timeout=30)
+        finally:
+            subprocess.run(["xcrun", "simctl", "terminate", args.device, args.bundle], check=False, timeout=30)
