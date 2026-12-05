@@ -13,6 +13,8 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
 
   private let tabBarController = UITabBarController()
   private let delegate = TabBarControllerDelegate()
+  private var originalAppearance = UITabBarAppearance()
+  private var originalScrollEdgeAppearance: UITabBarAppearance?
   private var screens: [HybridNavigationScreen] = []
   private var listeners: [UUID: any Callback<Double, Void>] = [:]
 
@@ -20,8 +22,47 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
     didSet { updateSelection() }
   }
 
+  var colors: TabBarColors? {
+    didSet { updateColors() }
+  }
+
+  private func updateColors() {
+    func color(_ value: Double?) -> UIColor? {
+      guard let value, let rgba = UInt32(exactly: value) else { return nil }
+      return UIColor(rgba: rgba)
+    }
+    let bar = tabBarController.tabBar
+    bar.tintColor = color(colors?.activeTint)
+    bar.unselectedItemTintColor = color(colors?.inactiveTint)
+    if colors?.background != nil || colors?.activeTint != nil || colors?.inactiveTint != nil {
+      let appearance = UITabBarAppearance(barAppearance: originalAppearance)
+      if let background = color(colors?.background) { appearance.backgroundColor = background }
+      for item in [appearance.stackedLayoutAppearance, appearance.inlineLayoutAppearance, appearance.compactInlineLayoutAppearance] {
+        if let inactive = color(colors?.inactiveTint) {
+          item.normal.iconColor = inactive
+          var attributes = item.normal.titleTextAttributes
+          attributes[.foregroundColor] = inactive
+          item.normal.titleTextAttributes = attributes
+        }
+        if let active = color(colors?.activeTint) {
+          item.selected.iconColor = active
+          var attributes = item.selected.titleTextAttributes
+          attributes[.foregroundColor] = active
+          item.selected.titleTextAttributes = attributes
+        }
+      }
+      bar.standardAppearance = appearance
+      bar.scrollEdgeAppearance = appearance
+    } else {
+      bar.standardAppearance = originalAppearance
+      bar.scrollEdgeAppearance = originalScrollEdgeAppearance
+    }
+  }
+
   override init() throws {
     try super.init()
+    originalAppearance = tabBarController.tabBar.standardAppearance
+    originalScrollEdgeAppearance = tabBarController.tabBar.scrollEdgeAppearance
     tabBarController.delegate = delegate
     delegate.onDidSelect = { [weak self] controller in self?.didSelect(controller) }
   }
@@ -33,6 +74,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
     tabBarController.view.autoresizingMask = [.flexibleWidth, .flexibleHeight]
     view.addSubview(tabBarController.view)
     tabBarController.didMove(toParent: parentController)
+    updateColors()
   }
 
   func removeFromParent() throws {
@@ -83,6 +125,7 @@ final class HybridNavigationTabs: HybridNavigationTabsSpec {
   private func updateControllers() {
     let controllers = screens.map { $0.viewController.viewController }
     tabBarController.setViewControllers(controllers, animated: false)
+    updateColors()
     updateSelection()
   }
 
