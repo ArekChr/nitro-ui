@@ -12,7 +12,8 @@ import { devServerPort } from './config'
 import type { BuildError, Connected, DevMenuCommand, Update } from './protocol'
 import { startTerminal } from './terminal'
 import { refreshPlugin } from './refreshPlugin'
-import { basename, dirname, resolve } from 'node:path'
+import { basename, dirname, isAbsolute, resolve } from 'node:path'
+import { readdirSync } from 'node:fs'
 import { parseArgs } from 'node:util'
 import { SourceMaps } from './sourceMaps'
 
@@ -68,12 +69,48 @@ const clientRuntime: Plugin = {
   },
 }
 
+function directoryEntries(directory: string): Set<string> | undefined {
+  try {
+    return new Set(readdirSync(directory))
+  } catch (error) {
+    if (error instanceof Error && 'code' in error && (error.code === 'ENOENT' || error.code === 'ENOTDIR')) return undefined
+    throw error
+  }
+}
+
 const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
-  const engine = await dev({
+  const directories = new Map<string, Set<string>>()
+  let reloadAfterResolutionChange = false
+  const resolutionChanges: Plugin = {
+    name: 'resolution-changes',
+    buildEnd() {
+      for (const id of this.getModuleIds()) {
+        if (isAbsolute(id) === false) continue
+        const directory = dirname(id)
+        if (directories.has(directory) === true) continue
+        const entries = directoryEntries(directory)
+        if (entries === undefined) continue
+        directories.set(directory, entries)
+        this.addWatchFile(directory)
+      }
+    },
+    watchChange(id) {
+      const directory = directories.has(id) === true ? id : dirname(id)
+      const previous = directories.get(directory)
+      if (previous === undefined) return
+      const next = directoryEntries(directory) ?? new Set<string>()
+      if (next.size === previous.size && [...next].every((name) => previous.has(name))) return
+      directories.set(directory, next)
+      // HMR keeps resolved import targets when a preferred sibling is added or removed.
+      reloadAfterResolutionChange = true
+      engine.triggerFullBuild()
+    },
+  }
+  const engine: DevEngine = await dev({
     input: entry,
     // The React Compiler runs before refreshPlugin, so Fast Refresh registers the compiled components.
     plugins: [
-      clientRuntime, appPlugins(plugins, platform, 'development'),
+      clientRuntime, resolutionChanges, appPlugins(plugins, platform, 'development'),
       inlinePlatform(platform), nativeAssets(entry, { devServer: assets }), optimizeNitroReexports(), ...compiler, refreshPlugin,
     ],
     platform: 'neutral',
@@ -115,9 +152,12 @@ const startEngine = async (platform: BundlePlatform, bundle: BundleState) => {
       const recovering = typeof bundle.code !== 'string'
       const chunk = result.output[0]
       if (chunk?.map == null) throw new Error('App bundle has no source map.')
-      bundle.code = sourceMaps.add(chunk.code, chunk.map)
-      // A failed first build needs a full bundle before HMR can work.
-      if (recovering === true) broadcast(bundle, fullReload)
+      const code = sourceMaps.add(chunk.code, chunk.map)
+      const resolutionChanged = reloadAfterResolutionChange === true && code !== bundle.code
+      reloadAfterResolutionChange = false
+      bundle.code = code
+      // A failed first build or a changed import target needs a fresh module graph.
+      if (recovering === true || resolutionChanged === true) broadcast(bundle, fullReload)
     },
     async onHmrUpdates(result) {
       if (result instanceof Error) {
