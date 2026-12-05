@@ -1,6 +1,6 @@
 # Large-title header collapse
 
-This iOS Release fixture embeds the real renderer root in a UIKit navigation controller with a large title. Its React tree has 64 rows and subscribes to `useSafeAreaInsets`. A native display link drives eight collapse/expand cycles over 384 frames, after one warmup cycle. The same pinned PerformanceAnalytics `ThreadBenchmark` implementation used by the iOS layout fixture measures main-thread CPU and elapsed time. Setup and the final settled-inset assertion are outside the timing window.
+This iOS Release fixture embeds the real renderer root in a UIKit navigation controller with a large title. Its React tree has 64 rows and subscribes to `useSafeAreaInsets`. A native display link drives eight collapse/expand cycles over 384 frames, after one warmup cycle. The same pinned PerformanceAnalytics `ThreadBenchmark` implementation used by the iOS layout fixture measures main-thread CPU and elapsed time. The final 250 ms of settling and its React commit are inside the measured window. Setup and the final settled-inset assertion are outside it.
 
 Stage the same fixture in disposable baseline and candidate checkouts, then build each example with its Release configuration and a distinct bundle identifier:
 
