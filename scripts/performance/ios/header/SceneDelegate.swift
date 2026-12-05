@@ -3,7 +3,7 @@ import NitroUIRuntime
 import UIKit
 
 // Installed only by the header benchmark staging script.
-final class SceneDelegate: NitroUISceneDelegate {
+final class SceneDelegate: NitroUISceneDelegate, UIScrollViewDelegate {
   private var displayLink: CADisplayLink?
   private var timer: ThreadBenchmark?
   private var root: UIViewController?
@@ -13,11 +13,19 @@ final class SceneDelegate: NitroUISceneDelegate {
   private var maximumTop: CGFloat = 0
   private var started = false
   private var expandedOffset: CGFloat = 0
+  private let touchDriven = ProcessInfo.processInfo.environment["NITRO_PERF_TOUCH"] == "1"
+  private var touchReady = false
+  private var drags = 0
+  private var sample = ""
+  private var stopFile: URL?
   private let warmupFrames = 48
   private let measuredFrames = 384
 
   override func sceneDidBecomeActive(_ scene: UIScene) {
     super.sceneDidBecomeActive(scene)
+    guard let sample = ProcessInfo.processInfo.environment["NITRO_PERF_SAMPLE"], UUID(uuidString: sample) != nil else { return }
+    self.sample = sample
+    stopFile = URL.documentsDirectory.appendingPathComponent("nitro-perf-finish-\(sample)")
     guard !started, let controller = window?.rootViewController else { return }
     started = true
     root = controller
@@ -72,7 +80,27 @@ final class SceneDelegate: NitroUISceneDelegate {
   @objc private func frame() {
     guard let root, let scroll else { return }
     do {
-      if step == warmupFrames { timer = try ThreadBenchmark(name: "header-collapse") }
+      if touchDriven && touchReady {
+        guard timer != nil else { return }
+        minimumTop = min(minimumTop, root.view.safeAreaInsets.top)
+        maximumTop = max(maximumTop, root.view.safeAreaInsets.top)
+        step += 1
+        if step % 6 == 0, let stopFile, FileManager.default.fileExists(atPath: stopFile.path) {
+          try finishMeasurement()
+        }
+        return
+      }
+      if step == warmupFrames {
+        if touchDriven {
+          displayLink?.invalidate()
+          displayLink = nil
+          touchReady = true
+          scroll.delegate = self
+          try Data().write(to: URL.documentsDirectory.appendingPathComponent("nitro-perf-ready-\(sample)"))
+          return
+        }
+        timer = try ThreadBenchmark(name: "header-collapse")
+      }
       let position = step % 48
       let progress = position < 24 ? CGFloat(position) / 23 : CGFloat(47 - position) / 23
       scroll.setContentOffset(CGPoint(x: 0, y: expandedOffset + progress * 100), animated: false)
@@ -83,19 +111,37 @@ final class SceneDelegate: NitroUISceneDelegate {
       }
       step += 1
       if step == warmupFrames + measuredFrames {
-        displayLink?.invalidate()
-        displayLink = nil
-        guard let timer else { throw HeaderError.missingTimer }
-        // Include the settled publication and its React commit in the measured work.
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
-          do {
-            let result = try timer.end()
-            self?.timer = nil
-            self?.finish(result: result)
-          } catch { self?.finish(error: String(describing: error)) }
-        }
+        try finishMeasurement()
       }
     } catch { finish(error: String(describing: error)) }
+  }
+
+  func scrollViewWillBeginDragging(_ scrollView: UIScrollView) {
+    guard touchDriven && touchReady else { return }
+    drags += 1
+    guard timer == nil else { return }
+    do {
+      timer = try ThreadBenchmark(name: "header-collapse")
+      step = 0
+      let link = CADisplayLink(target: self, selector: #selector(frame))
+      link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
+      displayLink = link
+      link.add(to: .main, forMode: .common)
+    } catch { finish(error: String(describing: error)) }
+  }
+
+  private func finishMeasurement() throws {
+    displayLink?.invalidate()
+    displayLink = nil
+    guard let timer else { throw HeaderError.missingTimer }
+    // Include the settled publication and its React commit in the measured work.
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
+      do {
+        let result = try timer.end()
+        self?.timer = nil
+        self?.finish(result: result)
+      } catch { self?.finish(error: String(describing: error)) }
+    }
   }
 
   private func finish(result: ThreadBenchmarkResult? = nil, error: String? = nil) {
@@ -116,7 +162,9 @@ final class SceneDelegate: NitroUISceneDelegate {
       report["threadId"] = result.threadId
       report["metrics"] = ["elapsedNs": Int64((result.elapsedMs * 1_000_000).rounded()), "threadCpuNs": Int64((result.threadCpuMs * 1_000_000).rounded())]
       report["countersAvailable"] = result.countersAvailable
-      report["frames"] = measuredFrames
+      report["frames"] = touchDriven ? step : measuredFrames
+      report["touchDriven"] = touchDriven
+      report["drags"] = drags
       report["rows"] = 64
       if let scroll {
         report["scrollHeight"] = scroll.bounds.height
