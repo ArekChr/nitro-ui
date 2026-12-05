@@ -12,6 +12,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("device")
 parser.add_argument("bundle")
 parser.add_argument("output", type=Path)
+parser.add_argument("--no-video", action="store_true", help="Skip recordings and screenshots during paired repetitions")
 parser.add_argument("--touch", action="store_true", help="Drive eight real native drags with agent-device")
 parser.add_argument("--agent-device", help="Agent simulator name, defaulting to its UDID")
 args = parser.parse_args()
@@ -33,7 +34,7 @@ if args.touch:
     except BaseException:
         subprocess.run(["agent-device", "close", "--session", session], env=agent_environment, check=False)
         raise
-video = subprocess.Popen(["xcrun", "simctl", "io", args.device, "recordVideo", str(args.output.with_suffix(".mp4"))], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
+video = None if args.no_video else subprocess.Popen(["xcrun", "simctl", "io", args.device, "recordVideo", str(args.output.with_suffix(".mp4"))], stdout=subprocess.DEVNULL, stderr=subprocess.PIPE)
 try:
     launch = simctl("launch", "--terminate-running-process", args.device, args.bundle, env=environment)
     pid = int(launch.rsplit(":", 1)[1])
@@ -68,11 +69,13 @@ try:
     for name in ("elapsedNs", "threadCpuNs"):
         if type(report["metrics"][name]) is not int or report["metrics"][name] <= 0:
             raise ValueError(f"Invalid timing: {report}")
-    simctl("io", args.device, "screenshot", str(args.output.with_suffix(".png")))
+    if not args.no_video:
+        simctl("io", args.device, "screenshot", str(args.output.with_suffix(".png")))
     print(json.dumps(report))
 finally:
-    video.send_signal(signal.SIGINT)
-    video.communicate(timeout=30)
+    if video is not None:
+        video.send_signal(signal.SIGINT)
+        video.communicate(timeout=30)
     if args.touch:
         subprocess.run(["agent-device", "close", "--session", session], env=agent_environment, check=False, timeout=30)
     subprocess.run(["xcrun", "simctl", "terminate", args.device, args.bundle], check=False, timeout=30)
