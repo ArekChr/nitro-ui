@@ -1,4 +1,6 @@
 import { useCallback, useContext, useMemo, useState, type ReactNode } from 'react'
+import { useOnScroll } from '../../hooks/useOnScroll'
+import type { ScrollEvent } from '../../specs/ScrollEvent'
 import { RendererContext } from '../../contexts/RendererContext'
 import { RootLayoutContext } from '../../contexts/RootLayoutContext'
 import type { RefreshControl } from '../RefreshControl'
@@ -57,6 +59,8 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
    * Missing edges default to zero. Include safe-area insets here if the list extends into them.
    */
   contentPadding?: Partial<EdgeInsets>
+  /** Called when the native content offset changes. */
+  onScroll?: (event: ScrollEvent) => void
   /** Enables native pull-to-refresh on vertical lists. Removing it disables the gesture. */
   refreshControl?: RefreshControl
   /** Shows the vertical scroll indicator. Defaults to true; removing the prop restores it. */
@@ -99,7 +103,8 @@ export function List<Types>(props: ListProps<Types>) {
 function ListInstance<Types>(props: ListProps<Types>) {
   // The React Compiler skips this component, because it changes the slots Map in place.
   'use no memo'
-  const { dataSource, renderers, anchorItem, horizontal = false, layout, ...viewProps } = props
+  const { dataSource, renderers, anchorItem, horizontal = false, onScroll, layout, ...viewProps } = props
+  const listRef = useOnScroll<ListView>(onScroll)
   const contextRenderer = useContext(RendererContext)
   if (contextRenderer === undefined) {
     throw new Error('List must be used inside a NitroUI root.')
@@ -111,6 +116,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
   const [, setRevision] = useState(0)
 
   const attachList = useCallback((view: ListView | null) => {
+    listRef.current = view
     if (view === null) {
       return
     }
@@ -255,6 +261,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
     const snapshot = dataSource.getSnapshot()
     apply(snapshot)
     return () => {
+      listRef.current = null
       connected = false
       unsubscribe()
       pending = undefined
@@ -262,7 +269,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
       list.clearDataSource()
       slots.clear()
     }
-  }, [dataSource, renderer, slots])
+  }, [dataSource, renderer, slots, listRef])
 
   const portals: ReactNode[] = []
   for (const slot of slots.values()) {

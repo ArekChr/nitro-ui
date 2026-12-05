@@ -33,6 +33,10 @@ export function NoteBody({ paragraphs }: { paragraphs: Paragraph[] }) {
 
 Place a header or toolbar beside the `ScrollView` in the outer layout to keep it fixed. Put it inside `ScrollViewContent` if it should scroll away with the page.
 
+## Read the scroll offset
+
+Pass an optional `onScroll` callback to read the viewport position as it moves. Its `ScrollEvent` contains `contentOffset.x` and `contentOffset.y` in logical points. UIKit can report negative offsets during a bounce.
+
 ## Hide the scroll indicators
 
 Both scroll indicators show by default. Set `showsVerticalScrollIndicator` or `showsHorizontalScrollIndicator` to `false` to hide one, for example on a short page where the indicator only adds noise.
@@ -64,6 +68,7 @@ Use this layout for an article, form, or short collection where you want every c
 | Prop | Type | Use |
 | --- | --- | --- |
 | `children` | `ReactNode` | A single `ScrollViewContent` containing the scrollable children. |
+| `onScroll` | `(event: ScrollEvent) => void` | Called when the content offset changes. Read `event.contentOffset.x` and `event.contentOffset.y` in points. |
 | `showsVerticalScrollIndicator` | `boolean` | Show the vertical scroll indicator. Defaults to `true`. |
 | `showsHorizontalScrollIndicator` | `boolean` | Show the horizontal scroll indicator. Defaults to `true`. |
 | `contentInsetAdjustmentBehavior` | `ContentInsetAdjustmentBehavior` | On iOS, use `automatic` (default), `scrollableAxes`, `never`, or `always` to control safe-area adjustment. |
