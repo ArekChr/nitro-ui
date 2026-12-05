@@ -183,11 +183,12 @@ function measure(before: Snapshot, after: Snapshot, timings: z.infer<typeof timi
 }
 
 const measuredScenarioNames = ['mount', 'update', 'android-view-layout', 'image-cache-rebind', 'list-equivalent-update'] as const
-const scenarioNames = [...measuredScenarioNames, 'text-input', 'scroll'] as const
+const photoActions = ['images', 'hardware-images'] as const
+const scenarioNames = [...measuredScenarioNames, 'text-input', 'scroll', ...photoActions] as const
 type ScenarioName = typeof scenarioNames[number]
 type SdkWindow = z.infer<typeof recordedWindow>
 type NativeInteraction = Awaited<ReturnType<typeof driveInteraction>>
-type ScenarioReading = { window: SdkWindow, frames?: NativeInteraction['frames'] }
+type ScenarioReading = { window: SdkWindow, frames?: NativeInteraction['frames'], readings?: NativeInteraction['readings'] }
 const scenarios: Partial<Record<ScenarioName, ScenarioReading>> = {}
 let nextScenario = 0
 
@@ -208,6 +209,7 @@ function suiteMetrics() {
     else if (name === 'android-view-layout') key = 'androidViewLayout'
     else if (name === 'image-cache-rebind') key = 'imageCacheRebind'
     else if (name === 'list-equivalent-update') key = 'listEquivalentUpdate'
+    else if (name === 'hardware-images') key = 'hardwareImages'
     else key = name
     const window = sample.window
     if (window.enabledNs !== window.runningNs) throw new Error(`Incomplete hardware counter coverage for ${name}`)
@@ -223,6 +225,9 @@ function suiteMetrics() {
       metrics[key + 'TotalFrameTimeMs'] = frames.totalFrameTimeMs
       metrics[key + 'DeadlineOverrunMs'] = frames.deadlineOverrunMs
       metrics[key + 'JankPct'] = 100 * frames.jankyFrames / frames.totalFrames
+    }
+    for (const [reading, value] of Object.entries(sample.readings ?? {})) {
+      metrics[key + reading.charAt(0).toUpperCase() + reading.slice(1)] = value
     }
   }
   return metrics
@@ -285,11 +290,19 @@ const receiver = Bun.serve({
           break
         }
         case '/drive': {
-          const request = base.extend({ action: z.enum(['text-input', 'scroll']) }).parse(json)
+          const request = base.extend({ action: z.enum(['text-input', 'scroll', ...photoActions]) }).parse(json)
           beginScenario(request.action)
           const record = await driveInteraction(adb, applicationId, request.action)
           const window = recordedWindow.parse(record.window)
-          scenarios[request.action] = { window: window, frames: record.frames }
+          scenarios[request.action] = { window: window, frames: record.frames, readings: record.readings }
+          break
+        }
+        case '/verify-photos': {
+          const request = base.extend({ action: z.enum(photoActions), hardwareBitmaps: z.number().int().nonnegative() }).parse(json)
+          const shown = scenarios[request.action]?.readings?.hardwareBitmaps
+          if (shown !== request.hardwareBitmaps) {
+            throw new Error(`Expected ${request.hardwareBitmaps} photos in graphics memory for ${request.action}, the image views show ${shown}`)
+          }
           break
         }
         case '/complete': {
