@@ -83,6 +83,10 @@ abstract class HybridLabelSpec: HybridViewSpec() {
 
   @get:DoNotStrip
   @get:Keep
+  abstract val iosRenderer: IOSTextRenderer
+
+  @get:DoNotStrip
+  @get:Keep
   abstract val lineCount: Double
 
   // Methods
@@ -118,7 +122,7 @@ abstract class HybridLabelSpec: HybridViewSpec() {
 
     // Static Methods
     /** Creates an instance for JavaScript's `new Label(...)`. */
-    fun constructor(): HybridLabel
+    fun constructor(iosRenderer: IOSTextRenderer?): HybridLabel
   }
 
   protected companion object Bridge {
@@ -131,8 +135,8 @@ abstract class HybridLabelSpec: HybridViewSpec() {
     @JvmStatic
     @DoNotStrip
     @Keep
-    private fun constructor_cxx(): HybridLabelSpec {
-      return HybridLabel.constructor()
+    private fun constructor_cxx(iosRenderer: IOSTextRenderer?): HybridLabelSpec {
+      return HybridLabel.constructor(iosRenderer)
     }
   }
 }

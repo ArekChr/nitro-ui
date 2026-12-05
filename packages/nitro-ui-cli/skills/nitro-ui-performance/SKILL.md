@@ -23,6 +23,22 @@ The prop is off by default because it trades memory against CPU time, and the re
 
 Leave it off for views that native code renders into a `Bitmap` through a software canvas, for example a snapshot library that calls `View.draw`. Drawing a hardware bitmap there throws. The prop affects view-sized decodes of at least 128 × 128 px from an `ImageLoader` on Android 10 and later. `decodeSize="original"`, the `center` resize mode and already loaded `Image` objects keep their pixels on the heap. iOS ignores it.
 
+## Draw one-line text with Core Text on iOS
+
+On iOS, `Text` measures and draws with a `UILabel` by default. For text that stays on one line, set `numberOfLines={1}` and `iosRenderer="core-text"`. The line is shaped once with Core Text, measured from that shape, and drawn directly. Layout runs again only when the line's size changes.
+
+```tsx
+<Text fontSize={12} fontWeight="medium" numberOfLines={1} iosRenderer="core-text">
+  {price.toFixed(2)}
+</Text>
+```
+
+Apply it to every `Text` that never wraps. It matters most where text changes often or many labels are visible, such as prices, counters, timers, and list rows. `core-text` accepts the same props as the default renderer and requires `numberOfLines={1}`. Android ignores the prop.
+
+The drawn line keeps a full-color bitmap, where the default label keeps a smaller single-channel one. That costs about 30 KB more memory for each small text on screen, or about 25 MB for 800 of them. Check the memory footprint before switching a screen that shows hundreds of labels at once.
+
+Development builds on iOS log a `[Text]` warning that names each component whose `Text` could switch. For text that has to wrap, set `iosRenderer="label"` to keep the default renderer and silence the warning.
+
 ## Keep list rows cheap to bind and draw
 
 On iOS, binding a recycled cell calls its React row renderer synchronously on the main thread. A fast fling can expose several new items in one frame. At 120 Hz the entire frame has about 8.3 ms for binding, layout, and display work. Reuse date and number formatters, prepare expensive derived values when their inputs change, and build menus when the user opens them. A memoized row still has to render when the cell receives a different item.

@@ -203,6 +203,8 @@ mock.module('../src/hybrids', () => ({
   Label: FakeLabel,
 }))
 mock.module('../src/specs/ListView.nitro', () => ({ ListView: FakeListView }))
+// The renderer reads Platform for the iOS-only Text renderer hint. Loading the real module needs native Nitro Modules.
+mock.module('nitro-ui-core', () => ({ Platform: { OS: 'android' } }))
 const { createNitroRenderer } = await import('../src/NitroRendererHostConfig')
 const { RendererContext } = await import('../src/contexts/RendererContext')
 const { Text } = await import('../src/components/Text')

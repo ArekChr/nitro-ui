@@ -14,7 +14,12 @@ import android.widget.TextView
 import kotlin.math.ceil
 
 class HybridLabel
-private constructor(private val label: ParagraphTextView, override val nativeState: ViewState) :
+private constructor(
+  private val label: ParagraphTextView,
+  override val nativeState: ViewState,
+  // Only iOS uses this.
+  override val iosRenderer: IOSTextRenderer,
+) :
   HybridLabelSpec(), NativeView, ViewOperations by nativeState, ActivityAttachment {
   init {
     nativeState.bind(this)
@@ -169,7 +174,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
     }
 
   companion object : HybridLabelSpec.Companion {
-    override fun constructor(): HybridLabel {
+    override fun constructor(iosRenderer: IOSTextRenderer?): HybridLabel {
       val label = ParagraphTextView(AndroidHost.context)
       label.setTextColor(Color.BLACK)
       label.textSize = 17f
@@ -177,7 +182,7 @@ private constructor(private val label: ParagraphTextView, override val nativeSta
       label.ellipsize = TextUtils.TruncateAt.END
       val measure = textMeasure(label)
       val state = ViewState(label, measure)
-      return HybridLabel(label, state)
+      return HybridLabel(label, state, iosRenderer ?: IOSTextRenderer.LABEL)
     }
   }
 }

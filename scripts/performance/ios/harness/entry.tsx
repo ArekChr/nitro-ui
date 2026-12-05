@@ -8,6 +8,7 @@ import { execute, serializeError } from '../../../../packages/nitro-ui-harness/s
 import { cleanup, HarnessRoot } from '../../../../packages/nitro-ui-harness/src/render'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
 import { prepareMount, prepareUpdate } from './render'
+import { prepareTextUpdate } from './text'
 
 async function send(report: unknown) {
   const body = JSON.stringify(report)
@@ -21,11 +22,15 @@ async function run() {
   }
   const collected = resetCollection()
   const windows: ThreadBenchmarkResult[] = []
-  for (const [name, prepare] of [
+  const workloads = [
     ['mount', prepareMount],
     ['update', prepareUpdate],
     ['list-equivalent-update', prepareListEquivalentUpdate],
-  ] as const) {
+    // The same text updates with each iOS renderer, so one launch shows what core-text saves.
+    ['text-update-label', () => prepareTextUpdate('label')],
+    ['text-update-core-text', () => prepareTextUpdate('core-text')],
+  ] as const
+  for (const [name, prepare] of workloads) {
     it(name, async () => {
       const scenario = await prepare()
       const timer = new ThreadBenchmark(name)
