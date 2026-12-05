@@ -25,7 +25,7 @@ Imported images and fonts become native resources during the build. To open a re
 
 Release builds emit a source map for the application Hermes bytecode:
 
-- Android: `app/build/generated/nitroUI/sourcemaps/<variant>/main.hbc.map`.
+- Android: `.nitro/android/runtime-build/generated/nitroUI/sourcemaps/<variant>/main.hbc.map` (relative to the app root).
 - iOS: `main.hbc.map` in Xcode's `DERIVED_FILE_DIR` for the app target.
 
 The map composes Hermes bytecode offsets with the original application sources and includes source content and Hermes function offsets. Framework code compiled to native code still needs the platform's native debug symbols.
