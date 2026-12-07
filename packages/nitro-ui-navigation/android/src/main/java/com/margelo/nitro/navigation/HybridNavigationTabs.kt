@@ -47,7 +47,7 @@ private constructor(
       val normal = intArrayOf(android.R.attr.state_enabled, -android.R.attr.state_checked)
       val fallback = MaterialColors.getColor(bar, com.google.android.material.R.attr.colorOnSurface)
       fun color(state: IntArray) = default?.getColorForState(state, default.defaultColor) ?: fallback
-      return ColorStateList(arrayOf(disabled, checked, intArrayOf()), intArrayOf(color(disabled), active ?: color(checked), inactive ?: color(normal)))
+      return ColorStateList(arrayOf(disabled, checked, normal), intArrayOf(color(disabled), active ?: color(checked), inactive ?: color(normal)))
     }
     bar.itemIconTintList = tint(defaultIconTint)
     bar.itemTextColor = tint(defaultTextTint)
