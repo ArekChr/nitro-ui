@@ -97,6 +97,14 @@ async function publishFrameworkSource(unit: string, destination: string) {
   }
 }
 
+/**
+ * Find the chunk that holds a one-based line of the assembled application script.
+ * Chunk start lines are zero-based, so a chunk starting at line `n` owns one-based lines from `n + 1`.
+ */
+export function chunkAt<Chunk extends { line: number }>(chunks: Chunk[], line: number) {
+  return chunks.findLast((chunk) => chunk.line < line)
+}
+
 async function writeSourceMap(hermesPath: string, appMaps: Awaited<ReturnType<typeof splitStaticFramework>>['appMaps'], destination: string, file: string) {
   const raw = await readFile(hermesPath, 'utf8')
   const metadata: unknown = JSON.parse(raw)
@@ -110,8 +118,7 @@ async function writeSourceMap(hermesPath: string, appMaps: Awaited<ReturnType<ty
       result.addMapping({ generated: generated })
       return
     }
-    const line = mapping.originalLine
-    const chunk = chunks.findLast((chunk) => chunk.line < line)
+    const chunk = chunkAt(chunks, mapping.originalLine)
     const original = chunk?.map.originalPositionFor({ line: mapping.originalLine - chunk.line, column: mapping.originalColumn })
     if (original === undefined || original.source === null || original.line === null || original.column === null) {
       result.addMapping({ generated: generated })
