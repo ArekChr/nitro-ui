@@ -1,1 +1,1 @@
-export { Linking } from './specs/Linking.nitro'
+export { Linking, type URLEvent, type ListenerSubscription } from './Linking'

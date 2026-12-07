@@ -10,6 +10,7 @@ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor Ru
     _ application: UIApplication,
     didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?
   ) -> Bool {
+    NitroUIHostEvents.didFinishLaunching(options: launchOptions)
     if let devLoader = Self.devLoader {
       devLoader.showLauncher { [weak self] in self?.mountRoots() }
     } else {
@@ -24,6 +25,31 @@ open class NitroUIAppDelegate: UIResponder, UIApplicationDelegate, @MainActor Ru
     options: UIScene.ConnectionOptions
   ) -> UISceneConfiguration {
     return UISceneConfiguration(name: "Default Configuration", sessionRole: connectingSceneSession.role)
+  }
+
+  open func application(
+    _ application: UIApplication,
+    open url: URL,
+    options: [UIApplication.OpenURLOptionsKey: Any] = [:]
+  ) -> Bool {
+    guard Bundle.main.object(forInfoDictionaryKey: "UIApplicationSceneManifest") == nil else {
+      return false
+    }
+    NitroUIHostEvents.open(url)
+    return true
+  }
+
+  open func application(
+    _ application: UIApplication,
+    continue userActivity: NSUserActivity,
+    restorationHandler: @escaping ([any UIUserActivityRestoring]?) -> Void
+  ) -> Bool {
+    guard Bundle.main.object(forInfoDictionaryKey: "UIApplicationSceneManifest") == nil else {
+      return false
+    }
+    NitroUIHostEvents.continue(userActivity)
+    // Only web activities, such as universal links, are handled; others keep their default handling.
+    return userActivity.activityType == NSUserActivityTypeBrowsingWeb
   }
 
   open func applicationDidReceiveMemoryWarning(_ application: UIApplication) {

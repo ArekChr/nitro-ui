@@ -1,6 +1,7 @@
 package com.margelo.nitroui.runtime
 
 import android.content.ComponentCallbacks2
+import android.content.Intent
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -87,7 +88,13 @@ open class NitroActivity : AppCompatActivity() {
     start()
   }
 
+  override fun onNewIntent(intent: Intent) {
+    super.onNewIntent(intent)
+    for (initializer in activityInitializers) initializer.onNewIntent(this, intent)
+  }
+
   override fun onDestroy() {
+    for (initializer in activityInitializers) initializer.onDestroy(this)
     session.runtime?.setActive(false)
     super.onDestroy()
     AndroidHost.detach(this, isChangingConfigurations)

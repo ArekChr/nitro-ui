@@ -11,11 +11,20 @@ open class NitroUISceneDelegate: UIResponder, UIWindowSceneDelegate {
     options connectionOptions: UIScene.ConnectionOptions
   ) {
     guard let windowScene = scene as? UIWindowScene else { return }
+    NitroUIHostEvents.sceneWillConnect(options: connectionOptions)
     NitroUIAppDelegate.devLoader?.bind(to: windowScene)
     // A dev loader runs the JavaScript after the scene connects, and mounts it once it has.
     if NitroUIAppDelegate.devLoader == nil || RegisterRootCallback.isRegistered {
       mountRoot(in: windowScene)
     }
+  }
+
+  open func scene(_ scene: UIScene, openURLContexts contexts: Set<UIOpenURLContext>) {
+    if let url = contexts.first?.url { NitroUIHostEvents.open(url) }
+  }
+
+  open func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    NitroUIHostEvents.continue(userActivity)
   }
 
   open func sceneDidBecomeActive(_ scene: UIScene) {
