@@ -86,4 +86,4 @@ A local M2 Pro run compared `main` at `242177f76` with native layout requests ([
 
 ## Large-title header collapse
 
-The [header fixture](header/README.md) runs the real Release renderer in a UIKit large-title navigation controller. It measures 384 native scroll frames with a React safe-area subscriber and includes the final settled publication. It uses the same pinned `ThreadBenchmark` implementation as the layout fixture and reports main-thread CPU, elapsed time and the rendered inset. Run the identical workload against baseline and candidate; one sample per build is descriptive, not a regression estimate.
+The [header fixture](header/README.md) runs the real Release renderer in a UIKit large-title navigation controller. It measures 384 native scroll frames with a React safe-area subscriber and includes 250 ms of settling. It uses the same pinned `ThreadBenchmark` implementation as the layout fixture and reports main-thread CPU, elapsed time and the rendered inset. Run the identical workload against baseline and candidate; one sample per build is descriptive, not a regression estimate.

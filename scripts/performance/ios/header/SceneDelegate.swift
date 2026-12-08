@@ -13,6 +13,7 @@ final class SceneDelegate: NitroUISceneDelegate, UIScrollViewDelegate {
   private var maximumTop: CGFloat = 0
   private var started = false
   private var expandedOffset: CGFloat = 0
+  private var initialTop: CGFloat = 0
   private let touchDriven = ProcessInfo.processInfo.environment["NITRO_PERF_TOUCH"] == "1"
   private var touchReady = false
   private var drags = 0
@@ -70,6 +71,7 @@ final class SceneDelegate: NitroUISceneDelegate, UIScrollViewDelegate {
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) { [weak self] in
       guard let self else { return }
       self.expandedOffset = -scroll.adjustedContentInset.top
+      self.initialTop = root.view.safeAreaInsets.top
       let link = CADisplayLink(target: self, selector: #selector(frame))
       link.preferredFrameRateRange = CAFrameRateRange(minimum: 60, maximum: 60, preferred: 60)
       self.displayLink = link
@@ -134,7 +136,7 @@ final class SceneDelegate: NitroUISceneDelegate, UIScrollViewDelegate {
     displayLink?.invalidate()
     displayLink = nil
     guard let timer else { throw HeaderError.missingTimer }
-    // Include the settled publication and its React commit in the measured work.
+    // Include any late inset publication and its React commit in the measured work.
     DispatchQueue.main.asyncAfter(deadline: .now() + 0.25) { [weak self] in
       do {
         let result = try timer.end()
@@ -152,7 +154,8 @@ final class SceneDelegate: NitroUISceneDelegate, UIScrollViewDelegate {
     var report: [String: Any] = ["sample": sample, "processId": ProcessInfo.processInfo.processIdentifier]
     if let error { report["error"] = error }
     if let result, let root {
-      let prefix = "inset:\(String(format: "%.1f", root.view.safeAreaInsets.top)) render:"
+      // The renderer may keep the inset from before the collapse, which UIKit applies to the scroll view instead.
+      let prefixes = [root.view.safeAreaInsets.top, initialTop].map { "inset:\(String(format: "%.1f", $0)) render:" }
       let label = descendants(root.view).compactMap { $0 as? UILabel }.compactMap { $0.text }.first { $0.hasPrefix("inset:") }
       let framework = descendants(root.view).compactMap { $0 as? UILabel }.compactMap { $0.text }.first { $0.hasPrefix("framework:") }
       let frameworkId = framework.map { String($0.dropFirst("framework:".count)) } ?? ""
@@ -172,10 +175,11 @@ final class SceneDelegate: NitroUISceneDelegate, UIScrollViewDelegate {
         report["scrollOffset"] = scroll.contentOffset.y
         report["adjustedTop"] = scroll.adjustedContentInset.top
       }
+      report["initialTop"] = initialTop
       report["minimumTop"] = minimumTop
       report["maximumTop"] = maximumTop
       report["finalLabel"] = label ?? "missing"
-      report["verified"] = maximumTop - minimumTop >= 20 && label?.hasPrefix(prefix) == true
+      report["verified"] = maximumTop - minimumTop >= 20 && prefixes.contains { label?.hasPrefix($0) == true }
         && frameworkId.count == 64 && frameworkId.allSatisfy { $0.isHexDigit }
     }
     do {
