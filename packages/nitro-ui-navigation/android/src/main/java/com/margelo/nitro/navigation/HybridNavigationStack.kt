@@ -384,9 +384,9 @@ private constructor(
     fragment.wrapContent = null
   }
 
-  // The first screen is always a card, so a modal always has a screen to cover.
+  // The first screen is always a card, so a modal always has a screen to cover. A full-screen modal is a card here.
   private fun cards() =
-    screens.filter { it === screens.first() || it.presentation == ScreenPresentation.CARD }
+    screens.filter { it === screens.first() || it.presentation != ScreenPresentation.MODAL }
 
   private fun updateScreenHeaders(cards: List<HybridNavigationScreen>) {
     cards.forEachIndexed { index, screen -> updateScreenHeader(index, screen, index == cards.lastIndex) }

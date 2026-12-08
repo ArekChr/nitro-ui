@@ -123,7 +123,7 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
   private func updateModals(animated: Bool) {
     // UIKit can't open a sheet while one is closing, so changes that come in meanwhile run once it's closed.
     if isClosingModals { return }
-    let modals = screens.filter { $0 !== screens.first && $0.presentation == .modal }
+    let modals = screens.filter { $0 !== screens.first && $0.presentation != .card }
     // Sheets stack, so only the open ones that match from the bottom can stay.
     var kept = 0
     for modal in presentedModals {
@@ -149,9 +149,12 @@ final class HybridNavigationStack: HybridNavigationStackSpec {
       let controller = UINavigationController(rootViewController: screen.viewController.viewController)
       controller.setNavigationBarHidden(!screen.headerShown, animated: false)
       controller.presentationController?.delegate = modalDelegate
-      let sheet = controller.sheetPresentationController!
-      screen.applySheetOptions(to: sheet)
-      sheet.selectedDetentIdentifier = screen.initialSheetDetent()
+      if screen.presentation == .fullscreenmodal {
+        controller.modalPresentationStyle = .fullScreen
+      } else if let sheet = controller.sheetPresentationController {
+        screen.applySheetOptions(to: sheet)
+        sheet.selectedDetentIdentifier = screen.initialSheetDetent()
+      }
       let presenter = presentedModals.last?.controller ?? navigationController
       presenter.present(controller, animated: animated && screen === added.last)
       presentedModals.append((screen, controller))

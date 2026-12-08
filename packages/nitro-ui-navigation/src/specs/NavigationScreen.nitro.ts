@@ -7,8 +7,8 @@ export * from '#nitro/NavigationScreen'
 /** An image shown in the native tab bar. */
 export type TabBarImage = Image | ImageLoader
 
-/** How a stack shows a screen: pushed onto it, or presented as a sheet over the screens below. */
-export type ScreenPresentation = 'card' | 'modal'
+/** How a stack shows a screen: pushed onto it, presented as a sheet over the screens below, or presented over the whole screen. */
+export type ScreenPresentation = 'card' | 'modal' | 'fullScreenModal'
 
 /** A React host view whose native placement is managed by the stack controller. */
 @Android({

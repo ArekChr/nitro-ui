@@ -17,7 +17,8 @@ import com.facebook.proguard.annotations.DoNotStrip
 @Keep
 enum class ScreenPresentation(@DoNotStrip @Keep val value: Int) {
   CARD(0),
-  MODAL(1);
+  MODAL(1),
+  FULLSCREENMODAL(2);
 
   /**
    * Get the String value this ScreenPresentation represents.
@@ -27,6 +28,7 @@ enum class ScreenPresentation(@DoNotStrip @Keep val value: Int) {
       when (this) {
         CARD -> "card"
         MODAL -> "modal"
+        FULLSCREENMODAL -> "fullScreenModal"
       }
 
   override fun toString(): String = stringValue
@@ -40,6 +42,7 @@ enum class ScreenPresentation(@DoNotStrip @Keep val value: Int) {
       when (value) {
         "card" -> CARD
         "modal" -> MODAL
+        "fullScreenModal" -> FULLSCREENMODAL
         else -> null
       }
   }

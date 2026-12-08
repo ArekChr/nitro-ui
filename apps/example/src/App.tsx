@@ -54,6 +54,7 @@ type Routes = {
   Platform: undefined
   Modal: undefined
   NestedModal: undefined
+  FullScreenModal: undefined
   SheetOptions: undefined
 } & ImageRoutes
 
@@ -182,6 +183,7 @@ function HomeScreen() {
           <Item text="Platform select" onTap={() => navigation.push('Platform')} />
           <Item text="Modal" onTap={() => navigation.push('Modal')} />
           <Item text="Nested modal" onTap={() => navigation.push('NestedModal')} />
+          <Item text="Full screen modal" onTap={() => navigation.push('FullScreenModal')} />
           <Item text="Sheet options" onTap={() => navigation.push('SheetOptions')} />
         </ScrollViewContent>
       </ScrollView>
@@ -246,6 +248,7 @@ function ExamplesTab() {
           />
           <Stack.Screen name="Platform" component={PlatformScreen} options={{ title: 'Platform select' }} />
           <Stack.Screen name="Modal" component={ModalScreen} options={{ presentation: 'modal' }} />
+          <Stack.Screen name="FullScreenModal" component={ModalScreen} options={{ title: 'Full screen modal', presentation: 'fullScreenModal' }} />
           <Stack.Screen name="NestedModal" component={NestedModal} options={{ presentation: 'modal', headerShown: false }} />
           <Stack.Screen
             name="SheetOptions"
