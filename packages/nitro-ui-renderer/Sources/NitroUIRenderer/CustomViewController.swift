@@ -16,9 +16,7 @@ final class CustomViewController: UIViewController {
 
   private var previousSize: CGSize?
   private var publishedSafeAreaInsets: UIEdgeInsets?
-  private var pendingSafeAreaInsets: DispatchWorkItem?
-
-  isolated deinit { pendingSafeAreaInsets?.cancel() }
+  private var publishedHeader: CollapsibleHeader?
 
   var safeAreaInsetsForReact: EdgeInsets {
     EdgeInsets(publishedSafeAreaInsets ?? view.safeAreaInsets)
@@ -48,30 +46,21 @@ final class CustomViewController: UIViewController {
 
   override func viewSafeAreaInsetsDidChange() {
     super.viewSafeAreaInsetsDidChange()
-    pendingSafeAreaInsets?.cancel()
-    pendingSafeAreaInsets = nil
     let insets = view.safeAreaInsets
-    guard publishedSafeAreaInsets != insets else { return }
-    if let previous = publishedSafeAreaInsets,
-      previous.left == insets.left, previous.right == insets.right, previous.bottom == insets.bottom,
-      let navigation = navigationController, navigation.topViewController === self,
-      !navigation.isNavigationBarHidden, view.window != nil, transitionCoordinator == nil,
-      (navigation.navigationBar.prefersLargeTitles && navigationItem.largeTitleDisplayMode != .never
-        || navigationItem.searchController != nil) {
-      // UIKit updates scroll geometry itself; React only needs the settled header inset.
-      let work = DispatchWorkItem { [weak self] in self?.publishSafeAreaInsets() }
-      pendingSafeAreaInsets = work
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1, execute: work)
-    } else {
-      publishSafeAreaInsets()
+    let header = CollapsibleHeader(self)
+    guard publishedSafeAreaInsets != insets else {
+      publishedHeader = header
+      return
     }
-  }
-
-  private func publishSafeAreaInsets() {
-    pendingSafeAreaInsets = nil
-    let insets = view.safeAreaInsets
-    guard publishedSafeAreaInsets != insets else { return }
+    if let previous = publishedSafeAreaInsets, let header, header == publishedHeader, transitionCoordinator == nil,
+      previous.left == insets.left, previous.right == insets.right, previous.bottom == insets.bottom {
+      // Only scrolling changed the top inset, by collapsing or expanding the large title or search bar.
+      // UIKit applies it through the content scroll view's adjustedContentInset. Publishing it would
+      // also change React layout, so the content size and scroll position would jump.
+      return
+    }
     publishedSafeAreaInsets = insets
+    publishedHeader = header
     safeAreaInsetsListeners.emit(EdgeInsets(insets))
   }
 
@@ -95,5 +84,30 @@ final class CustomViewController: UIViewController {
   @objc private func handleKeyCommand(_ command: UIKeyCommand) {
     guard let listener = onKeyPressedListeners[command] else { return }
     listener()
+  }
+}
+
+/// The header configuration of a navigation bar that collapses while its content scroll view scrolls.
+/// A top inset change without a change here comes from that scrolling.
+private struct CollapsibleHeader: Equatable {
+  let size: CGSize
+  let statusBarHeight: CGFloat?
+  let largeTitleDisplayMode: UINavigationItem.LargeTitleDisplayMode
+  let searchController: ObjectIdentifier?
+  let hasPrompt: Bool
+  let contentSizeCategory: UIContentSizeCategory
+
+  init?(_ controller: UIViewController) {
+    guard let navigation = controller.navigationController, navigation.topViewController === controller,
+      !navigation.isNavigationBarHidden, let window = controller.view.window else { return nil }
+    let item = controller.navigationItem
+    let largeTitle = navigation.navigationBar.prefersLargeTitles && item.largeTitleDisplayMode != .never
+    guard largeTitle || item.searchController != nil else { return nil }
+    size = controller.view.bounds.size
+    statusBarHeight = window.windowScene?.statusBarManager?.statusBarFrame.height
+    largeTitleDisplayMode = item.largeTitleDisplayMode
+    searchController = item.searchController.map(ObjectIdentifier.init)
+    hasPrompt = item.prompt != nil
+    contentSizeCategory = controller.traitCollection.preferredContentSizeCategory
   }
 }
