@@ -5,6 +5,7 @@ import { RendererContext } from '../../contexts/RendererContext'
 import { RootLayoutContext } from '../../contexts/RootLayoutContext'
 import type { RefreshControl } from '../RefreshControl'
 import type { EdgeInsets } from '../../specs/EdgeInsets'
+import type { KeyboardDismissMode } from '../../specs/KeyboardDismissMode'
 import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
 import type { ReactRoot } from '../../types/ReactRoot'
 import type { SharedViewProps } from '../View'
@@ -67,6 +68,11 @@ export interface ListProps<Types> extends Omit<SharedViewProps, 'children'> {
   showsVerticalScrollIndicator?: boolean
   /** Shows the horizontal scroll indicator. Defaults to true; removing the prop restores it. */
   showsHorizontalScrollIndicator?: boolean
+  /**
+   * Whether dragging the list dismisses the keyboard. Defaults to `none`; removing the prop restores it.
+   * Android treats `interactive` as `none`.
+   */
+  keyboardDismissMode?: KeyboardDismissMode
 }
 
 function renderItem<Types, Type extends keyof Types & string>(
