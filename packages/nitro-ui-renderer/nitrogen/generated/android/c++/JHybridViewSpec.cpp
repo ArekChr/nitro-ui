@@ -13,6 +13,7 @@
 #include <NitroUIRenderer/private/JEdgeInsets.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroUIRenderer/private/JBorderStyle.hpp>
 #include <NitroUIRenderer/private/JCorner.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
@@ -41,6 +42,7 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridProperty("opacity", &JHybridViewSpec::getOpacity, &JHybridViewSpec::setOpacity);
       clazz.registerHybridProperty("borderWidth", &JHybridViewSpec::getBorderWidth, &JHybridViewSpec::setBorderWidth);
       clazz.registerHybridProperty("borderColor", &JHybridViewSpec::getBorderColor);
+      clazz.registerHybridProperty("borderStyle", &JHybridViewSpec::getBorderStyle, &JHybridViewSpec::setBorderStyle);
       clazz.registerHybridProperty("cornerRadius", &JHybridViewSpec::getCornerRadius, &JHybridViewSpec::setCornerRadius);
       clazz.registerHybridProperty("maskedCorners", &JHybridViewSpec::getMaskedCorners, &JHybridViewSpec::setMaskedCorners);
       clazz.registerHybridProperty("cornerCurve", &JHybridViewSpec::getCornerCurve, &JHybridViewSpec::setCornerCurve);
@@ -151,6 +153,15 @@ namespace margelo::nitro::renderer {
     static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JOptional<jni::JDouble>>()>("getBorderColor");
     auto __result = __method(_javaPart);
     return __result;
+  }
+  jni::local_ref<JBorderStyle> JHybridViewSpec::getBorderStyle() {
+    static const auto __method = CxxPart::getClass()->getMethod<jni::local_ref<JBorderStyle>()>("getBorderStyle");
+    auto __result = __method(_javaPart);
+    return __result;
+  }
+  void JHybridViewSpec::setBorderStyle(const jni::local_ref<JBorderStyle>& borderStyle) {
+    static const auto __method = CxxPart::getClass()->getMethod<void(jni::alias_ref<JBorderStyle> /* borderStyle */)>("setBorderStyle");
+    __method(_javaPart, borderStyle);
   }
   jdouble JHybridViewSpec::getCornerRadius() {
     static const auto __method = CxxPart::getClass()->getMethod<jdouble()>("getCornerRadius");

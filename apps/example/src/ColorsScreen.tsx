@@ -36,6 +36,12 @@ export function ColorsScreen() {
         <Swatch label="borderColor: 'rgba(255, 99, 71, 0.8)'">
           <View style={{ borderColor: 'rgba(255, 99, 71, 0.8)', cornerRadius: 10 }} layout={{ width: 44, height: 44, borderWidth: 4 }} />
         </Swatch>
+        <Swatch label="borderStyle: 'dashed'">
+          <View style={{ borderColor: 'tomato', borderStyle: 'dashed', cornerRadius: 10 }} layout={{ width: 44, height: 44, borderWidth: 2 }} />
+        </Swatch>
+        <Swatch label="borderStyle: 'dotted'">
+          <View style={{ borderColor: 'tomato', borderStyle: 'dotted', cornerRadius: 10 }} layout={{ width: 44, height: 44, borderWidth: 2 }} />
+        </Swatch>
         <Swatch label="gradient: 'red', '#ffa500', 'hsl(240, 100%, 50%)'">
           <View
             style={{ background: { type: 'linear-gradient', colors: ['red', '#ffa500', 'hsl(240, 100%, 50%)'] }, cornerRadius: 10 }}

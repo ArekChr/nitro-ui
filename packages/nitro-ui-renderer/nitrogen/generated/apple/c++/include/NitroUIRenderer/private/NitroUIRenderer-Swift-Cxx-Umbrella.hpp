@@ -56,6 +56,7 @@
 #include <NitroUIRenderer/private/HybridWindowSceneSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/HybridViewSpec_cxx-Swift.hpp>
 #include <NitroUIRenderer/private/EdgeInsets-Swift.hpp>
+#include <NitroUIRenderer/private/BorderStyle-Swift.hpp>
 #include <NitroUIRenderer/private/Corner-Swift.hpp>
 #include <NitroModules/JSIConverter+SwiftArray.hpp>
 #include <NitroUIRenderer/private/CornerCurve-Swift.hpp>

@@ -69,6 +69,12 @@ abstract class HybridViewSpec: HybridObject() {
   @get:Keep
   @set:DoNotStrip
   @set:Keep
+  abstract var borderStyle: BorderStyle
+
+  @get:DoNotStrip
+  @get:Keep
+  @set:DoNotStrip
+  @set:Keep
   abstract var cornerRadius: Double
 
   @get:DoNotStrip

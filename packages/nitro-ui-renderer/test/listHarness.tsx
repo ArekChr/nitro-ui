@@ -1,7 +1,7 @@
 import { afterAll, beforeEach, mock } from 'bun:test'
 import type { ReactNode } from 'react'
 import type { HybridObject } from 'nitro-core'
-import type { View as NativeView, CornerCurve } from '../src/specs/View.nitro'
+import type { View as NativeView, CornerCurve, BorderStyle } from '../src/specs/View.nitro'
 import type { Corner } from '../src/specs/Corner'
 import type { Frame } from '../src/specs/Frame'
 import type { GestureRecognizer } from '../src/specs/Gestures/GestureRecognizer.nitro'
@@ -43,6 +43,7 @@ class FakeView implements NativeView {
   opacity = 1
   cornerRadius = 0
   cornerCurve: CornerCurve = 'circular'
+  borderStyle: BorderStyle = 'solid'
   maskedCorners: Corner[] = ['topLeft', 'topRight', 'bottomLeft', 'bottomRight']
   safeAreaInsets = { top: 0, right: 0, bottom: 0, left: 0 }
   translation = { x: 0, y: 0, z: 0 }

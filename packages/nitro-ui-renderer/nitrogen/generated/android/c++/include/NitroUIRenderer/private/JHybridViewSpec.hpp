@@ -19,6 +19,7 @@
 #include <NitroUIRenderer/private/JEdgeInsets.hpp>
 #include <NitroModules/JNIConverter+Primitives.hpp>
 #include <NitroModules/JSIConverter+JNIPrimitives.hpp>
+#include <NitroUIRenderer/private/JBorderStyle.hpp>
 #include <NitroUIRenderer/private/JCorner.hpp>
 #include <NitroModules/JNIConverter+Array.hpp>
 #include <NitroModules/JSIConverter+JArrayClass.hpp>
@@ -82,6 +83,8 @@ namespace margelo::nitro::renderer {
     jni::local_ref<JOptional<jni::JDouble>> getBorderWidth();
     void setBorderWidth(const jni::local_ref<JOptional<jni::JDouble>>& borderWidth);
     jni::local_ref<JOptional<jni::JDouble>> getBorderColor();
+    jni::local_ref<JBorderStyle> getBorderStyle();
+    void setBorderStyle(const jni::local_ref<JBorderStyle>& borderStyle);
     jdouble getCornerRadius();
     void setCornerRadius(jdouble cornerRadius);
     jni::local_ref<jni::JArrayClass<JCorner>> getMaskedCorners();

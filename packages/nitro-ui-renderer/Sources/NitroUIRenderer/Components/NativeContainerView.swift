@@ -8,6 +8,59 @@ final class NativeContainerView: UIView, ShadowContentHost {
   private var opaqueFill = false
   var styledContent: UIView { shadowContent ?? self }
 
+  // Core Animation can only draw a solid border. Dashes and dots are stroked by a shape layer instead, so the
+  // content layer keeps the width, which the inset-shadow geometry reads, and a clear color.
+  var borderColor: CGColor? = UIColor.black.cgColor {
+    didSet { updateBorder() }
+  }
+
+  var borderStyle: BorderStyle = .solid {
+    didSet { if borderStyle != oldValue { updateBorder() } }
+  }
+
+  private var patternedBorderLayer: CAShapeLayer?
+
+  func updateBorder() {
+    let content = styledContent.layer
+    CATransaction.begin()
+    CATransaction.setDisableActions(true)
+    defer { CATransaction.commit() }
+    let width = content.borderWidth
+    guard borderStyle != .solid, width > 0, let color = borderColor else {
+      content.borderColor = borderStyle == .solid ? borderColor : UIColor.clear.cgColor
+      patternedBorderLayer?.removeFromSuperlayer()
+      return
+    }
+    // A nil color would draw Core Animation's opaque black in the accelerated compositor.
+    content.borderColor = UIColor.clear.cgColor
+    let stroke = patternedBorderLayer ?? CAShapeLayer()
+    patternedBorderLayer = stroke
+    // Like the solid border, the stroke is drawn above the children.
+    stroke.zPosition = 1
+    stroke.frame = content.bounds
+    stroke.fillColor = nil
+    stroke.strokeColor = color
+    stroke.lineWidth = width
+    stroke.lineCap = .butt
+    let length = borderStyle == .dashed ? width * 3 : width
+    stroke.lineDashPattern = [NSNumber(value: length), NSNumber(value: length)]
+    let centerline = content.bounds.insetBy(dx: width / 2, dy: width / 2)
+    stroke.path = centerline.isEmpty ? nil : borderPath(centerline, width: width, content: content)
+    if stroke.superlayer !== content { content.addSublayer(stroke) }
+  }
+
+  private func borderPath(_ rect: CGRect, width: CGFloat, content: CALayer) -> CGPath {
+    let radius = min(max(content.cornerRadius - width / 2, 0), min(rect.width, rect.height) / 2)
+    var corners: UIRectCorner = []
+    let mask = content.maskedCorners
+    if mask.contains(.layerMinXMinYCorner) { corners.insert(.topLeft) }
+    if mask.contains(.layerMaxXMinYCorner) { corners.insert(.topRight) }
+    if mask.contains(.layerMinXMaxYCorner) { corners.insert(.bottomLeft) }
+    if mask.contains(.layerMaxXMaxYCorner) { corners.insert(.bottomRight) }
+    if radius == 0 || corners.isEmpty { return CGPath(rect: rect, transform: nil) }
+    return UIBezierPath(roundedRect: rect, byRoundingCorners: corners, cornerRadii: CGSize(width: radius, height: radius)).cgPath
+  }
+
   var requestedCornerRadius: CGFloat = 0 {
     didSet { updateCornerRadius() }
   }
@@ -132,6 +185,7 @@ final class NativeContainerView: UIView, ShadowContentHost {
     super.backgroundColor = nil
     if let gradient = backgroundGradientLayer { content.layer.insertSublayer(gradient, at: 0) }
     shadowContent = content
+    updateBorder()
     return content
   }
 
@@ -143,6 +197,7 @@ final class NativeContainerView: UIView, ShadowContentHost {
     if let gradient = backgroundGradientLayer { layer.insertSublayer(gradient, at: 0) }
     content.removeFromSuperview()
     shadowContent = nil
+    updateBorder()
   }
 
   private func updateShadowGeometry() {
@@ -156,6 +211,7 @@ final class NativeContainerView: UIView, ShadowContentHost {
   override func layoutSubviews() {
     super.layoutSubviews()
     updateCornerRadius()
+    if borderStyle != .solid { updateBorder() }
     guard !shadows.isEmpty || backgroundGradientLayer != nil else { return }
     CATransaction.begin()
     CATransaction.setDisableActions(true)
@@ -180,6 +236,7 @@ final class NativeContainerView: UIView, ShadowContentHost {
   }
 
   func updateBackgroundGradientCorners() {
+    if borderStyle != .solid { setNeedsLayout() }
     if !shadows.isEmpty { setNeedsLayout() }
     guard let gradientLayer = backgroundGradientLayer else { return }
     CATransaction.begin()

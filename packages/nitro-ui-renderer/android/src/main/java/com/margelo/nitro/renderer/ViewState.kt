@@ -159,6 +159,13 @@ class ViewState(
     updateBorder()
   }
 
+  override var borderStyle = BorderStyle.SOLID
+    set(value) {
+      HybridAnimator.record(this)
+      field = value
+      updateBorder()
+    }
+
   private fun updateBorder() {
     val width = borderWidth ?: 0.0
     val color = borderColor?.let(::colorToArgb) ?: 0
@@ -425,7 +432,13 @@ class ViewState(
     val pixels = (width * density).roundToInt()
     borderPixels = pixels.coerceAtLeast(0)
     val border = gradientBackground?.border ?: background
-    border.setStroke(pixels, color)
+    // Dashes are three widths long and dots one, with gaps of the same length. Zero draws a solid line.
+    val dash = when (borderStyle) {
+      BorderStyle.SOLID -> 0f
+      BorderStyle.DASHED -> pixels * 3f
+      BorderStyle.DOTTED -> pixels.toFloat()
+    }
+    border.setStroke(pixels, color, dash, dash)
   }
 
   internal fun applyAnimatedRadius(radius: Double) {

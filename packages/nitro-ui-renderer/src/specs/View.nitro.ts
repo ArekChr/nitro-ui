@@ -9,6 +9,8 @@ import type { EdgeInsets } from './EdgeInsets'
 export * from '#nitro/View'
 
 export type CornerCurve = "circular" | "continuous"
+/** How a border is drawn: a continuous line, dashes, or dots. */
+export type BorderStyle = "solid" | "dashed" | "dotted"
 
 export type Point3D = {
   x: number
@@ -73,6 +75,12 @@ export declare class View extends HybridObject {
   borderWidth?: number
   readonly borderColor?: number
   setBorderColor(color?: number): void
+  /**
+   * How the border is drawn. Defaults to `"solid"`. Dashes are three border widths long and
+   * dots one, with gaps of the same length. Only plain views draw dashes and dots on iOS;
+   * image views keep a solid border.
+   */
+  borderStyle: BorderStyle
   cornerRadius: number
   /**
    * The corners rounded by cornerRadius. Defaults to all four corners.

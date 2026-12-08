@@ -24,6 +24,7 @@ interface ViewOperations {
   fun setHidden(hidden: Boolean)
 
   fun setBorderColor(color: Double?)
+  var borderStyle: BorderStyle
 
   fun setTranslation(x: Double, y: Double, z: Double)
 

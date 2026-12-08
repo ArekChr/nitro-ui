@@ -67,6 +67,8 @@ namespace margelo::nitro::renderer {
     swift::Optional<double> getBorderWidth();
     void setBorderWidth(const swift::Optional<double>& borderWidth);
     swift::Optional<double> getBorderColor();
+    ::NitroUIRenderer::BorderStyle getBorderStyle();
+    void setBorderStyle(::NitroUIRenderer::BorderStyle borderStyle);
     double getCornerRadius();
     void setCornerRadius(double cornerRadius);
     swift::Array<::NitroUIRenderer::Corner> getMaskedCorners();

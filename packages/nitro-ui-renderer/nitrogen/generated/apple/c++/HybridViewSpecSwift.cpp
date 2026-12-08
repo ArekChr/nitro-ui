@@ -62,6 +62,14 @@ namespace margelo::nitro::renderer {
     return _swiftPart.getBorderColor();
   }
 
+  ::NitroUIRenderer::BorderStyle HybridViewSpecSwift::getBorderStyle() {
+    return _swiftPart.getBorderStyle();
+  }
+
+  void HybridViewSpecSwift::setBorderStyle(::NitroUIRenderer::BorderStyle borderStyle) {
+    return _swiftPart.setBorderStyle(borderStyle);
+  }
+
   double HybridViewSpecSwift::getCornerRadius() {
     return _swiftPart.getCornerRadius();
   }
@@ -242,6 +250,7 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridProperty("opacity", &HybridViewSpecSwift::getOpacity, &HybridViewSpecSwift::setOpacity);
       clazz.registerHybridProperty("borderWidth", &HybridViewSpecSwift::getBorderWidth, &HybridViewSpecSwift::setBorderWidth);
       clazz.registerHybridProperty("borderColor", &HybridViewSpecSwift::getBorderColor);
+      clazz.registerHybridProperty("borderStyle", &HybridViewSpecSwift::getBorderStyle, &HybridViewSpecSwift::setBorderStyle);
       clazz.registerHybridProperty("cornerRadius", &HybridViewSpecSwift::getCornerRadius, &HybridViewSpecSwift::setCornerRadius);
       clazz.registerHybridProperty("maskedCorners", &HybridViewSpecSwift::getMaskedCorners, &HybridViewSpecSwift::setMaskedCorners);
       clazz.registerHybridProperty("cornerCurve", &HybridViewSpecSwift::getCornerCurve, &HybridViewSpecSwift::setCornerCurve);

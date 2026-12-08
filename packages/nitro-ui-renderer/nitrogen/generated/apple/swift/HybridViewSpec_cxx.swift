@@ -177,6 +177,15 @@ open class HybridViewSpec_cxx {
     return value
   }
 
+  public final func getBorderStyle() -> BorderStyle {
+    let value = __implementation.borderStyle
+    return value
+  }
+
+  public final func setBorderStyle(borderStyle: BorderStyle) -> Void {
+    __implementation.borderStyle = borderStyle
+  }
+
   public final func getCornerRadius() -> Double {
     let value = __implementation.cornerRadius
     return value

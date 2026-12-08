@@ -21,6 +21,7 @@ public protocol HybridViewSpec_protocol: HybridViewSpec_base, HybridObject, View
   var opacity: Double { get set }
   var borderWidth: Double? { get set }
   var borderColor: Double? { get }
+  var borderStyle: BorderStyle { get set }
   var cornerRadius: Double { get set }
   var maskedCorners: [Corner] { get set }
   var cornerCurve: CornerCurve { get set }

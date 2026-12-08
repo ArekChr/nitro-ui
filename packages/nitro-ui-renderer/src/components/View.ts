@@ -37,7 +37,7 @@ export type LinearGradientBackground = Omit<LinearGradientOptions, "colors"> & {
 };
 
 export type SharedStyleProps<Background = ColorValue> =
-  Partial<Pick<ViewSpec, "opacity" | "cornerRadius" | "maskedCorners" | "cornerCurve">> &
+  Partial<Pick<ViewSpec, "opacity" | "cornerRadius" | "maskedCorners" | "cornerCurve" | "borderStyle">> &
   TranslationStyleProps &
   ScaleStyleProps &
   RotationStyleProps & {

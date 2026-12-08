@@ -39,6 +39,7 @@ export const DEFAULTS = {
   rotate: 0,
   cornerRadius: 0,
   cornerCurve: "circular",
+  borderStyle: "solid",
 } as const;
 
 const sharedStylePropSetters = new StrictMap([
@@ -52,6 +53,12 @@ const sharedStylePropSetters = new StrictMap([
     "borderColor",
     (view, props) => {
       view.setBorderColor(props.borderColor === undefined ? undefined : processColor(props.borderColor));
+    },
+  ],
+  [
+    "borderStyle",
+    (view, props) => {
+      view.borderStyle = props.borderStyle ?? DEFAULTS.borderStyle;
     },
   ],
   [

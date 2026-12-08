@@ -20,6 +20,7 @@ public protocol View: AnyObject {
   var gestureRecognizers: [any HybridGestureRecognizerSpec] { get set }
   var layoutNodePtr: Double { get }
   var cornerCurve: CornerCurve { get set }
+  var borderStyle: BorderStyle { get set }
 }
 
 public extension View {
@@ -84,8 +85,15 @@ public extension View {
     }
   }
   
+  var borderStyle: BorderStyle {
+    get { (view as? NativeContainerView)?.borderStyle ?? .solid }
+    // Only containers draw dashes and dots. Other views keep their solid border.
+    set { (view as? NativeContainerView)?.borderStyle = newValue }
+  }
+
   var borderColor: Double? {
-    guard let color = styledContent.layer.borderColor else {
+    let stored = (view as? NativeContainerView).map { $0.borderColor } ?? styledContent.layer.borderColor
+    guard let color = stored else {
       return nil
     }
     let uiColor = UIColor(cgColor: color)
@@ -96,15 +104,18 @@ public extension View {
   }
   
   func setBorderColor(color: Double?) throws {
-    guard let color else {
-      styledContent.layer.borderColor = nil
-      return;
+    var nativeColor: CGColor?
+    if let color {
+      guard let rgba = UInt32(exactly: color) else {
+        throw RuntimeError("Invalid background color \(color): expected an integer between 0 and 0xffffffff in 0xRRGGBBAA format.")
+      }
+      nativeColor = UIColor(rgba: rgba).cgColor
     }
-    
-    guard let rgba = UInt32(exactly: color) else {
-      throw RuntimeError("Invalid background color \(color): expected an integer between 0 and 0xffffffff in 0xRRGGBBAA format.")
+    if let container = view as? NativeContainerView {
+      container.borderColor = nativeColor
+    } else {
+      styledContent.layer.borderColor = nativeColor
     }
-    styledContent.layer.borderColor = UIColor(rgba: rgba).cgColor
   }
   
   var cornerRadius: Double {

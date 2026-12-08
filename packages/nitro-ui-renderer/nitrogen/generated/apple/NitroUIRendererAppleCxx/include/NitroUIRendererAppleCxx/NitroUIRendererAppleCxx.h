@@ -36,6 +36,8 @@ namespace NitroUIRenderer { class HybridWindowSceneSpec_cxx; }
 namespace NitroUIRenderer { class HybridViewSpec_cxx; }
 // Forward declaration of `EdgeInsets` to properly resolve imports.
 namespace NitroUIRenderer { class EdgeInsets; }
+// Forward declaration of `BorderStyle` to properly resolve imports.
+namespace NitroUIRenderer { class BorderStyle; }
 // Forward declaration of `Corner` to properly resolve imports.
 namespace NitroUIRenderer { class Corner; }
 #ifndef SWIFT_SWIFT_H
