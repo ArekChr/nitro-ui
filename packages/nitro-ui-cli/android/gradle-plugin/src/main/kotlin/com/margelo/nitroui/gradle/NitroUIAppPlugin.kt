@@ -89,6 +89,7 @@ class NitroUIAppPlugin : Plugin<Project> {
       val resourcesDirectory = project.layout.buildDirectory.dir("generated/nitroUI/res/${variant.name}")
       val frameworkSource = project.layout.buildDirectory.file("generated/nitroUI/framework/${variant.name}/NitroUIFramework.c")
       val sourceMap = project.layout.buildDirectory.file("generated/nitroUI/sourcemaps/${variant.name}/main.hbc.map")
+      val inputsFile = project.layout.buildDirectory.file("generated/nitroUI/inputs/${variant.name}.txt")
       val bundle = project.tasks.register("bundle${capitalized}JavaScript", NitroUIBundle::class.java) { task ->
         task.outputDirectory.set(assetsDirectory)
         task.imageDirectory.set(imagesDirectory)
@@ -114,6 +115,15 @@ class NitroUIAppPlugin : Plugin<Project> {
           tree.exclude("node_modules/**", ".nitro/**", "android/**", "ios/**", ".git/**")
         }
         task.inputs.files(appSources)
+        // The files the previous bundle read, as the bundler listed them. They cover imports from outside
+        // the application root, such as a `../src` shared with another app, which the trees above miss.
+        val bundledSources = inputsFile.map { file ->
+          val list = file.asFile
+          val lines = if (list.isFile) list.readLines() else emptyList()
+          lines.filter { it.isNotBlank() }.map(::File).filter { it.isFile }
+        }
+        task.inputs.files(bundledSources)
+        task.outputs.file(inputsFile)
         for (directory in sourceDirectories) {
           val sources = project.fileTree(directory) { tree ->
             tree.include("src/**", "Generated/*.ts", "nitrogen/generated/shared/javascript/**", "package.json")
@@ -128,6 +138,7 @@ class NitroUIAppPlugin : Plugin<Project> {
           val arguments = mutableListOf(
             cliFile.absolutePath, "bundle", "--root", applicationRoot.absolutePath,
             "--output", destination.absolutePath, "--android-assets-dir", images.absolutePath, "--platform", "android",
+            "--inputs-output", inputsFile.get().asFile.absolutePath,
           )
           if (production) {
             val framework = task.frameworkSource.get().asFile

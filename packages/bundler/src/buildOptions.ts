@@ -1,6 +1,7 @@
 import type { InputOptions } from 'rolldown'
 import type { BundleMode, BundleOptions } from './bundle'
 import { inlinePlatform } from './inlinePlatform'
+import { inputsFile } from './inputsFile'
 import { nativeAssets } from './nativeAssets'
 import { optimizeNitroReexports } from './optimizeNitroReexports'
 import { appPlugins } from './plugins'
@@ -32,9 +33,10 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
   const assets = nativeAssets(entry, { assetCatalog: options.assetCatalog, androidAssetsDirectory: options.androidAssetsDirectory })
   const plugins = options.platform === undefined ? [assets, optimizeNitroReexports()] : [inlinePlatform(options.platform), assets, optimizeNitroReexports()]
   const compiler = options.reactCompiler === false ? [] : [reactCompiler()]
+  const inputs = options.inputsFile === undefined ? [] : [inputsFile(options.inputsFile)]
   return {
     input: entry,
-    plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports()],
+    plugins: [appPlugins(options.appPlugins, options.platform, mode), ...plugins, ...compiler, removeRuntimeImports(), ...inputs],
     platform: 'neutral',
     resolve: {
       conditionNames: ['nitro-ui'],
