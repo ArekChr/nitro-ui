@@ -5,6 +5,7 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
+import android.view.Choreographer
 import android.view.TextureView
 import android.view.View
 import android.view.ViewGroup
@@ -13,6 +14,8 @@ import androidx.annotation.Keep
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.margelo.nitro.core.Callback
+import com.margelo.nitro.core.ErrorSource
+import com.margelo.nitro.core.GlobalErrorHandler
 import kotlin.math.roundToInt
 
 class ViewState(
@@ -36,6 +39,7 @@ class ViewState(
   private var gradientBackground: GradientBackground? = null
   private val textInsets = if (view is TextView) FloatArray(4) else null
   var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
+  private var hasPostedLayoutPass = false
   private var gestures: GestureDispatcher? = null
 
   fun bind(owner: HybridViewSpec) {
@@ -43,6 +47,34 @@ class ViewState(
     this.owner = owner
     view.tag = this
     showBackground(background)
+  }
+
+  /**
+   * Discards the measured size and lays the view's tree out again in the next frame, ahead of its measure and draw,
+   * so the new frames are drawn with the content that caused them.
+   *
+   * Call it on the main thread when the content's size changes outside a React update, such as when the user types.
+   * A request made inside a frame callback is laid out one frame later.
+   * Call it only when the content's size changed, not every time the view receives a frame in `setFrame`. A view
+   * that does so lays its tree out in every frame.
+   * In a prop setter [LayoutNode.markDirty] is enough, because the renderer runs layout at the end of the update.
+   */
+  fun invalidateLayout() {
+    layoutNode.markDirty()
+    if (hasPostedLayoutPass) return
+    hasPostedLayoutPass = true
+    // Frame callbacks run before the frame's measure and draw. A React update that runs first leaves the tree clean
+    // and the callback does nothing.
+    val choreographer = Choreographer.getInstance()
+    choreographer.postFrameCallback {
+      hasPostedLayoutPass = false
+      try {
+        layoutNode.layoutIfNeeded()
+      } catch (error: Throwable) {
+        // A measure function or a view can throw. No JavaScript call is on the stack here to take the error.
+        GlobalErrorHandler.reportError(ErrorSource.UI_CALLBACK, error)
+      }
+    }
   }
 
   // A TextureView throws on any background drawable, so it shows no background color, gradient or border.
