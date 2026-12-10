@@ -75,7 +75,7 @@ const insets = useSafeAreaInsets()
 
 ## Refresh by pulling down
 
-Pass `refreshControl` to enable the native pull-to-refresh gesture on the vertical axis. `onRefresh` runs once when the user pulls far enough and releases. Keep `refreshing` true until your work finishes. Setting it back to `false` hides the indicator. The control is controlled by `refreshing`, so a refresh you start in code shows the indicator too. Removing the prop removes the control.
+Pass `refreshControl` to enable the native pull-to-refresh gesture on the vertical axis. `onRefresh` runs once when the user pulls far enough and releases. Set `refreshing` to true inside `onRefresh`, before any `await`, and keep it true until your work finishes. If it is still false after the pull, the indicator hides. Setting it back to `false` hides the indicator. The control is controlled by `refreshing`, so a refresh you start in code shows the indicator too. Removing the prop removes the control.
 
 ```tsx
 const [refreshing, setRefreshing] = useState(false)

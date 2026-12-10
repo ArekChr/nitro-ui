@@ -3,7 +3,10 @@ import { processColor, type ColorValue } from '../ColorValue'
 
 /** Configures the native pull-to-refresh gesture and indicator. */
 export interface RefreshControl {
-  /** Called once when the user pulls far enough from the top and releases. */
+  /**
+   * Called once when the user pulls far enough from the top and releases. Set `refreshing` to true before it
+   * returns to keep the indicator visible, because the current value is applied again after each pull.
+   */
   onRefresh: () => void
   /** Keep the indicator visible until the refresh operation finishes. */
   refreshing: boolean
