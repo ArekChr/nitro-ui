@@ -154,14 +154,20 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
 
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
     val framed = framedView
-    // Laying out a child clears its layout request. Below the framed view the children were not measured,
-    // so they keep their requests for the traversal that measures them.
+    // Below the framed view the children were not measured. They keep their layout requests for the traversal
+    // that measures them.
     if (framed != null && framed !== this) return
     for (index in 0 until childCount) {
       val child = getChildAt(index)
       val state = child.tag as ViewState
       val x = (state.layoutFrame.x * state.density).roundToInt()
       val y = (state.layoutFrame.y * state.density).roundToInt()
+      // Laying out a child clears its layout request. A new child gets its own frame next. A group that was laid
+      // out before has its request for a view below it, which this pass does not reach.
+      if (framed != null && state.wasLaidOut && child is ViewGroup && child.isLayoutRequested) {
+        deferredLayouts.add(child)
+      }
+      state.wasLaidOut = true
       child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
     }
   }
@@ -170,7 +176,7 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
     /** The view `ViewState.setFrame` is measuring and laying out, on the UI thread. */
     var framedView: View? = null
 
-    /** Views below the framed view that had a layout request and skipped their children. */
-    val deferredLayouts = ArrayList<NitroViewGroup>()
+    /** Views below the framed view whose layout request this pass cleared without reaching their children. */
+    val deferredLayouts = ArrayList<View>()
   }
 }

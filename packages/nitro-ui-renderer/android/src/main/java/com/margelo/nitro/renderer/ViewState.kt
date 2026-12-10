@@ -39,6 +39,12 @@ class ViewState(
   private var gradientBackground: GradientBackground? = null
   private val textInsets = if (view is TextView) FloatArray(4) else null
   var layoutFrame = Frame(0.0, 0.0, 0.0, 0.0)
+
+  /**
+   * Whether the renderer laid this view out before. Until then its layout request comes from being new.
+   * `View.isLaidOut` starts over each time the view is attached to a window.
+   */
+  internal var wasLaidOut = false
   private var hasPostedLayoutPass = false
   private var gestures: GestureDispatcher? = null
 
@@ -344,6 +350,7 @@ class ViewState(
     try {
       view.measure(widthSpec, heightSpec)
       view.layout(left, top, left + width, top + height)
+      wasLaidOut = true
     } finally {
       NitroViewGroup.framedView = outerFramedView
       // The layout above cleared these views' requests. Ask again, so the traversal reaches their children.
