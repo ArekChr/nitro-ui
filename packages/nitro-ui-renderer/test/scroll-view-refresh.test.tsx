@@ -11,11 +11,13 @@ function scrollView(): FakeScrollView {
 
 test('configures the native refresh control from the refreshControl prop', () => {
   const app = mount()
-  const onRefresh = () => {}
+  let pulls = 0
+  const onRefresh = () => { pulls += 1 }
   app.render(<ScrollView refreshControl={{ onRefresh: onRefresh, refreshing: false, tintColor: '#f00', progressViewOffset: 12 }} />)
   const view = scrollView()
   expect(view.refreshCalls).toEqual(['set false 12 4278190335'])
-  expect(view.refreshCallback).toBe(onRefresh)
+  app.renderer.flushSync(() => view.refreshCallback?.())
+  expect(pulls).toBe(1)
   app.unmount()
 })
 

@@ -150,7 +150,12 @@ class FakeListView extends FakeView implements Pick<NativeListView, 'applySnapsh
     render(cellId, content, item.id, index)
   }
   refreshCallback: (() => void) | undefined
-  setRefreshControl(onRefresh: () => void) { this.refreshCallback = onRefresh }
+  /** The `refreshing` value of each `setRefreshControl` call. */
+  refreshingValues: boolean[] = []
+  setRefreshControl(onRefresh: () => void, refreshing: boolean) {
+    this.refreshCallback = onRefresh
+    this.refreshingValues.push(refreshing)
+  }
   clearRefreshControl() { this.refreshCallback = undefined }
   clearDataSource() {
     this.renderCell = undefined
