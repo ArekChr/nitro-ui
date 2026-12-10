@@ -118,8 +118,6 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
     clipToPadding = false
   }
 
-  internal var measuresChildren = true
-
   override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
     val state = tag as ViewState
     val desiredWidth = state.layoutFrame.width
@@ -134,7 +132,13 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
         (desiredHeight * density).roundToInt()
       else MeasureSpec.getSize(heightMeasureSpec)
     setMeasuredDimension(width, height)
-    if (!measuresChildren) return
+    val framed = framedView
+    if (framed != null) {
+      // Views get their frames parent first, so the children still have the frames from before this update.
+      // A TextView measured at a width of 0 puts one character on each line, which is slow for long text.
+      if (framed !== this && isLayoutRequested) deferredLayouts.add(this)
+      return
+    }
     for (index in 0 until childCount) {
       val child = getChildAt(index)
       val state = child.tag as ViewState
@@ -149,6 +153,10 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
   }
 
   override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+    val framed = framedView
+    // Laying out a child clears its layout request. Below the framed view the children were not measured,
+    // so they keep their requests for the traversal that measures them.
+    if (framed != null && framed !== this) return
     for (index in 0 until childCount) {
       val child = getChildAt(index)
       val state = child.tag as ViewState
@@ -156,5 +164,13 @@ open class NitroViewGroup(context: Context) : ViewGroup(context), GestureHost {
       val y = (state.layoutFrame.y * state.density).roundToInt()
       child.layout(x, y, x + child.measuredWidth, y + child.measuredHeight)
     }
+  }
+
+  internal companion object {
+    /** The view `ViewState.setFrame` is measuring and laying out, on the UI thread. */
+    var framedView: View? = null
+
+    /** Views below the framed view that had a layout request and skipped their children. */
+    val deferredLayouts = ArrayList<NitroViewGroup>()
   }
 }

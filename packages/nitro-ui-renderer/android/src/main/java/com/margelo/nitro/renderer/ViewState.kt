@@ -335,16 +335,24 @@ class ViewState(
 
     val widthSpec = View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY)
     val heightSpec = View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY)
-    val group = view as? NitroViewGroup
-    group?.measuresChildren = false
+    // Nitro descendants get their own frames after this one. While this is set they skip their children,
+    // also below a native host such as a scroll view.
+    val outerFramedView = NitroViewGroup.framedView
+    val deferredLayouts = NitroViewGroup.deferredLayouts
+    val outerDeferredCount = deferredLayouts.size
+    NitroViewGroup.framedView = view
     try {
       view.measure(widthSpec, heightSpec)
+      view.layout(left, top, left + width, top + height)
     } finally {
-      group?.measuresChildren = true
+      NitroViewGroup.framedView = outerFramedView
+      // The layout above cleared these views' requests. Ask again, so the traversal reaches their children.
+      while (deferredLayouts.size > outerDeferredCount) {
+        deferredLayouts.removeAt(deferredLayouts.lastIndex).requestLayout()
+      }
     }
-    view.layout(left, top, left + width, top + height)
     // The local measure skipped Nitro descendants. Keep any pending Android traversal for them.
-    val needsDescendantLayout = group != null && layoutRequested
+    val needsDescendantLayout = view is NitroViewGroup && layoutRequested
     val parent = view.parent
     // The plain Nitro parent uses the same frames. Native hosts and custom subclasses can size themselves from their children.
     val parentUsesNativeLayout = parent != null && parent.javaClass != NitroViewGroup::class.java
