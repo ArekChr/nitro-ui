@@ -1,5 +1,6 @@
 import { afterAll, beforeEach, mock } from 'bun:test'
 import type { ReactNode } from 'react'
+import type { RendererContextValue } from '../src/testing'
 import type { HybridObject } from 'nitro-core'
 import type { View as NativeView, CornerCurve } from '../src/specs/View.nitro'
 import type { Corner } from '../src/specs/Corner'
@@ -206,7 +207,7 @@ mock.module('../src/specs/ListView.nitro', () => ({ ListView: FakeListView }))
 // The renderer reads Platform for the iOS-only Text renderer hint. Loading the real module needs native Nitro Modules.
 mock.module('nitro-ui-core', () => ({ Platform: { OS: 'android' } }))
 const { createNitroRenderer } = await import('../src/NitroRendererHostConfig')
-const { RendererContext } = await import('../src/contexts/RendererContext')
+const { RootProviders } = await import('../src/testing')
 const { Text } = await import('../src/components/Text')
 const { List } = await import('../src/components/List/List')
 const { ListDataSource } = await import('../src/components/List/ListDataSource')
@@ -216,14 +217,14 @@ function mount() {
   const nitroRenderer = createNitroRenderer(root)
   const counts = { portals: 0 }
   // List creates one portal per bound cell on each of its renders.
-  const renderer: typeof nitroRenderer = {
-    ...nitroRenderer,
+  const renderer: RendererContextValue = {
+    flushSync: nitroRenderer.flushSync,
     createPortal: (children, container, key) => {
       counts.portals += 1
       return nitroRenderer.createPortal(children, container, key)
     },
   }
-  const reconciler = renderer.reconciler
+  const reconciler = nitroRenderer.reconciler
   const fail = (error: unknown) => { throw error }
   const fiber = reconciler.createContainer({ rootView: root }, 1, null, false, false, 'test', fail, fail, fail, () => {}, null)
   return {
@@ -231,7 +232,7 @@ function mount() {
     renderer: renderer,
     counts: counts,
     render(content: ReactNode) {
-      const element = <RendererContext value={renderer}>{content}</RendererContext>
+      const element = <RootProviders renderer={renderer}>{content}</RootProviders>
       reconciler.updateContainerSync(element, fiber, null, null)
       reconciler.flushSyncWork()
     },
