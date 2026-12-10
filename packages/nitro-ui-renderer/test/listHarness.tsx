@@ -209,7 +209,7 @@ const { createNitroRenderer } = await import('../src/NitroRendererHostConfig')
 const { RendererContext } = await import('../src/contexts/RendererContext')
 const { Text } = await import('../src/components/Text')
 const { List } = await import('../src/components/List/List')
-const { createListDataSource } = await import('../src/components/List/ListDataSource')
+const { ListDataSource } = await import('../src/components/List/ListDataSource')
 
 function mount() {
   const root = new FakeView('root')
@@ -260,4 +260,4 @@ function listView(): FakeListView {
 beforeEach(() => { created.length = 0 })
 
 
-export { FakeView, FakeListView, List, Text, createListDataSource, created, fakeView, listView, mount, texts }
+export { FakeView, FakeListView, List, ListDataSource, Text, created, fakeView, listView, mount, texts }
