@@ -6,7 +6,7 @@ import { ScrollView as ScrollViewHybrid } from "../hybrids";
 import type { ContentInsetAdjustmentBehavior } from "../specs/ScrollView.nitro";
 import { viewPropsSetters } from "../ViewPropSetters";
 import { registerView } from "../ViewRegistry";
-import { applyRefreshControl, type RefreshControl } from "./RefreshControl";
+import { applyRefreshControl, useHostRefreshControl, type RefreshControl } from "./RefreshControl";
 import type { SharedViewProps } from "./View";
 
 export type { ContentInsetAdjustmentBehavior };
@@ -63,7 +63,8 @@ const defaultLayout: LayoutStyleProps = {
   flex: 1,
   overflow: "scroll",
 };
-export function ScrollView({ layout, onScroll, ref, ...props }: ScrollViewProps) {
+export function ScrollView({ layout, onScroll, ref, refreshControl, ...props }: ScrollViewProps) {
+  const hostRefreshControl = useHostRefreshControl(refreshControl);
   const nativeRef = useOnScroll<ScrollViewHybrid>(onScroll);
   useImperativeHandle(ref, () => {
     const view = nativeRef.current;
@@ -78,6 +79,7 @@ export function ScrollView({ layout, onScroll, ref, ...props }: ScrollViewProps)
         ...layout,
       }}
       {...props}
+      refreshControl={hostRefreshControl}
     />
   );
 }

@@ -3,7 +3,7 @@ import { useOnScroll } from '../../hooks/useOnScroll'
 import type { ScrollEvent } from '../../specs/ScrollEvent'
 import { RendererContext } from '../../contexts/RendererContext'
 import { RootLayoutContext } from '../../contexts/RootLayoutContext'
-import type { RefreshControl } from '../RefreshControl'
+import { useHostRefreshControl, type RefreshControl } from '../RefreshControl'
 import type { EdgeInsets } from '../../specs/EdgeInsets'
 import type { ListItemDescriptor, ListView } from '../../specs/ListView.nitro'
 import type { ReactRoot } from '../../types/ReactRoot'
@@ -103,7 +103,7 @@ export function List<Types>(props: ListProps<Types>) {
 function ListInstance<Types>(props: ListProps<Types>) {
   // The React Compiler skips this component, because it changes the slots Map in place.
   'use no memo'
-  const { dataSource, renderers, anchorItem, horizontal = false, onScroll, layout, ...viewProps } = props
+  const { dataSource, renderers, anchorItem, horizontal = false, onScroll, layout, refreshControl, ...viewProps } = props
   const listRef = useOnScroll<ListView>(onScroll)
   const contextRenderer = useContext(RendererContext)
   if (contextRenderer === undefined) {
@@ -114,6 +114,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
     return new Map<number, CellSlot<Types>>()
   })
   const [, setRevision] = useState(0)
+  const hostRefreshControl = useHostRefreshControl(refreshControl)
 
   const attachList = useCallback((view: ListView | null) => {
     listRef.current = view
@@ -288,6 +289,7 @@ function ListInstance<Types>(props: ListProps<Types>) {
       <ListHost
         {...viewProps}
         anchorItem={anchorItem}
+        refreshControl={hostRefreshControl}
         ref={attachList}
         horizontal={horizontal}
         layout={{ flex: 1, overflow: 'hidden', ...layout }}
