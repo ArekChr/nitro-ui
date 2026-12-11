@@ -78,10 +78,10 @@ target_sources(NitroUICore PRIVATE
   "${ADA_URL}/src/ada.cpp"
   "${NITRO_UI_CORE}/Sources/NitroUIURL/HybridNativeURL.cpp"
   "${NITRO_UI_CORE}/Sources/NitroUIURL/HybridNativeURLSearchParams.cpp"
-  "${NITRO_UI_CORE}/android/src/main/cpp/HybridPerformance.cpp"
+  "${NITRO_UI_CORE}/cpp/HybridPerformance.cpp"
   "${NITRO_UI_CORE}/android/src/main/cpp/HybridLogger.cpp"
 )
-target_include_directories(NitroUICore PUBLIC "${NITRO_UI_CORE}/android/src/main/cpp/include")
+target_include_directories(NitroUICore PUBLIC "${NITRO_UI_CORE}/cpp/include")
 
 add_library(NitroUIRuntime SHARED
   src/main/cpp/OnLoad.cpp
