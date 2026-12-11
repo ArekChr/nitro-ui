@@ -8,7 +8,7 @@ The repository has two kinds of benchmark. Use this harness for anything that in
 
 ## Running the comparison
 
-The comparison runs automatically when a same-repository PR opens, reopens, or receives new commits. A newer push cancels the comparison still queued or running for the same PR, because all comparisons share one build runner. A manual workflow dispatch accepts two Git refs, a maximum pair count and a precision target. The npm SDK depends on `com.callstack:performance-analytics-android:0.2.1`. Gradle resolves it from Maven Central. ADC uses its own device credential and the CI runner uses its S3 credentials to upload results.
+The comparison runs automatically when a same-repository PR opens, reopens, or receives new commits. Each comparison runs on its own GitHub-hosted runner and leases its own phone, so comparisons of different PRs run in parallel. A newer push cancels the comparison still queued or running for the same PR. A manual workflow dispatch accepts two Git refs, a maximum pair count and a precision target. The npm SDK depends on `com.callstack:performance-analytics-android:0.2.1`. Gradle resolves it from Maven Central. ADC uses its own device credential. The run uploads its readings and SDK sessions as a workflow artifact that GitHub keeps for 30 days.
 
 Both workflows lease the phone with `architecture: arm64`, because the comparison builds `arm64-v8a` only and ADC also runs x86_64 phones. The lease waits for an ARM64 phone, also while functional tests hold the only one. ADC ends a lease that is still queued after 15 minutes, so that is the longest a comparison waits before it fails.
 
