@@ -11,9 +11,9 @@ using namespace margelo;
 using namespace facebook;
 
 /** Dispatches standalone runtime tasks to the main thread, with a checkpoint. */
-class AndroidDispatcher final : public nitro::Dispatcher, public std::enable_shared_from_this<AndroidDispatcher> {
+class MainThreadDispatcher final : public nitro::Dispatcher, public std::enable_shared_from_this<MainThreadDispatcher> {
 public:
-  explicit AndroidDispatcher(jsi::Runtime& runtime);
+  explicit MainThreadDispatcher(jsi::Runtime& runtime);
 
   void runSync(std::function<void()>&& function) override;
   void runAsync(std::function<void()>&& function) override;

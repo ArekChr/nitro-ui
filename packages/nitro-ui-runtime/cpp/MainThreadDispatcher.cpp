@@ -1,4 +1,4 @@
-#include "AndroidDispatcher.hpp"
+#include "MainThreadDispatcher.hpp"
 #include <NitroModules/GlobalErrorHandler.hpp>
 #include <NitroModules/NitroDefines.hpp>
 #include <NitroModules/ThreadUtils.hpp>
@@ -8,22 +8,22 @@
 
 namespace margelo::nitro::runtime {
 
-// Initialized when Android creates its first runtime on the main Looper.
+// Initialized when the host creates its first runtime on its main thread.
 static const std::thread::id& runtimeThread() {
   static const auto thread = std::this_thread::get_id();
   return thread;
 }
 
-AndroidDispatcher::AndroidDispatcher(jsi::Runtime& runtime)
+MainThreadDispatcher::MainThreadDispatcher(jsi::Runtime& runtime)
     : _uiDispatcher(ThreadUtils::createUIThreadDispatcher()), _runtime(&runtime) {
   runtimeThread();
 }
 
-bool AndroidDispatcher::isOnDispatcher() {
+bool MainThreadDispatcher::isOnDispatcher() {
   return std::this_thread::get_id() == runtimeThread();
 }
 
-jsi::Runtime& AndroidDispatcher::getRuntime() {
+jsi::Runtime& MainThreadDispatcher::getRuntime() {
 #ifdef NITRO_DEBUG
   assert(isOnDispatcher());
 #endif
@@ -32,22 +32,22 @@ jsi::Runtime& AndroidDispatcher::getRuntime() {
   return *_runtime;
 }
 
-void AndroidDispatcher::runSync(std::function<void()>&& function) {
+void MainThreadDispatcher::runSync(std::function<void()>&& function) {
   if (isOnDispatcher()) {
     if (!_active)
-      throw std::runtime_error("The Android host is detached from its runtime.");
+      throw std::runtime_error("The host is detached from its runtime.");
     withJSEntry(getRuntime(), std::move(function));
     return;
   }
   auto dispatcher = shared_from_this();
   _uiDispatcher->runSync([dispatcher, task = std::move(function)]() mutable {
     if (!dispatcher->_active)
-      throw std::runtime_error("The Android host is detached from its runtime.");
+      throw std::runtime_error("The host is detached from its runtime.");
     dispatcher->withJSEntry(dispatcher->getRuntime(), std::move(task));
   });
 }
 
-void AndroidDispatcher::runAsync(std::function<void()>&& function) {
+void MainThreadDispatcher::runAsync(std::function<void()>&& function) {
   auto weak = weak_from_this();
   _uiDispatcher->runAsync([weak, task = std::move(function)]() mutable {
     auto dispatcher = weak.lock();
@@ -65,16 +65,16 @@ void AndroidDispatcher::runAsync(std::function<void()>&& function) {
   });
 }
 
-void AndroidDispatcher::enterJS(jsi::Runtime& runtime) {
+void MainThreadDispatcher::enterJS(jsi::Runtime& runtime) {
   if (!_active)
-    throw std::runtime_error("The Android host is detached from its runtime.");
+    throw std::runtime_error("The host is detached from its runtime.");
 #ifdef NITRO_DEBUG
   assert(isOnDispatcher() && &runtime == _runtime);
 #endif
   ++_entryDepth;
 }
 
-void AndroidDispatcher::leaveJS(jsi::Runtime& runtime) noexcept {
+void MainThreadDispatcher::leaveJS(jsi::Runtime& runtime) noexcept {
 #ifdef NITRO_DEBUG
   assert(isOnDispatcher() && &runtime == _runtime && _entryDepth > 0);
 #endif
@@ -83,7 +83,7 @@ void AndroidDispatcher::leaveJS(jsi::Runtime& runtime) noexcept {
   --_entryDepth;
 }
 
-void AndroidDispatcher::invalidate() noexcept {
+void MainThreadDispatcher::invalidate() noexcept {
 #ifdef NITRO_DEBUG
   assert(isOnDispatcher() && _entryDepth == 0);
 #endif
@@ -91,7 +91,7 @@ void AndroidDispatcher::invalidate() noexcept {
   _runtime = nullptr;
 }
 
-void AndroidDispatcher::setActive(bool active) {
+void MainThreadDispatcher::setActive(bool active) {
 #ifdef NITRO_DEBUG
   assert(isOnDispatcher() && _entryDepth == 0);
 #endif
@@ -104,7 +104,7 @@ void AndroidDispatcher::setActive(bool active) {
   }
 }
 
-void AndroidDispatcher::drainMicrotasks(jsi::Runtime& runtime) noexcept {
+void MainThreadDispatcher::drainMicrotasks(jsi::Runtime& runtime) noexcept {
   for (int attempt = 0; attempt < 255; ++attempt) {
     try {
       if (runtime.drainMicrotasks())

@@ -87,11 +87,11 @@ add_library(NitroUIRuntime SHARED
   src/main/cpp/OnLoad.cpp
   src/main/cpp/AndroidRuntime.cpp
   src/main/cpp/AssetBuffer.cpp
-  src/main/cpp/AndroidDispatcher.cpp
+  "${NITRO_UI_RUNTIME}/cpp/MainThreadDispatcher.cpp"
   src/main/cpp/LayoutNode.cpp
   "${NITRO_UI_RUNTIME}/Sources/NitroUIRuntimeCxx/MappedFileBuffer.cpp"
 )
-target_include_directories(NitroUIRuntime PRIVATE "${NITRO_UI_RUNTIME}/Sources/NitroUIRuntimeCxx" "${NITRO_UI_RUNTIME}/Sources/NitroUIRuntimeCxx/include")
+target_include_directories(NitroUIRuntime PRIVATE "${NITRO_UI_RUNTIME}/cpp" "${NITRO_UI_RUNTIME}/Sources/NitroUIRuntimeCxx" "${NITRO_UI_RUNTIME}/Sources/NitroUIRuntimeCxx/include")
 target_link_libraries(NitroUIRuntime PRIVATE NitroUILayout NitroLayoutProvider NitroUICore NitroUINetworking NitroUIRenderer NitroUINavigation NitroModules)
 if(NITRO_UI_FRAMEWORK_SOURCE)
   set_source_files_properties("${NITRO_UI_FRAMEWORK_SOURCE}" PROPERTIES

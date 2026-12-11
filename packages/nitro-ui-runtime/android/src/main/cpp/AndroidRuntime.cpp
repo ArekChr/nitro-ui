@@ -22,7 +22,7 @@ AndroidRuntime::AndroidRuntime() {
                     .withMicrotaskQueue(true)
                     .build();
   _runtime = facebook::hermes::makeHermesRuntime(config);
-  _dispatcher = std::make_shared<AndroidDispatcher>(*_runtime);
+  _dispatcher = std::make_shared<MainThreadDispatcher>(*_runtime);
   try {
     _dispatcher->withJSEntry(*_runtime, [&] {
       layout::installHermesBindings(*_runtime);

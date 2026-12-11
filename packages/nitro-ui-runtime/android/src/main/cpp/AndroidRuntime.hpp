@@ -1,5 +1,5 @@
 #pragma once
-#include "AndroidDispatcher.hpp"
+#include "MainThreadDispatcher.hpp"
 #include <fbjni/fbjni.h>
 #include <hermes/hermes.h>
 
@@ -22,6 +22,6 @@ private:
   std::string evaluateFileNative(const std::string& path, const std::string& sourceURL);
   std::string evaluateAssetNative(facebook::jni::alias_ref<AssetManager> assets, const std::string& name);
   std::unique_ptr<facebook::hermes::HermesRuntime> _runtime;
-  std::shared_ptr<AndroidDispatcher> _dispatcher;
+  std::shared_ptr<MainThreadDispatcher> _dispatcher;
 };
 } // namespace margelo::nitro::runtime
