@@ -25,7 +25,8 @@ export function renderRoot(
       console.error("NitroUI Renderer Error:", error, info);
     },
     function onCaughtError(error, info) {
-      console.error("NitroUI Renderer Caught Error:", error, info);
+      // info.errorBoundary is the boundary instance, which reaches every fiber of the tree.
+      console.error("NitroUI Renderer Caught Error:", error, info.componentStack);
     },
     function onRecoverableError(error, info) {
       console.error("NitroUI Renderer Recoverable Error:", error, info);
