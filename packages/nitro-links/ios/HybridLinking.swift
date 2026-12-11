@@ -73,20 +73,47 @@ final class LinkingHost: SceneURLObserver {
   static let shared = LinkingHost()
   nonisolated static let urlReceived = Notification.Name("NitroLinksURLReceived")
 
+  /// How long a launch gets to connect its first scene once the main thread is free.
+  private static let sceneConnectionTimeout: TimeInterval = 3
+
   private var waiting: [any Promise<String?>] = []
+  /// Whether the initial URL was answered with null because no scene had connected in time.
+  private var timedOut = false
 
   private init() {
     NitroUISceneDelegate.addURLObserver(self)
   }
 
-  /// Resolves with the first scene's URL once that scene has connected.
+  /// Resolves with the first scene's URL once that scene has connected, or with null if no scene connects.
   func getInitialURL() -> any Promise<String?> {
     if let options = NitroUISceneDelegate.firstConnectionOptions {
       return .resolved(with: Self.url(of: options)?.absoluteString)
     }
+    // Without a scene manifest, no scene ever connects.
+    if timedOut || Bundle.main.object(forInfoDictionaryKey: "UIApplicationSceneManifest") == nil {
+      return .resolved(with: nil)
+    }
     let promise: any Promise<String?> = .pending()
     waiting.append(promise)
+    if waiting.count == 1 { startSceneConnectionTimeout() }
     return promise
+  }
+
+  /// A launch in the background connects no scene, and iOS doesn't say so in advance.
+  private func startSceneConnectionTimeout() {
+    // JavaScript may still be keeping the main thread busy, which delays the scene too.
+    DispatchQueue.main.async {
+      DispatchQueue.main.asyncAfter(deadline: .now() + Self.sceneConnectionTimeout) { [self] in
+        guard !waiting.isEmpty else { return }
+        timedOut = true
+        resolveWaiting(with: nil)
+      }
+    }
+  }
+
+  private func resolveWaiting(with url: URL?) {
+    for promise in waiting { promise.resolve(result: url?.absoluteString) }
+    waiting.removeAll()
   }
 
   func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
@@ -96,8 +123,9 @@ final class LinkingHost: SceneURLObserver {
       if let url { deliver(url) }
       return
     }
-    for promise in waiting { promise.resolve(result: url?.absoluteString) }
-    waiting.removeAll()
+    resolveWaiting(with: url)
+    // getInitialURL() already returned null, so listeners are the only way left to receive this link.
+    if timedOut, let url { deliver(url) }
   }
 
   func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {

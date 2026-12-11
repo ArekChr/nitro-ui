@@ -29,6 +29,8 @@ subscription.remove()
 
 `getInitialURL()` returns the link that opened the app, or `null` if there was none. Links that arrive while the app runs go to your listeners. A link that arrives with no listener is dropped.
 
+On iOS, a launch in the background has no scene yet, so `getInitialURL()` returns `null` after a few seconds. A link that opens the app after that goes to your listeners.
+
 If your iOS scene delegate overrides `NitroUISceneDelegate`'s scene callbacks, call `super`. If your Android app doesn't use `NitroActivity`, call `LinksModule`'s `onCreate`, `onNewIntent` and `onDestroy` from your Activity.
 
 ## Register incoming links
