@@ -48,6 +48,9 @@ class HybridLinking : HybridLinkingSpec(), AutoCloseable {
     private var activity = WeakReference<Activity>(null)
     private val instances = WeakHashMap<HybridLinking, Unit>()
 
+    /** Whether JavaScript has loaded Linking. */
+    internal val isLoaded get() = instances.isNotEmpty()
+
     internal fun initialize(context: Context) {
       this.context = context.applicationContext
     }
@@ -77,7 +80,9 @@ class HybridLinking : HybridLinkingSpec(), AutoCloseable {
     override fun constructor() = HybridLinking()
 
     override fun getInitialURL(): Promise<String?> {
-      return Promise.resolved(linkOf(activity.get()?.intent))
+      // Reopening the app from Recents replays the intent that first started the task, including its old link.
+      val launchIntent = activity.get()?.intent?.takeIf { it.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0 }
+      return Promise.resolved(linkOf(launchIntent))
     }
 
     override fun canOpenURL(url: String): Promise<Boolean> {
