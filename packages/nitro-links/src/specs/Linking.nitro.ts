@@ -1,10 +1,7 @@
 import { Android, iOS, type HybridObject } from 'nitro-core'
+import type { ListenerSubscription } from '../ListenerSubscription'
 
 export * from '#nitro/Linking'
-
-export interface ListenerSubscription {
-  remove: () => void
-}
 
 /** Opens URLs and observes links delivered to the app. */
 @Android({

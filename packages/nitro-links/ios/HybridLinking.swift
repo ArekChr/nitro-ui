@@ -1,5 +1,6 @@
 internal import Foundation
 internal import NitroModules
+internal import NitroUIRuntime
 internal import UIKit
 
 final class HybridLinking: HybridLinkingSpec {
@@ -8,7 +9,7 @@ final class HybridLinking: HybridLinkingSpec {
 
   override init() throws {
     try super.init()
-    MainActor.assumeIsolated { LinkingHost.install() }
+    MainActor.assumeIsolated { _ = LinkingHost.shared }
     observer = NotificationCenter.default.addObserver(
       forName: LinkingHost.urlReceived, object: nil, queue: nil
     ) { [weak self] notification in
@@ -24,17 +25,14 @@ final class HybridLinking: HybridLinkingSpec {
   func addOnURLReceivedListener(listener: any Callback<String, Void>) throws -> ListenerSubscription {
     let id = UUID()
     listeners[id] = listener
-    return ListenerSubscription(
-      remove: .native { [weak self] in
-        self?.listeners.removeValue(forKey: id)
-      })
+    let remove: any Callback<(), Void> = .native { [weak self] in
+      self?.listeners.removeValue(forKey: id)
+    }
+    return ListenerSubscription(remove: remove)
   }
 
   static func getInitialURL() throws -> any Promise<String?> {
-    MainActor.assumeIsolated {
-      LinkingHost.install()
-      return .resolved(with: LinkingHost.initialURL)
-    }
+    MainActor.assumeIsolated { LinkingHost.shared.getInitialURL() }
   }
 
   static func canOpenURL(url: String) throws -> any Promise<Bool> {
@@ -69,113 +67,58 @@ final class HybridLinking: HybridLinkingSpec {
   }
 }
 
-/// Turns the application and scene events that the NitroUI runtime posts into the initial URL and URL events.
-///
-/// The names match `NitroUIHostEvents` in nitro-ui-runtime, which this package doesn't depend on.
+/// Turns the URLs that the app's scenes are opened with into the initial URL and URL events.
 @MainActor
-enum LinkingHost {
+final class LinkingHost: SceneURLObserver {
+  static let shared = LinkingHost()
   nonisolated static let urlReceived = Notification.Name("NitroLinksURLReceived")
-  private static let launchedEvent = Notification.Name("NitroUIDidFinishLaunching")
-  private static let sceneEvent = Notification.Name("NitroUISceneWillConnect")
-  private static let openURLEvent = Notification.Name("NitroUIOpenURL")
-  private static let userActivityEvent = Notification.Name("NitroUIContinueUserActivity")
-  private static let requestLaunchEvents = Notification.Name("NitroUIRequestLaunchEvents")
 
-  private(set) static var initialURL: String?
-  private static var installed = false
-  private static var initialized = false
-  private static var connectedScene = false
-  private static var applicationLaunchURL: URL?
-  private static var observers: [any NSObjectProtocol] = []
+  private var waiting: [any Promise<String?>] = []
 
-  /// Observes the runtime's events, then receives the launch events it posted before JavaScript loaded this module.
-  static func install() {
-    guard !installed else { return }
-    installed = true
-    observe(openURLEvent) { if let url = $0.object as? URL { openFromHost(url) } }
-    observe(userActivityEvent) { if let activity = $0.object as? NSUserActivity { open(activity) } }
-    observe(UIApplication.didBecomeActiveNotification) { _ in applicationLaunchURL = nil }
-    observe(launchedEvent, handleLaunch)
-    observe(sceneEvent, handleLaunch)
-    let replay: (Notification) -> Void = { event in
-      MainActor.assumeIsolated { handleLaunch(event) }
+  private init() {
+    NitroUISceneDelegate.addURLObserver(self)
+  }
+
+  /// Resolves with the first scene's URL once that scene has connected.
+  func getInitialURL() -> any Promise<String?> {
+    if let options = NitroUISceneDelegate.firstConnectionOptions {
+      return .resolved(with: Self.url(of: options)?.absoluteString)
     }
-    NotificationCenter.default.post(name: requestLaunchEvents, object: replay)
+    let promise: any Promise<String?> = .pending()
+    waiting.append(promise)
+    return promise
   }
 
-  private static func handleLaunch(_ event: Notification) {
-    switch event.name {
-    case launchedEvent:
-      didFinishLaunching(options: event.object as? [UIApplication.LaunchOptionsKey: Any])
-    case sceneEvent:
-      if let options = event.object as? UIScene.ConnectionOptions { connect(options: options) }
-    default:
-      break
+  func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options connectionOptions: UIScene.ConnectionOptions) {
+    let url = Self.url(of: connectionOptions)
+    guard connectionOptions === NitroUISceneDelegate.firstConnectionOptions else {
+      // Scenes after the first deliver their URL as an event.
+      if let url { deliver(url) }
+      return
     }
+    for promise in waiting { promise.resolve(result: url?.absoluteString) }
+    waiting.removeAll()
   }
 
-  private static func observe(_ name: Notification.Name, _ handler: @escaping @MainActor (Notification) -> Void) {
-    observers.append(
-      NotificationCenter.default.addObserver(forName: name, object: nil, queue: nil) { notification in
-        MainActor.assumeIsolated { handler(notification) }
-      })
+  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
+    if let url = URLContexts.first?.url { deliver(url) }
   }
 
-  /// Captures a non-scene launch. Scene connection options can supply a later initial URL.
-  private static func didFinishLaunching(options: [UIApplication.LaunchOptionsKey: Any]?) {
-    let activity = options?[.userActivityDictionary] as? [String: Any]
-    let userActivity = activity?["UIApplicationLaunchOptionsUserActivityKey"] as? NSUserActivity
-    let url = options?[.url] as? URL ?? webURL(userActivity)
-    // A replay after the app became active has had its legacy launch callback already.
-    if !usesScenes, UIApplication.shared.applicationState != .active {
-      applicationLaunchURL = url
-    }
-    if url != nil || !usesScenes {
-      completeInitialURL(url)
-    }
-  }
-
-  /// Captures the first scene's launch URL; later scenes deliver theirs as URL events.
-  private static func connect(options: UIScene.ConnectionOptions) {
-    let url =
-      options.urlContexts.first?.url ?? options.userActivities.compactMap { webURL($0) }.first
-    if !connectedScene {
-      connectedScene = true
-      completeInitialURL(url)
-    } else if let url {
-      open(url)
-    }
-  }
-
-  /// Suppresses a legacy launch callback already exposed through getInitialURL().
-  private static func openFromHost(_ url: URL) {
-    let launchURL = applicationLaunchURL
-    applicationLaunchURL = nil
-    if url != launchURL { open(url) }
-  }
-
-  /// Delivers browsing-web activities; other activity types are ignored.
-  private static func open(_ activity: NSUserActivity) {
-    if let url = webURL(activity) { open(url) }
+  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
+    if let url = Self.webURL(userActivity) { deliver(url) }
   }
 
   /// Delivers a URL to current listeners. Unobserved URLs are discarded.
-  private static func open(_ url: URL) {
-    NotificationCenter.default.post(name: urlReceived, object: url.absoluteString)
+  private func deliver(_ url: URL) {
+    NotificationCenter.default.post(name: Self.urlReceived, object: url.absoluteString)
   }
 
-  private static var usesScenes: Bool {
-    Bundle.main.object(forInfoDictionaryKey: "UIApplicationSceneManifest") != nil
+  private static func url(of options: UIScene.ConnectionOptions) -> URL? {
+    options.urlContexts.first?.url ?? options.userActivities.compactMap { webURL($0) }.first
   }
 
-  private static func completeInitialURL(_ url: URL?) {
-    guard !initialized else { return }
-    initialized = true
-    initialURL = url?.absoluteString
-  }
-
-  private static func webURL(_ activity: NSUserActivity?) -> URL? {
-    guard activity?.activityType == NSUserActivityTypeBrowsingWeb else { return nil }
-    return activity?.webpageURL
+  /// Only web activities, such as universal links, carry a URL.
+  private static func webURL(_ activity: NSUserActivity) -> URL? {
+    activity.activityType == NSUserActivityTypeBrowsingWeb ? activity.webpageURL : nil
   }
 }

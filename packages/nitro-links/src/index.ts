@@ -1,1 +1,2 @@
-export { Linking, type URLEvent, type ListenerSubscription } from './Linking'
+export { Linking } from './Linking'
+export type { ListenerSubscription } from './ListenerSubscription'

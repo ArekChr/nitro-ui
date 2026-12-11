@@ -1,11 +1,7 @@
-import { Linking as NativeLinking, type ListenerSubscription } from './specs/Linking.nitro'
+import type { ListenerSubscription } from './ListenerSubscription'
+import { Linking as NativeLinking } from './specs/Linking.nitro'
 
-export type { ListenerSubscription }
-export interface URLEvent {
-  url: string
-}
-
-let nativeLinking: NativeLinking | undefined
+const nativeLinking = new NativeLinking()
 
 /** Opens URLs and receives custom scheme and universal/app links. */
 export const Linking = {
@@ -27,9 +23,7 @@ export const Linking = {
   },
 
   /** Receives links opened while running. Call remove() when observation is no longer needed. */
-  addEventListener(type: 'url', listener: (event: URLEvent) => void): ListenerSubscription {
-    if (type !== 'url') throw new Error(`Unknown Linking event: ${type}`)
-    if (nativeLinking === undefined) nativeLinking = new NativeLinking()
-    return nativeLinking.addOnURLReceivedListener((url) => listener({ url: url }))
+  addOnURLReceivedListener(listener: (url: string) => void): ListenerSubscription {
+    return nativeLinking.addOnURLReceivedListener(listener)
   },
 }

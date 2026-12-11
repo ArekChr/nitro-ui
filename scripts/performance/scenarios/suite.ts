@@ -7,9 +7,9 @@ import { prepareImageCacheRebind } from './imageCache'
 import { prepareScroll, prepareTextInput } from './interactions'
 import type { InteractionAction, PhotoAction } from './interactionTypes'
 import { prepareHardwareImages, prepareImages } from './images'
+import { prepareLinks } from './links'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
 import { prepareMount, prepareUpdate } from './render'
-import { prepareLinkingCanOpenURL } from './linking'
 
 export function registerSuite(nonce: string) {
   const measuredScenarios = [
@@ -21,7 +21,6 @@ export function registerSuite(nonce: string) {
     })],
     ['list-equivalent-update', prepareListEquivalentUpdate],
     ['box-shadow-mount', prepareBoxShadowMount],
-    ['linkingCanOpenURL', prepareLinkingCanOpenURL],
   ] as const
   for (const [name, prepare] of measuredScenarios) {
     it(name, async () => {
@@ -45,6 +44,7 @@ export function registerSuite(nonce: string) {
     ['scroll', prepareScroll],
     ['images', prepareImages],
     ['hardware-images', prepareHardwareImages],
+    ['links', prepareLinks],
   ] as const
   for (const [name, prepare] of interactions) {
     it(name, async () => {

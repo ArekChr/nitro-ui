@@ -26,10 +26,12 @@ class HybridLinking : HybridLinkingSpec(), AutoCloseable {
   override fun addOnURLReceivedListener(listener: Callback<(String) -> Unit>): ListenerSubscription {
     val id = nextId++
     listeners[id] = listener
-    return ListenerSubscription(Callback.native {
-      listeners.remove(id)
-      Unit
-    })
+    val remove: Callback<() -> Unit> =
+      Callback.native {
+        listeners.remove(id)
+        Unit
+      }
+    return ListenerSubscription(remove)
   }
 
   override fun close() = dispose()
@@ -51,24 +53,25 @@ class HybridLinking : HybridLinkingSpec(), AutoCloseable {
     }
 
     /** Called before the Activity starts or reattaches JavaScript. */
-    fun attachActivity(activity: Activity) {
+    internal fun attachActivity(activity: Activity) {
       this.activity = WeakReference(activity)
     }
 
-    fun detachActivity(activity: Activity) {
+    internal fun detachActivity(activity: Activity) {
       if (this.activity.get() === activity) this.activity.clear()
     }
 
     /** Called by the host for each new intent without replacing the launch intent. */
-    fun onNewIntent(intent: Intent) {
+    internal fun onNewIntent(intent: Intent) {
       val url = linkOf(intent) ?: return
       val current = instances.keys.toList().flatMap { it.listeners.values.toList() }
       for (listener in current) listener.callOnUI(url)
     }
 
     private fun linkOf(intent: Intent?): String? {
-      if (intent?.action != Intent.ACTION_VIEW && intent?.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return null
-      return intent?.dataString
+      if (intent == null) return null
+      if (intent.action != Intent.ACTION_VIEW && intent.action != NfcAdapter.ACTION_NDEF_DISCOVERED) return null
+      return intent.dataString
     }
 
     override fun constructor() = HybridLinking()
@@ -78,14 +81,9 @@ class HybridLinking : HybridLinkingSpec(), AutoCloseable {
     }
 
     override fun canOpenURL(url: String): Promise<Boolean> {
-      if (url.isEmpty()) return Promise.rejected(IllegalArgumentException("Invalid URL: $url"))
-      return try {
-        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
-        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        Promise.resolved(intent.resolveActivity(context.packageManager) != null)
-      } catch (error: Exception) {
-        Promise.rejected(IllegalArgumentException("Could not check if URL '$url' can be opened.", error))
-      }
+      if (url.isEmpty()) return Promise.rejected(IllegalArgumentException("$url is not a valid URL."))
+      val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
+      return Promise.resolved(intent.resolveActivity(context.packageManager) != null)
     }
 
     override fun openSettings(): Promise<Unit> {
@@ -96,7 +94,7 @@ class HybridLinking : HybridLinkingSpec(), AutoCloseable {
         intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_HISTORY or Intent.FLAG_ACTIVITY_EXCLUDE_FROM_RECENTS)
         activity.startActivity(intent)
         Promise.resolved(Unit)
-      } catch (error: Exception) {
+      } catch (error: ActivityNotFoundException) {
         Promise.rejected(IllegalArgumentException("Could not open the Settings.", error))
       }
     }
