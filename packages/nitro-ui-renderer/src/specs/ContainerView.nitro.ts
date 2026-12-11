@@ -1,4 +1,4 @@
-import { Android, iOS } from 'nitro-core'
+import { Harmony, Android, iOS } from 'nitro-core'
 import type { Point } from './Gestures/PanGestureRecognizer.nitro'
 import type { View } from './View.nitro'
 
@@ -29,6 +29,7 @@ export type BoxShadowOptions = {
 /** The native container created by {@linkcode Application.createView}. */
 @Android({ language: 'kotlin', implementation: { className: 'HybridView' } })
 @iOS({ language: 'swift', implementation: { className: 'HybridContainerView' } })
+@Harmony({ language: 'c++', implementation: { className: 'HybridContainerView', include: '<NitroUIRenderer/HybridContainerView.hpp>' } })
 export declare class ContainerView extends View {
   protected constructor()
 

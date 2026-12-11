@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 import type { Size } from './Size'
 
 export * from '#nitro/Screen'
@@ -13,6 +13,7 @@ export * from '#nitro/Screen'
     className: 'HybridScreen',
   },
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridScreen', include: '<NitroUIRenderer/HybridScreen.hpp>' } })
 export declare class Screen extends HybridObject {
   readonly size: Size
   readonly displayScale: number

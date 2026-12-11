@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 import type { View } from './View.nitro'
 import type { ListenerSubscription } from './ListenerSubscription'
 import type { EdgeInsets } from './EdgeInsets'
@@ -19,6 +19,7 @@ export type ModifierKey = 'command' | 'alternate' | 'control' | 'shift'
   },
   protocolConformances: [{ protocol: 'ViewController' }],
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridViewController', include: '<NitroUIRenderer/HybridViewController.hpp>' } })
 export declare class ViewController extends HybridObject {
   public constructor()
 

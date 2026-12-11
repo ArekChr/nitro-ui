@@ -1,4 +1,4 @@
-import { Android, iOS } from 'nitro-core'
+import { Harmony, Android, iOS } from 'nitro-core'
 import type { View } from './View.nitro'
 
 export * from '#nitro/Label'
@@ -25,6 +25,7 @@ export type IOSTextRenderer = 'label' | 'core-text'
     className: 'HybridLabel',
   },
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridLabel', include: '<NitroUIRenderer/HybridLabel.hpp>' } })
 export declare class Label extends View {
   /**
    * @param iosRenderer How iOS measures and draws the text. It is fixed for the label's lifetime.

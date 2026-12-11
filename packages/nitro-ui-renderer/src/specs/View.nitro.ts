@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 import type { Frame } from './Frame'
 import type { Corner } from './Corner'
 import type { GestureRecognizer } from './Gestures/GestureRecognizer.nitro'
@@ -27,6 +27,7 @@ export type Point3D = {
   allowInheritance: true,
   protocolConformances: [{ protocol: 'View' }],
 })
+@Harmony({ language: 'c++', allowMultipleImplementations: true, allowInheritance: true })
 export declare class View extends HybridObject {
   protected constructor()
 

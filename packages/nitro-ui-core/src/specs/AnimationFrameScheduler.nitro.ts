@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 
 export * from '#nitro/AnimationFrameScheduler'
 
@@ -17,6 +17,7 @@ export * from '#nitro/AnimationFrameScheduler'
     className: 'HybridAnimationFrameScheduler',
   },
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridAnimationFrameScheduler', include: '<NitroUICore/HybridAnimationFrameScheduler.hpp>' } })
 export declare class AnimationFrameScheduler extends HybridObject {
   public constructor()
 

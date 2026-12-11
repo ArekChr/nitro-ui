@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 
 export * from '#nitro/Performance'
 
@@ -19,6 +19,7 @@ export * from '#nitro/Performance'
     className: 'HybridPerformance',
   },
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridPerformance', include: '<NitroUICore/HybridPerformance.hpp>' } })
 export declare class Performance extends HybridObject {
   public constructor()
 

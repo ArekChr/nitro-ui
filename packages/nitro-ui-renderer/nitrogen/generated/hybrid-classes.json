@@ -14,6 +14,13 @@
           "className": "HybridAnimator"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridAnimator",
+          "include": "<NitroUIRenderer/HybridAnimator.hpp>"
+        },
+        "language": "c++"
       }
     },
     "Appearance": {
@@ -42,6 +49,13 @@
           "className": "HybridApplication"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridApplication",
+          "include": "<NitroUIRenderer/HybridApplication.hpp>"
+        },
+        "language": "c++"
       }
     },
     "ContainerView": {
@@ -56,6 +70,13 @@
           "className": "HybridContainerView"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridContainerView",
+          "include": "<NitroUIRenderer/HybridContainerView.hpp>"
+        },
+        "language": "c++"
       }
     },
     "Fonts": {
@@ -87,6 +108,11 @@
             "protocol": "HybridGestureRecognizer"
           }
         ]
+      },
+      "harmony": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "c++"
       }
     },
     "Image": {
@@ -193,6 +219,13 @@
           "className": "HybridLabel"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridLabel",
+          "include": "<NitroUIRenderer/HybridLabel.hpp>"
+        },
+        "language": "c++"
       }
     },
     "ListView": {
@@ -265,6 +298,13 @@
           "className": "HybridScreen"
         },
         "language": "swift"
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridScreen",
+          "include": "<NitroUIRenderer/HybridScreen.hpp>"
+        },
+        "language": "c++"
       }
     },
     "ScrollView": {
@@ -318,6 +358,10 @@
       "apple": {
         "allowMultipleImplementations": true,
         "language": "swift"
+      },
+      "harmony": {
+        "allowMultipleImplementations": true,
+        "language": "c++"
       }
     },
     "View": {
@@ -335,6 +379,11 @@
             "protocol": "View"
           }
         ]
+      },
+      "harmony": {
+        "allowInheritance": true,
+        "allowMultipleImplementations": true,
+        "language": "c++"
       }
     },
     "ViewController": {
@@ -354,6 +403,13 @@
             "protocol": "ViewController"
           }
         ]
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridViewController",
+          "include": "<NitroUIRenderer/HybridViewController.hpp>"
+        },
+        "language": "c++"
       }
     },
     "Window": {
@@ -373,6 +429,13 @@
             "protocol": "Window"
           }
         ]
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridWindow",
+          "include": "<NitroUIRenderer/HybridWindow.hpp>"
+        },
+        "language": "c++"
       }
     },
     "WindowScene": {
@@ -392,6 +455,13 @@
             "protocol": "WindowScene"
           }
         ]
+      },
+      "harmony": {
+        "implementation": {
+          "className": "HybridWindowScene",
+          "include": "<NitroUIRenderer/HybridWindowScene.hpp>"
+        },
+        "language": "c++"
       }
     }
   }

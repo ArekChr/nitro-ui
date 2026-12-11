@@ -1,8 +1,8 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 
 export * from '#nitro/Platform'
 
-export type PlatformOS = 'ios' | 'android'
+export type PlatformOS = 'ios' | 'android' | 'harmony'
 
 /** Reports the platform the app runs on. */
 @Android({
@@ -15,6 +15,7 @@ export type PlatformOS = 'ios' | 'android'
     className: 'HybridPlatform',
   },
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridPlatform', include: '<NitroUICore/HybridPlatform.hpp>' } })
 export declare class Platform extends HybridObject {
   static readonly OS: PlatformOS
 }

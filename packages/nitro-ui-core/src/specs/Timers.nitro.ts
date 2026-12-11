@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 
 export * from '#nitro/Timers'
 
@@ -17,6 +17,7 @@ export * from '#nitro/Timers'
     className: 'HybridTimers',
   },
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridTimers', include: '<NitroUICore/HybridTimers.hpp>' } })
 export declare class Timers extends HybridObject {
   public constructor()
 

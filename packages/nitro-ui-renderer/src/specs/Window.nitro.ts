@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 import type { Screen } from './Screen.nitro'
 import type { ViewController } from './ViewController.nitro'
 import type { WindowScene } from './WindowScene.nitro'
@@ -16,6 +16,7 @@ export * from '#nitro/Window'
   },
   protocolConformances: [{ protocol: 'Window' }],
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridWindow', include: '<NitroUIRenderer/HybridWindow.hpp>' } })
 export declare class Window extends HybridObject {
   public constructor(scene: WindowScene, rootViewController: ViewController)
 

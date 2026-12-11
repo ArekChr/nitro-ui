@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 import type { Window } from './Window.nitro'
 
 export * from '#nitro/WindowScene'
@@ -14,6 +14,7 @@ export * from '#nitro/WindowScene'
   },
   protocolConformances: [{ protocol: 'WindowScene' }],
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridWindowScene', include: '<NitroUIRenderer/HybridWindowScene.hpp>' } })
 export declare class WindowScene extends HybridObject {
   readonly windows: Window[]
 }

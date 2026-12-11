@@ -13,6 +13,9 @@
     ],
     "cxxLibName": "NitroUICore"
   },
+  "harmony": {
+    "cxxLibName": "NitroUICore"
+  },
   "ignorePaths": [
     "**/.build",
     "**/.swiftpm"

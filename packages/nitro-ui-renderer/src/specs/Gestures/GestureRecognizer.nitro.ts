@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from "nitro-core";
+import { Harmony, Android, iOS, type HybridObject } from "nitro-core";
 import type { View } from "../View.nitro";
 
 export * from "#nitro/GestureRecognizer";
@@ -45,6 +45,7 @@ export enum GestureRecognizerState {
     allowMultipleImplementations: true,
     protocolConformances: [{ protocol: "HybridGestureRecognizer" }],
 })
+@Harmony({ language: 'c++', allowMultipleImplementations: true, allowInheritance: true })
 export declare class GestureRecognizer extends HybridObject {
     readonly numberOfTouches: number;
     isEnabled: boolean;

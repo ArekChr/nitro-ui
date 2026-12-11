@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 
 export * from '#nitro/Logger'
 
@@ -21,6 +21,7 @@ export * from '#nitro/Logger'
     className: 'HybridLogger',
   },
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridLogger', include: '<NitroUICore/HybridLogger.hpp>' } })
 export declare class Logger extends HybridObject {
   /** Writes a debug message. */
   static debug(message: string): void

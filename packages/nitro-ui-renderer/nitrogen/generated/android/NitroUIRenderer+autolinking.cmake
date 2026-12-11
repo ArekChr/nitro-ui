@@ -94,7 +94,17 @@ target_sources(NitroUIRenderer PRIVATE
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextInputEdit.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JTextRange.cpp"
   "${CMAKE_CURRENT_LIST_DIR}/../android/c++/JVariant_HybridImageSpec_HybridImageLoaderSpec.cpp"
-  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/NitroUIRendererCxxModule.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/BoxShadowOptions.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/EdgeInsets.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/Frame.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/LinearGradientOptions.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/ListenerSubscription.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/Point.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/Point3D.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/Size.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/TextInputChange.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/TextInputEdit.cpp"
+  "${CMAKE_CURRENT_LIST_DIR}/../shared/c++/TextRange.cpp"
 )
 
 find_package(fbjni REQUIRED CONFIG)

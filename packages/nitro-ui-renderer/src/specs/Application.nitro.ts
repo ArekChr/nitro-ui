@@ -1,4 +1,4 @@
-import { Android, iOS, type HybridObject } from 'nitro-core'
+import { Harmony, Android, iOS, type HybridObject } from 'nitro-core'
 import type { WindowScene } from './WindowScene.nitro'
 import type { Window } from './Window.nitro'
 import type { ContainerView } from './ContainerView.nitro'
@@ -16,6 +16,7 @@ export * from '#nitro/Application'
     className: 'HybridApplication',
   },
 })
+@Harmony({ language: 'c++', implementation: { className: 'HybridApplication', include: '<NitroUIRenderer/HybridApplication.hpp>' } })
 export declare class Application extends HybridObject {
   /** Whether box shadows and drop-shadow filters are available on this platform. */
   static readonly supportsShadows: boolean
