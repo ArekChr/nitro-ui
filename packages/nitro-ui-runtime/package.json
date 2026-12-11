@@ -7,7 +7,8 @@
     "nitro-networking": "workspace:*"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "test": "bun test",
+    "typecheck": "tsc --noEmit && tsc --project tsconfig.test.json"
   },
   "publishConfig": {
     "tag": "latest",
