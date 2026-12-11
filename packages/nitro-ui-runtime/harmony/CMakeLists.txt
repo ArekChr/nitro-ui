@@ -44,6 +44,22 @@ target_compile_definitions(NitroModules PUBLIC NITRO_UI_CORE_VERSION="${NITRO_UI
 target_include_directories(NitroModules PUBLIC "${NITRO}/cpp/include" "${NITRO}/harmony/include")
 target_link_libraries(NitroModules PUBLIC jsi ace_napi.z hilog_ndk.z)
 
+foreach(MODULE IN ITEMS Core Renderer)
+  string(TOUPPER "${MODULE}" PACKAGE_NAME)
+  set(PACKAGE "${NITRO_UI_${PACKAGE_NAME}}")
+  set(GENERATED "${PACKAGE}/nitrogen/generated")
+  add_library(NitroUI${MODULE} STATIC)
+  include("${GENERATED}/harmony/NitroUI${MODULE}+autolinking.cmake")
+  file(GLOB MODULE_SOURCES CONFIGURE_DEPENDS "${PACKAGE}/cpp/*.cpp" "${PACKAGE}/harmony/src/*.cpp")
+  target_sources(NitroUI${MODULE} PRIVATE ${MODULE_SOURCES})
+  target_include_directories(NitroUI${MODULE} PUBLIC "${GENERATED}/shared/c++/include" "${GENERATED}/harmony/c++/include"
+    "${GENERATED}/harmony/include" "${PACKAGE}/cpp/include" "${PACKAGE}/harmony/include")
+endforeach()
+target_link_libraries(NitroUIRenderer NitroUICore NitroLayout ace_ndk.z native_drawing)
+target_link_libraries(NitroUICore uv native_vsync hilog_ndk.z)
+
+# URL and URLSearchParams need ada, which uses C++20 that OHOS clang 15 does not support yet.
+
 add_library(NitroUIRuntime SHARED
   src/OnLoad.cpp
   src/HarmonyRuntime.cpp
@@ -52,5 +68,5 @@ add_library(NitroUIRuntime SHARED
   "${NITRO_UI_RUNTIME}/Sources/NitroUIRuntimeCxx/MappedFileBuffer.cpp"
 )
 target_include_directories(NitroUIRuntime PRIVATE "${NITRO_UI_RUNTIME}/cpp" "${NITRO_UI_RUNTIME}/Sources/NitroUIRuntimeCxx")
-target_link_libraries(NitroUIRuntime PRIVATE NitroUILayout NitroLayoutProvider NitroModules ace_napi.z rawfile.z)
+target_link_libraries(NitroUIRuntime PRIVATE NitroUILayout NitroLayoutProvider NitroUICore NitroUIRenderer NitroModules ace_napi.z ace_ndk.z rawfile.z uv)
 target_link_options(NitroUIRuntime PRIVATE -Wl,--no-undefined)

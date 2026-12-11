@@ -1,8 +1,11 @@
+#include <utility>
 #include "HarmonyRuntime.hpp"
 #include "MappedFileBuffer.hpp"
 #include "RawFileBuffer.hpp"
 #include <NitroModules/InstallNitro.hpp>
 #include <NitroUILayout/InstallHermesBindings.hpp>
+#include <NitroUIRenderer/HybridApplication.hpp>
+#include <NitroUIRenderer/HybridWindow.hpp>
 #include <jsi/instrumentation.h>
 
 namespace margelo::nitro::runtime {
@@ -29,7 +32,47 @@ HarmonyRuntime::HarmonyRuntime() {
 }
 
 HarmonyRuntime::~HarmonyRuntime() {
+  // The window's listeners and the registered root hold JS functions, which must go before the VM.
+  _window.reset();
+  renderer::HybridApplication::clearRoot();
   _dispatcher->invalidate();
+}
+
+void HarmonyRuntime::attachWindow(ArkUI_NodeContentHandle content, const renderer::HarmonyDisplay& display) {
+  renderer::setHarmonyDisplay(display);
+  _dispatcher->withJSEntry(*_runtime, [&] {
+    if (_window == nullptr)
+      _window = renderer::HybridApplication::createWindow();
+    _window->attach(content);
+  });
+}
+
+void HarmonyRuntime::resize(const renderer::HarmonyDisplay& display) {
+  const float previousDensity = renderer::harmonyDisplay().density;
+  renderer::setHarmonyDisplay(display);
+  if (_window == nullptr)
+    return;
+  if (!_active) {
+    // JS cannot run while the host is inactive; the latest size is applied when it resumes.
+    _resizePending = true;
+    _densityChangedWhileInactive |= previousDensity != display.density;
+    return;
+  }
+  applyDisplay(previousDensity != display.density);
+}
+
+void HarmonyRuntime::applyDisplay(bool densityChanged) {
+  const auto& display = renderer::harmonyDisplay();
+  _dispatcher->withJSEntry(*_runtime, [&] {
+    if (densityChanged)
+      _window->setDensity(display.density);
+    _window->resize(display.width, display.height);
+  });
+}
+
+void HarmonyRuntime::detachWindow() {
+  if (_window != nullptr)
+    _window->detach();
 }
 
 std::string HarmonyRuntime::evaluateFile(const std::string& path, const std::string& sourceURL) {
@@ -49,7 +92,12 @@ std::string HarmonyRuntime::evaluate(const std::shared_ptr<const facebook::jsi::
 }
 
 void HarmonyRuntime::setActive(bool active) {
+  _active = active;
   _dispatcher->setActive(active);
+  if (active && _resizePending && _window != nullptr) {
+    _resizePending = false;
+    applyDisplay(std::exchange(_densityChangedWhileInactive, false));
+  }
 }
 
 void HarmonyRuntime::handleMemoryPressure() {
