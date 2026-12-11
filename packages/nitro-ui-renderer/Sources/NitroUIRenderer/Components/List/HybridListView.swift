@@ -41,6 +41,7 @@ final class HybridListView: HybridListViewSpec {
       case .onDrag: view.collectionView.keyboardDismissMode = .onDrag
       case .interactive: view.collectionView.keyboardDismissMode = .interactive
       }
+      updateBounce()
     }
   }
 
@@ -83,8 +84,8 @@ final class HybridListView: HybridListViewSpec {
         }
       }
       control.addAction(pull, for: .valueChanged)
-      list.alwaysBounceVertical = true
       list.refreshControl = control
+      updateBounce()
     }
     control.bounds.origin.y = -offset
     if let tint {
@@ -106,7 +107,19 @@ final class HybridListView: HybridListViewSpec {
     guard let control = list.refreshControl else { return }
     control.endRefreshing()
     list.refreshControl = nil
-    list.alwaysBounceVertical = false
+    updateBounce()
+  }
+
+  // A list that fits its viewport can only be dragged with a bounce, which pull-to-refresh
+  // and keyboard dismissal both need.
+  private func updateBounce() {
+    let list = view.collectionView
+    let dismissesKeyboard = keyboardDismissMode != .none
+    if list.isHorizontal {
+      list.alwaysBounceHorizontal = dismissesKeyboard
+    } else {
+      list.alwaysBounceVertical = dismissesKeyboard || list.refreshControl != nil
+    }
   }
 
   func setEstimatedItemSize(size: Double?) throws {

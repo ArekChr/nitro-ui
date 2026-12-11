@@ -87,7 +87,7 @@ Set `keyboardDismissMode` on a form that has text inputs. It follows React Nativ
 </ScrollView>
 ```
 
-Scrolling from code, such as a scroll that reveals a focused input, does not dismiss the keyboard. [List](/docs/components/list) takes the same prop.
+A drag also counts when the content is shorter than the viewport. For that, iOS lets the view bounce while the mode is `on-drag` or `interactive`. On Android, when the content fits, a drag that starts on the focused text input stays with the input and leaves the keyboard open. Scrolling from code, such as a scroll that reveals a focused input, does not dismiss the keyboard. [List](/docs/components/list) takes the same prop.
 
 Use this layout for an article, form, or short collection where you want every child in the view tree. For a long feed, give `List` its own bounded viewport so its native host can recycle rows. [ScrollViewContent](/docs/components/scroll-view-content) · [List](/docs/components/list)
 
