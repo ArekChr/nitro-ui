@@ -4,12 +4,14 @@ import { post } from '../workloads'
 import { prepareAndroidViewLayout } from './androidViewLayout'
 import { prepareBoxShadowMount } from './boxShadowMount'
 import { prepareImageCacheRebind } from './imageCache'
-import { prepareScroll, prepareTextInput } from './interactions'
+import { prepareScroll, prepareSelfSizingInput, prepareTextInput } from './interactions'
 import type { InteractionAction, PhotoAction } from './interactionTypes'
 import { prepareHardwareImages, prepareImages } from './images'
 import { prepareLinks } from './links'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
 import { prepareMount, prepareUpdate } from './render'
+import { prepareScrollViewContentUpdate } from './scrollViewContentUpdate'
+import { prepareScrollViewTextMount } from './scrollViewText'
 
 export function registerSuite(nonce: string) {
   const measuredScenarios = [
@@ -21,6 +23,10 @@ export function registerSuite(nonce: string) {
     })],
     ['list-equivalent-update', prepareListEquivalentUpdate],
     ['box-shadow-mount', prepareBoxShadowMount],
+    ['scroll-view-text-mount', prepareScrollViewTextMount],
+    ['scroll-view-content-update', () => prepareScrollViewContentUpdate(async (contentHeight) => {
+      await post('/verify-scroll-content', { nonce: nonce, height: contentHeight })
+    })],
   ] as const
   for (const [name, prepare] of measuredScenarios) {
     it(name, async () => {
@@ -41,6 +47,7 @@ export function registerSuite(nonce: string) {
   }
   const interactions = [
     ['text-input', prepareTextInput],
+    ['self-sizing-input', prepareSelfSizingInput],
     ['scroll', prepareScroll],
     ['images', prepareImages],
     ['hardware-images', prepareHardwareImages],
