@@ -59,6 +59,7 @@ final class HybridListView: HybridListViewSpec {
 
   func setHorizontal(horizontal: Bool) throws {
     view.collectionView.setHorizontal(horizontal)
+    updateBounce()
   }
 
   func setAnchorItemId(id: String?, alignment: Double?) throws {
@@ -115,11 +116,9 @@ final class HybridListView: HybridListViewSpec {
   private func updateBounce() {
     let list = view.collectionView
     let dismissesKeyboard = keyboardDismissMode != .none
-    if list.isHorizontal {
-      list.alwaysBounceHorizontal = dismissesKeyboard
-    } else {
-      list.alwaysBounceVertical = dismissesKeyboard || list.refreshControl != nil
-    }
+    let horizontal = list.isHorizontal
+    list.alwaysBounceHorizontal = horizontal && dismissesKeyboard
+    list.alwaysBounceVertical = !horizontal && (dismissesKeyboard || list.refreshControl != nil)
   }
 
   func setEstimatedItemSize(size: Double?) throws {
