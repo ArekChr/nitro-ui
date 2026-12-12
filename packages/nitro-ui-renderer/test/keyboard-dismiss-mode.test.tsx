@@ -1,5 +1,5 @@
 import { expect, test } from 'bun:test'
-import { FakeScrollView, List, created, createListDataSource, listView, mount } from './listHarness'
+import { FakeScrollView, List, ListDataSource, created, listView, mount } from './listHarness'
 
 const { ScrollView } = await import('../src/components/ScrollView')
 
@@ -30,7 +30,7 @@ test('ScrollView leaves keyboardDismissMode at none by default', () => {
 
 test('List forwards keyboardDismissMode and restores none when it is removed', () => {
   const app = mount()
-  const source = createListDataSource<{ row: { title: string } }>({})
+  const source = new ListDataSource<{ row: { title: string } }>({})
   const renderers = { row: () => null }
   app.render(<List dataSource={source} renderers={renderers} keyboardDismissMode="on-drag" />)
   const list = listView()
