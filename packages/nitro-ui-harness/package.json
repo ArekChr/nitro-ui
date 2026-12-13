@@ -15,7 +15,7 @@
   },
   "devDependencies": {
     "@types/bun": "^1.4.2",
-    "@types/node": "^22.20.3",
+    "@types/node": "^22.20.8",
     "@types/react": "19.3.0"
   },
   "scripts": {
