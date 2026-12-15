@@ -4,7 +4,7 @@ import type { TabNavigationOptions } from './TabNavigationOptions'
 
 /** Events a Nitro bottom tab navigator emits to screen and navigator listeners. */
 export type TabNavigationEventMap = {
-  /** The user selected this tab in the native tab bar, including the tab that is already selected. Programmatic navigation does not emit it. */
+  /** The user selected this tab in the native tab bar, including the tab that is already selected. Switching tabs from code, such as with `navigation.jumpTo()`, doesn't emit it. */
   tabPress: { data: undefined }
 }
 

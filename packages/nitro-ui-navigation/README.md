@@ -33,7 +33,7 @@ shared element transitions for the image bounds and transform.
 
 ## Tabs
 
-`createBottomTabNavigator` emits `tabPress` when the user selects a tab in the native bar, including the tab that is already selected. It fires after the native bar has switched, so it cannot be prevented. Programmatic navigation does not emit it.
+`createBottomTabNavigator` emits `tabPress` when the user selects a tab in the native bar, including the tab that is already selected. It fires after the native bar has switched, so it cannot be prevented. Switching tabs from code, such as with `navigation.jumpTo()`, doesn't emit it.
 
 ## Android system Back
 
