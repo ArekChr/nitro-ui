@@ -132,7 +132,7 @@ export async function test(options: {
 
   if (platform === 'ios') {
     const device = await selectSimulator(options.device, root)
-    const app = await buildIOSApp({ root: root, release: false, device: device, build: build })
+    const app = await buildIOSApp({ root: root, release: false, device: { udid: device, physical: false }, build: build })
     await quiet(['xcrun', 'simctl', 'install', device, app.path], root)
     launch = async (serverURL) => {
       // The dev launcher opens a server passed as this launch argument instead of showing its list, and saves nothing for a test run.
