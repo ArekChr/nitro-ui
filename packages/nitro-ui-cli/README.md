@@ -144,4 +144,4 @@ bun run nitro-ui test --platform ios
 bun run nitro-ui test --platform android -t 'Storage'
 ```
 
-`nitro-ui test` builds and installs the Debug app, then runs `*.harness.ts(x)` files inside it on a simulator or emulator. See [nitro-ui-harness](../nitro-ui-harness/README.md).
+`nitro-ui test` builds and installs the Debug app, then runs `*.harness.ts(x)` files inside it on a simulator, an emulator, or a physical device. See [nitro-ui-harness](../nitro-ui-harness/README.md).

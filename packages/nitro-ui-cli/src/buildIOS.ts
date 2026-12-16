@@ -38,6 +38,11 @@ export async function findIOSDevice(udid: string, root: string): Promise<IOSDevi
   return { udid: udid, physical: physical }
 }
 
+/** The Mac's name on the local network, which an iPhone uses to reach servers on the Mac. */
+export async function localHostName(root: string): Promise<string> {
+  return `${await deviceOutput(['scutil', '--get', 'LocalHostName'], root)}.local`
+}
+
 /**
  * Builds the app for a simulator or an iPhone, or with `build: false` only locates the last build, and returns its bundle.
  */
@@ -100,10 +105,7 @@ export async function buildIOS(options: {
     await run(['xcrun', 'devicectl', 'device', 'install', 'app', '--device', device, app.path], root)
     const launch = ['xcrun', 'devicectl', 'device', 'process', 'launch', '--device', device, app.bundleIdentifier]
     // The iPhone reaches the dev server through the Mac's name on the local network.
-    if (release === false) {
-      const host = await deviceOutput(['scutil', '--get', 'LocalHostName'], root)
-      launch.push('--', '-NitroUIDevServerURL', `http://${host}.local:${devServerPort}`)
-    }
+    if (release === false) launch.push('--', '-NitroUIDevServerURL', `http://${await localHostName(root)}:${devServerPort}`)
     await run(launch, root)
     return
   }
