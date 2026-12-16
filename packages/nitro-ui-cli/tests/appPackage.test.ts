@@ -79,3 +79,21 @@ test('removing a native module removes its generated sources', async () => {
   expect(await Bun.file(source).exists()).toBe(false)
   expect(await readFile(join(root, '.nitro/app/Package.swift'), 'utf8')).not.toContain('RuntimeModule')
 })
+
+test('the widget extension links only the modules its widgets import', async () => {
+  const root = await createRoot()
+  const widgets = { directory: '/widgets', name: 'NitroWidgets', wrapper: 'nitro-ui-widgets', namespace: 'widgets', androidLibrary: 'NitroWidgets' }
+  const declaration = { kind: 'agenda', displayName: 'Agenda', description: 'Your day', families: ['small' as const] }
+  const networking = { packageName: 'nitro-networking', name: 'NitroUINetworking', namespace: 'networking' } as const
+  const swiftUI = { packageName: 'nitro-ui-swiftui', name: 'NitroUISwiftUI', namespace: 'swiftui' } as const
+  await writeAppPackage(root, [storage, widgets], { declarations: [declaration], dependencies: { modules: [], frameworkModules: [networking, swiftUI] } })
+  const app = join(root, '.nitro/app')
+  const source = await readFile(join(app, 'Widgets/NitroUIAppWidgets.swift'), 'utf8')
+  expect(source).toContain('return [.nitroWidgets, .networking, .nitroUISwiftUI]')
+  expect(source).not.toContain('NitroStorage')
+  expect(await readFile(join(app, 'Sources/NitroUIApp.swift'), 'utf8')).toContain('return [.nitroStorage, .nitroWidgets]')
+
+  await writeAppPackage(root, [storage], undefined)
+  expect(await Bun.file(join(app, 'Widgets/NitroUIAppWidgets.swift')).exists()).toBe(false)
+  expect(await readFile(join(app, 'Package.swift'), 'utf8')).not.toContain('NitroUIAppWidgets')
+})

@@ -11,7 +11,7 @@ export function runtimeModuleProperty(name: string): string {
 }
 
 /** Generates the Swift package targets that make a native module available to a `JSRuntime`. */
-export function runtimeModule(module: NativeModule) {
+export function runtimeModule(module: Pick<NativeModule, 'name' | 'wrapper' | 'namespace'>) {
   const target = `${module.name}RuntimeModule`
   const cxxTarget = `${target}Cxx`
   const property = runtimeModuleProperty(module.name)

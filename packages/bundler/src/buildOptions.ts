@@ -39,12 +39,12 @@ export function buildOptions(entry: string, options: BundleOptions): InputOption
   const compiler = options.reactCompiler === false ? [] : [reactCompiler({ development: development })]
   return {
     input: entry,
-    plugins: [appPlugins(options.appPlugins, options.platform, mode), missingCrypto(options.appPlugins?.root ?? process.cwd()), ...plugins, ...compiler, shareMemoCache(), removeRuntimeImports()],
+    plugins: [appPlugins(options.appPlugins, options.platform, mode, options.target), missingCrypto(options.appPlugins?.root ?? process.cwd()), ...plugins, ...compiler, shareMemoCache(), removeRuntimeImports()],
     platform: 'neutral',
     resolve: resolveOptions(options.platform),
     transform: {
       define: define(mode),
-      jsx: { runtime: 'automatic', development: development },
+      jsx: { runtime: 'automatic', development: development, importSource: options.jsxImportSource },
     },
     onLog(level, log, handler) {
       // Rolldown would otherwise turn it into a missing global at runtime.
