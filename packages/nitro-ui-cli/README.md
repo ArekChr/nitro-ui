@@ -15,7 +15,7 @@ bun run ios --device <simulator-or-iPhone-UDID>
 bun run android --device <adb-serial>
 ```
 
-Use `xcrun simctl list devices booted` to find a running simulator, or `xcrun devicectl list devices` to find a connected iPhone. You can also open `ios/NitroUI.xcodeproj` in Xcode, select a simulator, and run the app after installing dependencies. For Android, use `adb devices` to find a connected device or running emulator, or open `android/` in Android Studio.
+Pass `--list-devices` instead of `--device` to choose from the connected devices, booted simulators and running emulators. To find an ID yourself, use `xcrun simctl list devices booted` to find a running simulator, or `xcrun devicectl list devices` to find a connected iPhone. You can also open `ios/NitroUI.xcodeproj` in Xcode, select a simulator, and run the app after installing dependencies. For Android, use `adb devices` to find a connected device or running emulator, or open `android/` in Android Studio.
 
 The package includes the [guides](https://nitro-ui.com/docs) as Markdown in `docs/`. `package-docs.md` indexes them with the SDK package READMEs.
 
