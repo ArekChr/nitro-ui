@@ -1,6 +1,19 @@
+import { readdir, rm } from 'node:fs/promises'
 import { join } from 'node:path'
-import { writeChanged } from './files'
+import { directoryExists, writeChanged } from './files'
 import type { NativeModule } from './nativeModules'
+import { runtimeModule } from './runtimeModule'
+
+function createRuntimeModules(modules: NativeModule[]) {
+  const names = new Map<string, string>()
+  return modules.map((module) => {
+    const generated = runtimeModule(module)
+    const other = names.get(generated.property)
+    if (other !== undefined) throw new Error(`Native modules ${other} and ${module.name} would both be .${generated.property} on iOS. Rename apple.moduleName in one of their nitro.json files.`)
+    names.set(generated.property, module.name)
+    return generated
+  })
+}
 
 export async function writeAppPackage(root: string, modules: NativeModule[]): Promise<void> {
   const packages = [
@@ -13,6 +26,10 @@ export async function writeAppPackage(root: string, modules: NativeModule[]): Pr
   for (const module of modules) packages.push({ wrapper: module.wrapper, product: module.name })
   const dependencies = packages.map((item) => `    .package(path: "../native/${item.wrapper}")`)
   const products = packages.map((item) => `        .product(name: "${item.product}", package: "${item.wrapper}")`)
+  const runtimeModules = createRuntimeModules(modules)
+  // A target without the UI links only the runtime modules it needs, and not NitroUIApp with everything.
+  const appProducts = ['NitroUIApp', ...runtimeModules.map((module) => module.target)]
+  const libraries = appProducts.map((name) => `    .library(name: "${name}", targets: ["${name}"])`)
   const manifest = `
 // swift-tools-version: 6.4
 import PackageDescription
@@ -20,7 +37,9 @@ import PackageDescription
 let package = Package(
   name: "NitroUIApp",
   platforms: [.iOS(.v16)],
-  products: [.library(name: "NitroUIApp", targets: ["NitroUIApp"])],
+  products: [
+${libraries.join(',\n')}
+  ],
   dependencies: [
 ${dependencies.join(',\n')}
   ],
@@ -32,7 +51,7 @@ ${products.join(',\n')}
       ],
       path: "Sources",
       publicHeadersPath: "include"
-    )
+    )${runtimeModules.map((module) => `,\n${module.targets}`).join('')}
   ],
   cxxLanguageStandard: .cxx20
 )
@@ -68,4 +87,18 @@ void nitroUIRegisterAppModules(void);
   await writeChanged(manifestPath, `${manifest}\n`)
   await writeChanged(sourcePath, `${source}\n`)
   await writeChanged(headerPath, `${header}\n`)
+  const modulesDirectory = join(directory, 'Modules')
+  for (const module of runtimeModules) {
+    for (const file of module.files) {
+      const path = join(modulesDirectory, file.path)
+      await writeChanged(path, `${file.contents}\n`)
+    }
+  }
+  if (await directoryExists(modulesDirectory) === false) return
+  const expected = new Set(runtimeModules.map((module) => module.target))
+  for (const entry of await readdir(modulesDirectory)) {
+    if (expected.has(entry)) continue
+    const path = join(modulesDirectory, entry)
+    await rm(path, { recursive: true, force: true })
+  }
 }
