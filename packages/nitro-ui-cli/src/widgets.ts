@@ -10,7 +10,7 @@ import type { NativeModule } from './nativeModules'
 import { packageDirectory } from './packageDirectory'
 
 // Widgets compile their JSX against nitro-ui-widgets, have no React to compile, and run the app's own bundler plugins.
-async function widgetBundleOptions(root: string) {
+async function widgetBundleOptions(root: string, envFile: string | undefined) {
   const config = await readAppConfig(root)
   return {
     target: 'widget',
@@ -18,6 +18,7 @@ async function widgetBundleOptions(root: string) {
     reactCompiler: false,
     jsxImportSource: 'nitro-ui-widgets',
     appPlugins: { root: root, entries: config.bundler.plugins },
+    envFile: envFile,
   } as const
 }
 
@@ -211,7 +212,8 @@ export async function findWidgetNativeDependencies(options: {
   modules: NativeModule[]
 }): Promise<WidgetNativeDependencies> {
   const entry = await writeWidgetsEntry(options.root, options.files)
-  const output = await bundle(entry, undefined, await widgetBundleOptions(options.root))
+  // Only the module graph is read here, so the default `.env` files are enough.
+  const output = await bundle(entry, undefined, await widgetBundleOptions(options.root, undefined))
   const moduleIds = output.output.flatMap((item) => {
     if (item.type === 'chunk') return item.moduleIds
     return []
@@ -248,8 +250,8 @@ export async function findWidgetNativeDependencies(options: {
 }
 
 /** Bundles the widgets for the extension: plain JavaScript in Debug, Hermes bytecode in Release. */
-export async function bundleWidgets(options: { root: string; xcode: boolean; release: boolean; output: string | undefined }): Promise<void> {
-  const { root } = options
+export async function bundleWidgets(options: { root: string; xcode: boolean; release: boolean; output: string | undefined; envFile: string | undefined }): Promise<void> {
+  const { root, envFile } = options
   const config = await readAppConfig(root)
   const files = await findWidgetFiles(root, config.widgets)
   if (files.length === 0) throw new Error(`No *.widget.tsx files in ${join(root, config.widgets)}.`)
@@ -268,9 +270,9 @@ export async function bundleWidgets(options: { root: string; xcode: boolean; rel
     destination = resolve(root, options.output)
   }
   if (release) {
-    await bundleReleaseWithOptions(entry, destination, await widgetBundleOptions(root))
+    await bundleReleaseWithOptions(entry, destination, await widgetBundleOptions(root, envFile))
   } else {
-    await bundle(entry, destination, await widgetBundleOptions(root))
+    await bundle(entry, destination, await widgetBundleOptions(root, envFile))
   }
 }
 

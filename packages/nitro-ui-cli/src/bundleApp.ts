@@ -16,8 +16,9 @@ export async function bundleApp(options: {
   sourceMapOutput?: string
   platform: string | undefined
   xcode: boolean
+  envFile: string | undefined
 }): Promise<void> {
-  const { root, release, output, entry, assetCatalog, androidAssetsDirectory, staticFrameworkOutput, sourceMapOutput, xcode } = options
+  const { root, release, output, entry, assetCatalog, androidAssetsDirectory, staticFrameworkOutput, sourceMapOutput, xcode, envFile } = options
   const platform = platformSchema.optional().parse(options.platform)
   const config = await readAppConfig(root)
   const entryPath = resolve(root, entry ?? config.entry)
@@ -36,10 +37,10 @@ export async function bundleApp(options: {
     if (process.env.CONFIGURATION === 'Debug') {
       const destination = join(directory, resources, 'main.js')
       await writeChanged(frameworkSource, '')
-      await bundle(entryPath, destination, { assetCatalog: assetCatalogPath, platform: 'ios', reactCompiler: reactCompiler, appPlugins: appPlugins })
+      await bundle(entryPath, destination, { assetCatalog: assetCatalogPath, platform: 'ios', reactCompiler: reactCompiler, appPlugins: appPlugins, envFile: envFile })
     } else {
       const destination = join(directory, resources, 'main.hbc')
-      await bundleStaticFramework(entryPath, destination, frameworkSource, assetCatalogPath, 'ios', reactCompiler, appPlugins, join(derivedFiles, 'main.hbc.map'))
+      await bundleStaticFramework(entryPath, destination, frameworkSource, assetCatalogPath, 'ios', reactCompiler, appPlugins, join(derivedFiles, 'main.hbc.map'), envFile)
     }
     return
   }
@@ -56,10 +57,10 @@ export async function bundleApp(options: {
       throw new Error('--static-framework-output requires an Android Release bundle with --android-assets-dir.')
     }
     const frameworkSource = resolve(root, staticFrameworkOutput)
-    await bundleStaticFramework(entryPath, destination, frameworkSource, androidAssetsPath, 'android', reactCompiler, appPlugins, sourceMapOutput === undefined ? undefined : resolve(root, sourceMapOutput))
+    await bundleStaticFramework(entryPath, destination, frameworkSource, androidAssetsPath, 'android', reactCompiler, appPlugins, sourceMapOutput === undefined ? undefined : resolve(root, sourceMapOutput), envFile)
   } else if (release) {
-    await bundleRelease(entryPath, destination, assetCatalogPath, androidAssetsPath, platform, reactCompiler, appPlugins)
+    await bundleRelease(entryPath, destination, assetCatalogPath, androidAssetsPath, platform, reactCompiler, appPlugins, envFile)
   } else {
-    await bundle(entryPath, destination, { assetCatalog: assetCatalogPath, androidAssetsDirectory: androidAssetsPath, platform: platform, reactCompiler: reactCompiler, appPlugins: appPlugins })
+    await bundle(entryPath, destination, { assetCatalog: assetCatalogPath, androidAssetsDirectory: androidAssetsPath, platform: platform, reactCompiler: reactCompiler, appPlugins: appPlugins, envFile: envFile })
   }
 }
