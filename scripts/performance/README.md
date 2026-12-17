@@ -54,6 +54,8 @@ adc run --purpose ci --form-factor phone --api-level 35 --architecture arm64 --w
 python3 scripts/performance/analyze.py --session ../performance-run/session.json ../performance-run/raw.jsonl
 ```
 
+For a local comparison of scene URL delivery, set `NITRO_BENCHMARK_SCENE_URLS=1` when running `run.py --suite` below. Both APKs must support `WindowScene.addOnOpenURLListener`. For the first A/A run, build both from the revision that introduces it. The driver sends 24 intents to the Activity, one per frame, then checks the rendered URL and the number of deliveries.
+
 Use the same APKs for the fixed renderer comparison that CI runs.
 
 ```sh

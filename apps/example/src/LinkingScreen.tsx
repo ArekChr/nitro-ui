@@ -1,10 +1,13 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useState } from 'react'
 import { Linking } from 'nitro-links'
-import { TapGestureRecognizer, View } from 'nitro-ui-renderer'
+import { TapGestureRecognizer, useWindowScene, View } from 'nitro-ui-renderer'
 import { Text } from './Text'
 
 export function LinkingScreen() {
+  const scene = useWindowScene()
+  const initialURLs = scene.initialURLs
   const [checks, setChecks] = useState<{ canOpenHTTPS: boolean; canOpenUnhandled: boolean }>()
+  const [lastURL, setLastURL] = useState<string>()
   const [settingsError, setSettingsError] = useState<string>()
   const settings = useMemo(() => {
     const gesture = new TapGestureRecognizer()
@@ -20,6 +23,11 @@ export function LinkingScreen() {
     return gesture
   }, [])
 
+  useLayoutEffect(() => {
+    const subscription = scene.addOnOpenURLListener(setLastURL)
+    return subscription.remove
+  }, [scene])
+
   useEffect(() => {
     let active = true
     const https = Linking.canOpenURL('https://nitro-ui.com')
@@ -34,6 +42,8 @@ export function LinkingScreen() {
 
   return (
     <View layout={{ flex: 1, justifyContent: 'center', padding: 24 }}>
+      <Text fontSize={20}>{`Initial URL: ${initialURLs.length === 0 ? 'none' : initialURLs.join(', ')}`}</Text>
+      <Text layout={{ marginTop: 16 }}>{`Last URL event: ${lastURL ?? 'none'}`}</Text>
       <Text layout={{ marginTop: 16 }}>{`Can open https: ${checks?.canOpenHTTPS ?? 'checking'}`}</Text>
       <Text layout={{ marginTop: 16 }}>{`Can open unhandled scheme: ${checks?.canOpenUnhandled ?? 'checking'}`}</Text>
       <Text layout={{ marginTop: 24 }} gestureRecognizers={[settings]}>Open app settings</Text>

@@ -52,6 +52,7 @@ DIAGNOSTICS += ["processPssBytes", *("images" + suffix for suffix in PHOTO_MEMOR
 DIAGNOSTICS += ["hardwareImages" + suffix for suffix in ("ElapsedMs", "ProcessCpuMs", "ThreadCpuMs", "Cycles", "Instructions")]
 DIAGNOSTICS += ["hardwareImages" + suffix for suffix in (*FRAME_SUFFIXES, *PHOTO_MEMORY)]
 DIAGNOSTICS += ["linkingCanOpenURL" + suffix for suffix in ("ElapsedMs", "ThreadCpuMs", "Cycles", "Instructions")]
+DIAGNOSTICS += ["links" + suffix for suffix in ("ElapsedMs", "ThreadCpuMs", "Cycles", "Instructions", *FRAME_SUFFIXES)]
 
 
 def scroll_coverage(pairs):
