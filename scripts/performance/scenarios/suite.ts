@@ -7,6 +7,7 @@ import { prepareImageCacheRebind } from './imageCache'
 import { preparePanInScroll, preparePanWithScroll, prepareScroll, prepareSelfSizingInput, prepareTextInput } from './interactions'
 import type { InteractionAction, PhotoAction } from './interactionTypes'
 import { prepareHardwareImages, prepareImages } from './images'
+import { prepareLinkingCanOpenURL } from './linking'
 import { prepareListEquivalentUpdate } from './listEquivalentUpdate'
 import { prepareMemoizedRerender } from './memoizedRerender'
 import { prepareOTANativeBridge } from './otaNativeBridge'
@@ -30,6 +31,7 @@ export function registerSuite(nonce: string) {
     })],
     ['memoized-rerender', prepareMemoizedRerender],
     ['ota-native-bridge', prepareOTANativeBridge],
+    ['linkingCanOpenURL', prepareLinkingCanOpenURL],
   ] as const
   for (const [name, prepare] of measuredScenarios) {
     it(name, async () => {

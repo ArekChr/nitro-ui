@@ -23,6 +23,7 @@
     "native-modules",
     "runtime",
     "networking",
+    "linking",
     "storage",
     "environment-variables",
     "builds",

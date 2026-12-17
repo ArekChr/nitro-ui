@@ -1,0 +1,27 @@
+---
+title: Linking
+description: Check whether an app can open a URL, open links and go to app settings.
+---
+
+## Open another app
+
+Install `nitro-links` as a direct app dependency matching your renderer version. The starter runs `nitro-ui prepare` during installation to discover the module. Rebuild the native app after installation.
+
+```ts
+import { Linking } from 'nitro-links'
+
+const url = 'https://nitro-ui.com'
+if (await Linking.canOpenURL(url)) {
+  await Linking.openURL(url)
+}
+```
+
+`canOpenURL()` can return `false` if the system restricts which apps you can query. On iOS, list custom schemes in `LSApplicationQueriesSchemes`. On Android 11 and later, declare the intents or packages in the manifest's `<queries>` element. `openURL()` rejects if no app can open the URL.
+
+## Open app settings
+
+```ts
+await Linking.openSettings()
+```
+
+This opens the Settings app. On Android, it shows your app's page. On iOS, it shows your app's settings only if the app has any.
