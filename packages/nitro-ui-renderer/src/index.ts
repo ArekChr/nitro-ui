@@ -3,6 +3,8 @@
 // Initialize runtime globals before renderer modules evaluate.
 export { registerApp } from './registerApp'
 export * from './types/NitroUIReconcilerHostConfig'
+export type { ApplicationState } from 'nitro-ui-core'
+export type { SceneActivationState } from './specs/WindowScene.nitro'
 export { Application, ViewController, Window, WindowScene } from './hybrids'
 export * from './components/View'
 export type { LayoutLength } from './types/LayoutStyleProps'
