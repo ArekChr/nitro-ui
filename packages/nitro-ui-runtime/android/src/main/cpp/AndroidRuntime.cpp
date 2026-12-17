@@ -58,11 +58,14 @@ std::string AndroidRuntime::evaluateFileNative(const std::string& path, const st
     }
   });
 }
-std::string AndroidRuntime::evaluateAssetNative(alias_ref<AssetManager> assets, const std::string& name) {
+std::string AndroidRuntime::evaluateAssetNative(
+    alias_ref<AssetManager> assets,
+    const std::string& name,
+    const std::string& sourceURL) {
   auto source = std::make_shared<AssetBuffer>(assets, name);
   return _dispatcher->withJSEntry(*_runtime, [&] {
     try {
-      auto result = _runtime->evaluateJavaScript(source, name);
+      auto result = _runtime->evaluateJavaScript(source, sourceURL);
       return result.toString(*_runtime).utf8(*_runtime);
     } catch (const jsi::JSError& error) {
       throw withStackAsText(*_runtime, error);

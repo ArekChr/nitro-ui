@@ -84,6 +84,7 @@ let package = Package(
                 "NitroUIRuntimeCore",
                 "NitroUIRuntimeCxx",
                 "NitroUIRuntimeNetworking",
+                .product(name: "NitroUICore", package: "nitro-ui-core"),
                 .product(name: "NitroModules", package: "nitro-core"),
                 .product(name: "NitroUIRenderer", package: "nitro-ui-renderer"),
             ],
