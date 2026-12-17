@@ -44,3 +44,5 @@
 #include <NitroWidgets/private/SwiftContainer_swift__Array___NitroWidgets__WidgetTimelineEntry_-Swift.hpp>
 #include <NitroModules/Result.hpp>
 #include <NitroWidgets/private/HybridWidgetsSpec_cxx-Swift.hpp>
+#include <NitroWidgets/private/PlacedWidget-Swift.hpp>
+#include <NitroWidgets/private/SwiftContainer_swift__Array___NitroWidgets__PlacedWidget_-Swift.hpp>

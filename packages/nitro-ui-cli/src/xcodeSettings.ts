@@ -1,7 +1,9 @@
 import { createHash } from 'node:crypto'
 import { join, resolve } from 'node:path'
+import { readAppConfig } from './appConfig'
 import { xcconfigEnvSettings } from './env'
 import { writeChanged } from './files'
+import { appGroupSettings } from './iosWidgetsProject'
 
 /** The base build settings of the app's Xcode targets, relative to the app root. */
 export const xcodeSettingsFile = '.nitro/NitroUI.xcconfig'
@@ -15,18 +17,20 @@ function environmentSettings(root: string, envFile: string | undefined): { setti
   return { settings: settings, fingerprint: fingerprint }
 }
 
-function writeXcodeSettingsFile(root: string, environment: { settings: string[]; fingerprint: string }): Promise<void> {
+async function writeXcodeSettingsFile(root: string, environment: { settings: string[]; fingerprint: string }): Promise<void> {
+  const config = await readAppConfig(root)
   const settings = [
     `NITRO_PROJECT_ROOT = ${root}`,
     `NITRO_CLI_PATH = ${resolve(import.meta.dir, 'cli.ts')}`,
     `NITRO_BUN_BINARY = ${process.execPath}`,
+    ...appGroupSettings(config),
     ...environment.settings,
     `${fingerprintSetting} = ${environment.fingerprint}`,
   ]
-  return writeChanged(join(root, xcodeSettingsFile), `${settings.join('\n')}\n`)
+  await writeChanged(join(root, xcodeSettingsFile), `${settings.join('\n')}\n`)
 }
 
-/** Writes {@linkcode xcodeSettingsFile}: where Bun and the CLI are, and the app's public environment. */
+/** Writes {@linkcode xcodeSettingsFile}: where Bun and the CLI are, the App Group, and the app's public environment. */
 export async function writeXcodeSettings(root: string, envFile: string | undefined): Promise<void> {
   await writeXcodeSettingsFile(root, environmentSettings(root, envFile))
 }

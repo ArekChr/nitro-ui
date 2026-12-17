@@ -26,6 +26,11 @@ public protocol HybridWidgetsSpec_protocol: HybridWidgetsSpec_base, HybridObject
   static func reloadAllTimelines() throws -> Void
   static func saveTimeline(kind: String, family: WidgetFamily, json: String) throws -> Void
   static func getSavedTimeline(kind: String, family: WidgetFamily) throws -> String?
+  static func getAppGroup() throws -> String?
+  static func setData(kind: String, json: String) throws -> Void
+  static func getData(kind: String) throws -> String?
+  static func removeData(kind: String) throws -> Void
+  static func getPlacedWidgets() throws -> any Promise<[PlacedWidget]>
 }
 
 public extension HybridWidgetsSpec_protocol {
