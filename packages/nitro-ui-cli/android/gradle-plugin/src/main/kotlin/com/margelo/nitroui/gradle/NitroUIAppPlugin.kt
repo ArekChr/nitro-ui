@@ -125,6 +125,7 @@ class NitroUIAppPlugin : Plugin<Project> {
     components.onVariants { variant ->
       val capitalized = variant.name.replaceFirstChar { it.uppercase() }
       val production = variant.debuggable == false
+      val ota = production && config.otaEnabled
       val assetsDirectory = project.layout.buildDirectory.dir("generated/nitroUI/assets/${variant.name}")
       val imagesDirectory = project.layout.buildDirectory.dir("generated/nitroUI/images/${variant.name}")
       val resourcesDirectory = project.layout.buildDirectory.dir("generated/nitroUI/res/${variant.name}")
@@ -137,6 +138,33 @@ class NitroUIAppPlugin : Plugin<Project> {
           task.frameworkSource.set(frameworkSource)
           task.outputs.file(sourceMap)
           task.inputs.files(File(config.hermescPath), File(config.shermesPath))
+        }
+        if (ota) {
+          task.outputs.dir(project.layout.buildDirectory.dir("generated/nitroUI/framework/${variant.name}/ota"))
+          task.inputs.file(File(configDirectory, "packages.json"))
+          val androidNativeInputs = project.fileTree(config.androidProject) { tree ->
+            tree.include(
+              "build.gradle",
+              "build.gradle.kts",
+              "settings.gradle",
+              "settings.gradle.kts",
+              "gradle.properties",
+              "**/build.gradle",
+              "**/build.gradle.kts",
+              "**/proguard-rules.pro",
+              "**/AndroidManifest.xml",
+              "**/*.kt",
+              "**/*.java",
+              "**/*.c",
+              "**/*.cpp",
+              "**/*.h",
+              "**/*.hpp",
+              "**/*.cmake",
+              "**/CMakeLists.txt",
+            )
+            tree.exclude("**/build/**", ".gradle/**")
+          }
+          task.inputs.files(androidNativeInputs)
         }
         task.workingDir(applicationRoot)
         task.executable(config.bun)
@@ -152,7 +180,7 @@ class NitroUIAppPlugin : Plugin<Project> {
         task.inputs.property("envFile", config.envFile ?: "")
         if (config.envFile != null) task.inputs.file(config.envFile)
         val appSources = project.fileTree(applicationRoot) { tree ->
-          tree.include("**/*.ts", "**/*.tsx", "**/*.js", "**/*.cjs", "**/*.mjs", "**/*.json", "**/*.css", "**/*.svg", "**/*.png", "**/*.jpg", "**/*.jpeg")
+          tree.include("**/*.ts", "**/*.tsx", "**/*.js", "**/*.cjs", "**/*.mjs", "**/*.json", "**/*.css", "**/*.svg", "**/*.png", "**/*.jpg", "**/*.jpeg", "**/*.webp")
           tree.include(fontSource)
           tree.include(".env", ".env.*")
           tree.exclude("node_modules/**", ".nitro/**", "android/**", "ios/**", ".git/**")
@@ -161,6 +189,21 @@ class NitroUIAppPlugin : Plugin<Project> {
         for (directory in sourceDirectories) {
           val sources = project.fileTree(directory) { tree ->
             tree.include("src/**", "Generated/*.ts", "nitrogen/generated/shared/javascript/**", "package.json")
+            if (ota) {
+              tree.include(
+                "nitro.json",
+                "CMakeLists.txt",
+                "android/**",
+                "cpp/**",
+                "Sources/**",
+                "Generated/**",
+                "include/**",
+                "nitrogen/generated/android/**",
+                "nitrogen/generated/shared/**",
+                "third-party/**",
+              )
+              tree.exclude("**/build/**", "android/.gradle/**")
+            }
             tree.include(fontSource)
           }
           task.inputs.files(sources)
@@ -209,6 +252,8 @@ class NitroUIAppPlugin : Plugin<Project> {
 
 private data class AppConfiguration(
   val projectRoot: String,
+  val androidProject: String,
+  val otaEnabled: Boolean,
   val cliDirectory: String,
   val bundlerDirectory: String,
   val bun: String,

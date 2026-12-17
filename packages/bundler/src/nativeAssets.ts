@@ -19,9 +19,14 @@ export interface DevServerAssets {
 /** Packages the images and fonts retained in the JavaScript bundle, or sends them from a dev server. */
 export function nativeAssets(
   entry: string,
-  options: { assetCatalog?: string; androidAssetsDirectory?: string; devServer?: DevServerAssets },
+  options: {
+    assetCatalog?: string
+    androidAssetsDirectory?: string
+    devServer?: DevServerAssets
+    onAssets?: (assets: ReadonlyArray<NativeAsset>) => void
+  },
 ): Plugin {
-  const { assetCatalog, androidAssetsDirectory, devServer } = options
+  const { assetCatalog, androidAssetsDirectory, devServer, onAssets } = options
   if (assetCatalog !== undefined && androidAssetsDirectory !== undefined) {
     throw new Error('Select one native asset output: --asset-catalog or --android-assets-dir.')
   }
@@ -123,6 +128,11 @@ export { default } from ${serializedModuleId};
           const asset = assets.get(id)
           if (asset !== undefined) includedAssets.add(asset)
         }
+      }
+
+      if (onAssets !== undefined) {
+        const retained = Array.from(includedAssets)
+        onAssets(retained)
       }
 
       if (androidAssetsDirectory !== undefined) {
