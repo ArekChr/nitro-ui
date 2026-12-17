@@ -7,7 +7,7 @@ import com.margelo.nitro.core.ErrorSource
 import com.margelo.nitro.core.UncaughtErrorReporter
 import com.margelo.nitro.core.callSync
 
-interface AndroidGesture {
+interface AndroidGesture : ArbitratedGesture {
   fun onTouch(host: ViewState, event: MotionEvent)
 
   fun cancel(view: HybridViewSpec)
@@ -38,11 +38,14 @@ class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGe
   private var arbiter: TouchArbiter? = null
   private val handlers: List<AndroidGesture> =
     recognizers.map { recognizer ->
+      require(recognizer !is HybridScrollPanGestureRecognizer) {
+        "A scroll view's panGestureRecognizer cannot be attached to a view."
+      }
       require(recognizer is AndroidGesture) { "Unsupported Android gesture recognizer." }
       recognizer
     }
 
-  private val hasPan = handlers.any { it is HybridPanGestureRecognizer }
+  internal val gestures: List<ArbitratedGesture> get() = handlers
 
   init {
     if (view is GestureHost) view.observeTouch = { event -> onDispatched(event) }
@@ -71,35 +74,39 @@ class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGe
 
   /** An event reached the view through normal dispatch. */
   private fun onDispatched(event: MotionEvent) {
+    val current = arbiter
     when (event.actionMasked) {
       MotionEvent.ACTION_DOWN -> {
-        if (hasPan) {
-          arbiter?.leave(this)
-          arbiter = TouchArbiter.of(view)
-          arbiter?.join(this)
-        }
-        receive(event)
+        current?.leave(this)
+        val next = TouchArbiter.of(view)
+        arbiter = next
+        next?.join(this)
+        // The arbiter hands the touch's ACTION_DOWN to its gestures after dispatching it. A pointer that Android splits
+        // to this view during another action arrives as ACTION_DOWN too.
+        if (next == null || !next.dispatchingDown) receive(event)
       }
-      MotionEvent.ACTION_MOVE -> {
-        val current = arbiter
-        val delivered = current != null && current.deliveredEarly && current.contains(this)
-        if (delivered) {
-          // A pan that began already blocked interception. Android can deliver the remaining moves itself.
-          val pending = handlers.any { it is HybridPanGestureRecognizer && it.state == GestureRecognizerState.POSSIBLE }
-          if (!pending) leaveTouch()
-        } else {
-          receive(event)
-        }
-      }
-      // An ancestor that takes the touch sends ACTION_CANCEL through normal dispatch.
-      MotionEvent.ACTION_UP,
-      MotionEvent.ACTION_CANCEL -> {
-        receive(event)
+      MotionEvent.ACTION_MOVE -> if (!delivered(current, event)) receive(event)
+      MotionEvent.ACTION_UP -> {
+        if (!delivered(current, event)) receive(event)
         leaveTouch()
       }
+      MotionEvent.ACTION_CANCEL ->
+        when {
+          delivered(current, event) -> leaveTouch()
+          // A scroll view took the drag, and gestures that recognize simultaneously with it keep the touch.
+          current != null && current.keepsTouch(this) -> Unit
+          // Another ancestor took the touch.
+          else -> {
+            receive(event)
+            leaveTouch()
+          }
+        }
       else -> receive(event)
     }
   }
+
+  private fun delivered(current: TouchArbiter?, event: MotionEvent) =
+    current != null && current.delivered(this, event.actionMasked)
 
   /** Hands [event], in the view's coordinates, to the gestures. */
   internal fun receive(event: MotionEvent) {
@@ -112,16 +119,25 @@ class GestureDispatcher(private val host: ViewState, recognizers: Array<HybridGe
     arbiter = null
   }
 
+  private fun cancelGestures() {
+    // Drop the whole view before retrying dependents. Otherwise cancelling a double tap can fire a
+    // pending single tap on the same view as it unmounts.
+    val current = handlers.firstNotNullOfOrNull { it.arbiter }
+    for (handler in handlers) handler.arbiter?.remove(handler)
+    for (handler in handlers) handler.cancel(host.owner)
+    current?.retryPending()
+  }
+
   override fun onViewAttachedToWindow(v: View) {}
 
   override fun onViewDetachedFromWindow(v: View) {
     leaveTouch()
-    for (handler in handlers) handler.cancel(host.owner)
+    cancelGestures()
   }
 
   fun detach() {
     leaveTouch()
-    for (handler in handlers) handler.cancel(host.owner)
+    cancelGestures()
     if (view is GestureHost) view.observeTouch = null else view.setOnTouchListener(null)
     view.setOnClickListener(null)
     view.setOnLongClickListener(null)
