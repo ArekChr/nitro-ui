@@ -12,6 +12,10 @@ import type {
 export interface OTAClientConfig {
   driver: UpdateDriver
   platform: OTAPlatform
+  /**
+   * The channel to read updates from. Defaults to the one the build embedded (`ota.channels` in
+   * app.json, or `NITRO_OTA_CHANNEL`), then `production`. Set it only to switch channels at runtime.
+   */
   channel?: string
   headers?: Record<string, string>
   allowInsecureHttp?: boolean
@@ -19,6 +23,13 @@ export interface OTAClientConfig {
   fetchImpl?: typeof fetch
   reloadRuntime?: () => void
   nativeBridge?: OTANativeBridge
+}
+
+/** The configured channel, else the one the build embedded, else `production`. */
+function resolveChannel(cfg: OTAClientConfig, state: NativeOTAState): string {
+  if (cfg.channel !== undefined) return cfg.channel
+  const embedded = state.embeddedChannel
+  return embedded === '' ? 'production' : embedded
 }
 
 function assertUrlAllowed(url: string, allowInsecureHttp: boolean): void {
@@ -120,7 +131,7 @@ export class OTAClient {
     try {
       const state = native.getState()
       if (state === undefined) return { kind: 'noop' }
-      const channel = cfg.channel ?? 'production'
+      const channel = resolveChannel(cfg, state)
       this.emit({ type: 'check_start', driver: cfg.driver.name, channel: channel })
       const plan = await cfg.driver.checkForUpdate({
         state: state,
@@ -182,7 +193,7 @@ export class OTAClient {
     const allowInsecureHttp = cfg.allowInsecureHttp === true
     const state = native.getState()
     if (state === undefined) throw new Error('Cannot stage an update without an OTA binary identity.')
-    const channel = cfg.channel ?? 'production'
+    const channel = resolveChannel(cfg, state)
 
     if (plan.kind === 'rollback') {
       if (plan.target === 'embedded') {

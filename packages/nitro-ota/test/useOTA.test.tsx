@@ -6,7 +6,7 @@ import type { Size } from '../../nitro-ui-renderer/src/specs/Size'
 import type { ModifierKey, ViewController } from '../../nitro-ui-renderer/src/specs/ViewController.nitro'
 import { FakeView } from '../../nitro-ui-renderer/test/listHarness'
 import type { NativeOTAState } from '../src/specs/OTANative.nitro'
-import type { OTANativeBridge, UpdateDriver, UpdatePlan } from '../src/types'
+import type { OTANativeBridge, OTATelemetryEvent, UpdateDriver, UpdatePlan } from '../src/types'
 
 if (!('__DEV__' in globalThis)) {
   Object.defineProperty(globalThis, '__DEV__', { value: true, configurable: true })
@@ -223,4 +223,22 @@ test('a noop check keeps a staged update ready until it is cleared', async () =>
     await check?.()
   })
   expect(latestStatus).toBe('up-to-date')
+})
+
+test('state lookup failures emit check errors before channel selection', async () => {
+  const stub = makeStubBridge()
+  stub.bridge.getState = () => {
+    throw new Error('Cannot read OTA storage')
+  }
+  const events: OTATelemetryEvent[] = []
+  const client = new OTAClient()
+  client.configure({
+    driver: { name: 'stub', checkForUpdate: async () => ({ kind: 'noop' }) },
+    nativeBridge: stub.bridge,
+    platform: 'ios',
+    onEvent: (event) => events.push(event),
+  })
+  const check = client.checkForUpdate()
+  await expect(check).rejects.toThrow('Cannot read OTA storage')
+  expect(events).toEqual([{ type: 'error', phase: 'check', message: 'Cannot read OTA storage' }])
 })
