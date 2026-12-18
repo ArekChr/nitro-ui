@@ -9,6 +9,7 @@
 import Foundation
 import UIKit
 import NitroModules
+internal import NitroUIErrorReporting
 
 final class HybridScrollView: HybridScrollViewSpec {
   typealias AllowedChildrenType = any ScrollViewContent
@@ -78,7 +79,7 @@ final class HybridScrollView: HybridScrollViewSpec {
         do {
           try self?.onRefresh?.callSync(())
         } catch {
-          UIErrorHandler.report(error)
+          UncaughtErrorReporter.report(.uiCallback, error)
         }
       }
       control.addAction(pull, for: .valueChanged)
