@@ -33,6 +33,9 @@ class HybridScrollView private constructor(
       scrollView.keyboardDismissMode = value
     }
 
+  override val panGestureRecognizer: HybridGestureRecognizerSpec
+    get() = scrollView.scrollPan
+
   override fun setOnScroll(callback: Callback<(ScrollEvent) -> Unit>?) {
     // The scroll view keeps its horizontal offset on an inner scroller, so it reports both axes itself.
     scrollView.onContentOffsetChange = callback?.let {

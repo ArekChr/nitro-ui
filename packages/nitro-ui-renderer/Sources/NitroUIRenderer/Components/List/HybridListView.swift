@@ -1,4 +1,6 @@
 internal import NitroModules
+internal import NitroModulesCxx
+internal import NitroUIErrorReporting
 internal import UIKit
 
 final class HybridListView: HybridListViewSpec {
@@ -52,7 +54,7 @@ final class HybridListView: HybridListViewSpec {
       do {
         try self?.scheduleApply()
       } catch {
-        UIErrorHandler.report(error)
+        UncaughtErrorReporter.report(.uiCallback, error)
       }
     }
   }
@@ -81,7 +83,7 @@ final class HybridListView: HybridListViewSpec {
         do {
           try self?.onRefresh?.callSync(())
         } catch {
-          UIErrorHandler.report(error)
+          UncaughtErrorReporter.report(.uiCallback, error)
         }
       }
       control.addAction(pull, for: .valueChanged)
@@ -89,12 +91,7 @@ final class HybridListView: HybridListViewSpec {
       updateBounce()
     }
     control.bounds.origin.y = -offset
-    if let tint {
-      guard let rgba = UInt32(exactly: tint) else { throw RuntimeError("Invalid refresh indicator color.") }
-      control.tintColor = UIColor(rgba: rgba)
-    } else {
-      control.tintColor = nil
-    }
+    control.tintColor = try tint.map(UIColor.init(rgba:))
     if refreshing && control.isRefreshing == false {
       control.beginRefreshing()
     } else if refreshing == false && control.isRefreshing {

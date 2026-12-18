@@ -18,12 +18,14 @@
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
 #include <NitroUIRenderer/private/JKeyboardDismissMode.hpp>
+#include <NitroUIRenderer/private/JHybridGestureRecognizerSpecJavaPart.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
 #include <NitroUIRenderer/private/JCallback_void_ScrollEvent.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroUIRenderer/private/JScrollEvent.hpp>
 #include <NitroUIRenderer/private/JHybridScrollViewSpec.hpp>
 #include <memory>
-#include <NitroModules/JNIConverter+HybridObject.hpp>
 // Forward declaration of `JHybridScrollViewSpec` to properly resolve imports.
 namespace margelo::nitro::renderer { class JHybridScrollViewSpec; }
 #include <NitroUIRenderer/private/JHybridViewSpec.hpp>
@@ -82,6 +84,7 @@ namespace margelo::nitro::renderer {
     void setIsNestedScrollingEnabled(const jni::local_ref<JOptional<jni::JBoolean>>& isNestedScrollingEnabled);
     jni::local_ref<JKeyboardDismissMode> getKeyboardDismissMode();
     void setKeyboardDismissMode(const jni::local_ref<JKeyboardDismissMode>& keyboardDismissMode);
+    jni::local_ref<JHybridGestureRecognizerSpecJavaPart> getPanGestureRecognizer();
 
   public:
     // Methods

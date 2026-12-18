@@ -7,9 +7,10 @@ import {
   ScrollViewContent,
   View,
   useSafeAreaInsets,
+  useWindowScene,
 } from "nitro-ui-renderer";
 import { Text } from './Text';
-import { useLayoutEffect, useMemo, useState } from "react";
+import { createContext, useContext, useLayoutEffect, useMemo, useState } from "react";
 import {
   createBottomTabNavigator,
   createStackNavigator,
@@ -26,17 +27,16 @@ import { LinearGradientScreen } from './LinearGradientScreen';
 import { ColorsScreen } from './ColorsScreen';
 import { AnimationsScreen } from './AnimationsScreen';
 import { AppearanceScreen } from './AppearanceScreen';
+import { ApplicationStateScreen } from './ApplicationStateScreen';
 import { MaskedViewScreen } from './MaskedViewScreen';
 import { Platform } from 'nitro-ui-core';
 import { InitialSheetScreen, consumeInitialSheet, restoreSheetOnNextLaunch } from './InitialSheetScreen';
 import { ScrollContentOffsetScreen } from './ScrollContentOffsetScreen';
 import { PlatformScreen } from './PlatformScreen';
+import { LinkingScreen } from './LinkingScreen';
 import { ShadowsScreen } from './ShadowsScreen';
 import { SplitViewScreen } from './SplitViewScreen';
 import { ScrollViewScreen } from './ScrollViewScreen';
-import homeIcon from './assets/icons/home.svg';
-import sidebarIcon from './assets/icons/sidebar.svg';
-import textIcon from './assets/icons/text.svg';
 
 type Routes = {
   Home: undefined
@@ -49,10 +49,12 @@ type Routes = {
   LinearGradient: undefined
   Colors: undefined
   Appearance: undefined
+  ApplicationState: undefined
   Shadows: undefined
   MaskedView: undefined
   RestoredSheet: undefined
   ScrollContentOffset: undefined
+  Linking: undefined
   Platform: undefined
   Modal: undefined
   NestedModal: undefined
@@ -149,7 +151,10 @@ function Item({ text, onTap }: { text: string; onTap?: () => void }) {
   );
 }
 
+const TabColorsContext = createContext({ custom: false, toggle: () => {} });
+
 function HomeScreen() {
+  const tabColors = useContext(TabColorsContext);
   const [restoreReady, setRestoreReady] = useState(false);
   const navigation = useNavigation<StackNavigationProp<Routes>>();
   const insets = useSafeAreaInsets();
@@ -169,6 +174,7 @@ function HomeScreen() {
             flexGrow: 1,
           }}
         >
+          <Item text={tabColors.custom ? 'Requested tab colors: custom' : 'Requested tab colors: system'} onTap={tabColors.toggle} />
           <Item text={restoreReady ? 'Ready: restart app' : 'Restore sheet on next launch'} onTap={() => {
             restoreSheetOnNextLaunch();
             setRestoreReady(true);
@@ -182,10 +188,12 @@ function HomeScreen() {
           {Application.supportsShadows && <Item text="Shadows" onTap={() => navigation.push('Shadows')} />}
           <Item text="Colors" onTap={() => navigation.push('Colors')} />
           <Item text="Appearance" onTap={() => navigation.push('Appearance')} />
+          <Item text="App state" onTap={() => navigation.push('ApplicationState')} />
           <Item text="Alpha masks" onTap={() => navigation.push('MaskedView')} />
           <Item text="Native List" onTap={() => navigation.push('List')} />
           <Item text="Scroll view" onTap={() => navigation.push('ScrollView')} />
           <Item text="Scroll view in a sheet" onTap={() => navigation.push('ScrollViewSheet')} />
+          <Item text="Linking" onTap={() => navigation.push('Linking')} />
           <Item text="Platform select" onTap={() => navigation.push('Platform')} />
           <Item text="Modal" onTap={() => navigation.push('Modal')} />
           <Item text="Nested modal" onTap={() => navigation.push('NestedModal')} />
@@ -206,24 +214,41 @@ function TypographyTab() {
 
 export function App({ onReady }: { onReady: () => void }) {
   useLayoutEffect(onReady, [onReady]);
-  const [initialState] = useState(() => consumeInitialSheet() ? {
-    index: 0,
-    routes: [{ name: 'Examples', state: {
-      index: 1,
-      routes: [{ name: 'Home' }, { name: 'RestoredSheet' }],
-    } }],
-  } : undefined);
+  const [customTabColors, setCustomTabColors] = useState(false);
+  const tabColors = customTabColors ? {
+    tabBarActiveTintColor: '#f97316',
+    tabBarInactiveTintColor: '#d1d5db',
+    tabBarBackgroundColor: '#132238',
+    tabBarActiveIndicatorColor: '#334155',
+  } : {};
+  const splitColors = customTabColors ? { tabBarActiveTintColor: '#22c55e' } : {};
+  const scene = useWindowScene();
+  const [initialState] = useState(() => {
+    const restoreSheet = consumeInitialSheet();
+    const hasLink = scene.initialURLs.length > 0;
+    if (!hasLink && !restoreSheet) return undefined;
+    const screen = hasLink ? 'Linking' : 'RestoredSheet';
+    return {
+      index: 0,
+      routes: [{ name: 'Examples', state: {
+        index: 1,
+        routes: [{ name: 'Home' }, { name: screen }],
+      } }],
+    };
+  });
 
   return (
+    <TabColorsContext.Provider value={{ custom: customTabColors, toggle: () => setCustomTabColors((value) => !value) }}>
     <BundledImagesProvider>
       <NavigationContainer initialState={initialState}>
-        <Tab.Navigator>
-          <Tab.Screen name="Examples" component={ExamplesTab} options={{ tabBarIcon: Platform.select({ ios: { sfSymbol: 'house' }, android: homeIcon }) }} />
-          <Tab.Screen name="TypographyTab" component={TypographyTab} options={{ title: 'Typography', tabBarIcon: Platform.select({ ios: { sfSymbol: 'textformat' }, android: textIcon }), tabBarBadge: 'cool' }} />
-          <Tab.Screen name="SplitTab" component={SplitViewScreen} options={{ title: 'Split', tabBarIcon: Platform.select({ ios: { sfSymbol: 'sidebar.left' }, android: sidebarIcon }) }} />
+        <Tab.Navigator screenOptions={tabColors}>
+          <Tab.Screen name="Examples" component={ExamplesTab} options={{ tabBarIcon: Platform.select({ ios: { sfSymbol: 'house' }, android: { materialSymbol: 'home' } }) }} />
+          <Tab.Screen name="TypographyTab" component={TypographyTab} options={{ title: 'Typography', tabBarIcon: Platform.select({ ios: { sfSymbol: 'textformat' }, android: { materialSymbol: 'text_fields' } }), tabBarBadge: 'cool' }} />
+          <Tab.Screen name="SplitTab" component={SplitViewScreen} options={{ title: 'Split', ...splitColors, tabBarIcon: Platform.select({ ios: { sfSymbol: 'sidebar.left' }, android: { materialSymbol: 'side_navigation' } }) }} />
         </Tab.Navigator>
       </NavigationContainer>
     </BundledImagesProvider>
+    </TabColorsContext.Provider>
   );
 }
 
@@ -244,6 +269,7 @@ function ExamplesTab() {
           <Stack.Screen name="Shadows" component={ShadowsScreen} />
           <Stack.Screen name="Colors" component={ColorsScreen} options={{ headerTintColor: '#e5484d' }} />
           <Stack.Screen name="Appearance" component={AppearanceScreen} />
+          <Stack.Screen name="ApplicationState" component={ApplicationStateScreen} options={{ title: 'App state' }} />
           <Stack.Screen name="MaskedView" component={MaskedViewScreen} options={{ title: 'Alpha masks' }} />
           <Stack.Screen name="List" component={ListScreen} options={{ title: 'Native List' }} />
           <Stack.Screen name="ScrollContentOffset" component={ScrollContentOffsetScreen} options={{ title: 'Scroll content offsets' }} />
@@ -259,6 +285,7 @@ function ExamplesTab() {
             }}
           />
           <Stack.Screen name="RestoredSheet" component={InitialSheetScreen} options={{ title: 'Restored sheet', presentation: 'modal' }} />
+          <Stack.Screen name="Linking" component={LinkingScreen} />
           <Stack.Screen name="Platform" component={PlatformScreen} options={{ title: 'Platform select' }} />
           <Stack.Screen name="Modal" component={ModalScreen} options={{ presentation: 'modal' }} />
           <Stack.Screen name="NestedModal" component={NestedModal} options={{ presentation: 'modal', headerShown: false }} />

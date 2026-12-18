@@ -66,6 +66,7 @@ namespace margelo::nitro::renderer {
     void setIsNestedScrollingEnabled(const swift::Optional<bool>& isNestedScrollingEnabled);
     ::NitroUIRenderer::KeyboardDismissMode getKeyboardDismissMode();
     void setKeyboardDismissMode(::NitroUIRenderer::KeyboardDismissMode keyboardDismissMode);
+    ::NitroUIRenderer::HybridGestureRecognizerSpec_cxx getPanGestureRecognizer();
     // Methods
     void setOnScroll(const swift::Optional<Callback<void(const ::NitroUIRenderer::ScrollEvent&)>>& callback);
     // Constructor

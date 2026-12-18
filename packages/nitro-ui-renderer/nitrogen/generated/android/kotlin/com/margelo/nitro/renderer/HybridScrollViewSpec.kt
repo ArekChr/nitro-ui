@@ -58,6 +58,10 @@ abstract class HybridScrollViewSpec: HybridViewSpec() {
   @set:Keep
   abstract var keyboardDismissMode: KeyboardDismissMode
 
+  @get:DoNotStrip
+  @get:Keep
+  abstract val panGestureRecognizer: HybridGestureRecognizerSpec
+
   // Methods
   @DoNotStrip
   @Keep
