@@ -1,5 +1,6 @@
 import { Android, iOS } from 'nitro-core'
 import type { ScrollEvent } from './ScrollEvent'
+import type { GestureRecognizer } from './Gestures/GestureRecognizer.nitro'
 import type { View } from './View.nitro'
 
 export * from '#nitro/ScrollView'
@@ -47,4 +48,11 @@ export declare class ScrollView extends View {
   /** Configures the vertical pull gesture and its native indicator. */
   setRefreshControl(onRefresh: () => void, refreshing: boolean, offset: number, tint: number | undefined): void
   clearRefreshControl(): void
+
+  /**
+   * The gesture that scrolls this view. Compare it with `other` in a gesture relation, such as
+   * `shouldRecognizeSimultaneouslyWith`, to relate a gesture in the content to scrolling. Disabling it stops drags
+   * from scrolling. On Android it stands in for the drag the scroll view takes from its content.
+   */
+  readonly panGestureRecognizer: GestureRecognizer
 }

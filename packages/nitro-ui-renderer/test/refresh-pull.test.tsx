@@ -1,7 +1,7 @@
 import { expect, test } from 'bun:test'
 import { useState } from 'react'
 import type { RefreshControl } from '../src/components/RefreshControl'
-import { FakeScrollView, List, created, createListDataSource, listView, mount } from './listHarness'
+import { FakeScrollView, List, ListDataSource, created, listView, mount } from './listHarness'
 
 // A pull starts the native indicator before onRefresh runs, so native must hear
 // `refreshing` again even when the committed value is the same as before the pull.
@@ -14,7 +14,7 @@ function scrollView(): FakeScrollView {
   throw new Error('Expected a native scroll view')
 }
 
-const source = createListDataSource<{ row: { title: string } }>({})
+const source = new ListDataSource<{ row: { title: string } }>()
 const renderers = { row: () => null }
 
 const hosts = [

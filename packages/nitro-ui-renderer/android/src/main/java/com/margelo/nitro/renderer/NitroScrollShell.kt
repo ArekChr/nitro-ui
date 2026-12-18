@@ -12,6 +12,8 @@ import androidx.swiperefreshlayout.widget.SwipeRefreshLayout
 internal class NitroScrollShell(context: Context, val scroller: NitroScrollView) : SwipeRefreshLayout(context), GestureHost {
   override var observeTouch: ((MotionEvent) -> Unit)? = null
 
+  override var touchArbiter: TouchArbiter? = null
+
   var hasRefreshControl = false
 
   init {
@@ -19,13 +21,12 @@ internal class NitroScrollShell(context: Context, val scroller: NitroScrollView)
     addView(scroller, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
   }
 
-  // SwipeRefreshLayout starts a pull only when its target cannot scroll up.
-  override fun canChildScrollUp(): Boolean = !hasRefreshControl || super.canChildScrollUp()
+  // SwipeRefreshLayout starts a pull only when its target cannot scroll up. A disabled scroll pan stops pulls too.
+  override fun canChildScrollUp(): Boolean =
+    !hasRefreshControl || !scroller.scrollPan.isEnabled || super.canChildScrollUp()
 
   override fun dispatchTouchEvent(event: MotionEvent): Boolean {
     if (!isEnabled) return false
-    observeTouch?.invoke(event)
-    val handled = super.dispatchTouchEvent(event)
-    return handled || observeTouch != null
+    return dispatchObserved(event) { super.dispatchTouchEvent(it) }
   }
 }

@@ -11,12 +11,14 @@
 #include <NitroUIRenderer/private/JContentInsetAdjustmentBehavior.hpp>
 #include <NitroModules/JNIConverter+Optional.hpp>
 #include <NitroModules/JSIConverter+JOptional.hpp>
+#include <NitroUIRenderer/private/JHybridGestureRecognizerSpec.hpp>
+#include <NitroModules/JNIConverter+HybridObject.hpp>
+#include <NitroModules/JSIConverter+JHybridObject.hpp>
 #include <NitroUIRenderer/private/JCallback_void_ScrollEvent.hpp>
 #include <NitroModules/JNIConverter+Callback.hpp>
 #include <NitroUIRenderer/private/JScrollEvent.hpp>
 #include <NitroUIRenderer/private/JCallback_void.hpp>
 #include <memory>
-#include <NitroModules/JNIConverter+HybridObject.hpp>
 
 namespace margelo::nitro::renderer {
 
@@ -34,6 +36,7 @@ namespace margelo::nitro::renderer {
       clazz.registerHybridProperty("showsHorizontalScrollIndicator", &JHybridScrollViewSpec::getShowsHorizontalScrollIndicator, &JHybridScrollViewSpec::setShowsHorizontalScrollIndicator);
       clazz.registerHybridProperty("contentInsetAdjustmentBehavior", &JHybridScrollViewSpec::getContentInsetAdjustmentBehavior, &JHybridScrollViewSpec::setContentInsetAdjustmentBehavior);
       clazz.registerHybridProperty("isNestedScrollingEnabled", &JHybridScrollViewSpec::getIsNestedScrollingEnabled, &JHybridScrollViewSpec::setIsNestedScrollingEnabled);
+      clazz.registerHybridProperty("panGestureRecognizer", &JHybridScrollViewSpec::getPanGestureRecognizer);
       clazz.registerHybridMethod("setOnScroll", &JHybridScrollViewSpec::setOnScroll);
       clazz.registerHybridMethod("setRefreshControl", &JHybridScrollViewSpec::setRefreshControl);
       clazz.registerHybridMethod("clearRefreshControl", &JHybridScrollViewSpec::clearRefreshControl);
@@ -111,6 +114,11 @@ namespace margelo::nitro::renderer {
   void JHybridScrollViewSpec::setIsNestedScrollingEnabled(const jni::local_ref<JOptional<jni::JBoolean>>& isNestedScrollingEnabled) {
     static const auto __method = CxxPart::getClass()->getNonvirtualMethod<void(jni::alias_ref<JOptional<jni::JBoolean>> /* isNestedScrollingEnabled */)>("setNestedScrollingEnabled");
     __method(_javaPart, CxxPart::getClass(), isNestedScrollingEnabled);
+  }
+  jni::local_ref<JHybridGestureRecognizerSpecJavaPart> JHybridScrollViewSpec::getPanGestureRecognizer() {
+    static const auto __method = CxxPart::getClass()->getNonvirtualMethod<jni::local_ref<JHybridGestureRecognizerSpecJavaPart>()>("getPanGestureRecognizer");
+    auto __result = __method(_javaPart, CxxPart::getClass());
+    return __result;
   }
 
   // Methods
